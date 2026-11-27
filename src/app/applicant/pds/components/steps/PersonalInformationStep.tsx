@@ -111,20 +111,17 @@ export function PersonalInformationStep({
             label="Surname"
             name="personalInfo.surname"
             required
-            placeholder="Enter Surname"
           />
           <FormInput
             control={control}
             label="First name"
             name="personalInfo.first_name"
             required
-            placeholder="Enter First name"
           />
           <FormInput
             control={control}
             label="Middle name"
             name="personalInfo.middle_name"
-            placeholder="Enter Middle name"
           />
           <FormSelect
             control={control}
@@ -176,7 +173,6 @@ export function PersonalInformationStep({
             label="Height (meters)"
             min={0}
             name="personalInfo.height_m"
-            placeholder="e.g. 1.65"
             step="0.01"
             type="number"
           />

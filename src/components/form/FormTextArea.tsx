@@ -1,9 +1,12 @@
 "use client";
 
+import { useContext } from "react";
 import { Controller, type FieldValues } from "react-hook-form";
 import { Input } from "antd";
 import { FieldFrame } from "./FieldFrame";
 import { fieldId, type FormControlProps } from "./field-types";
+import { FormUppercaseContext } from "./FormUppercaseContext";
+import { cn } from "@/utils/cn";
 
 type FormTextAreaProps<T extends FieldValues> = FormControlProps<T> & {
   placeholder?: string;
@@ -11,6 +14,7 @@ type FormTextAreaProps<T extends FieldValues> = FormControlProps<T> & {
   maxLength?: number;
   disabled?: boolean;
   showCount?: boolean;
+  className?: string;
 };
 
 export function FormTextArea<T extends FieldValues>(
@@ -19,6 +23,7 @@ export function FormTextArea<T extends FieldValues>(
   const { control, name, label, id, hint, required, rules, ...textAreaProps } =
     props;
   const textAreaId = fieldId(name, id);
+  const uppercase = useContext(FormUppercaseContext);
 
   return (
     <Controller
@@ -35,6 +40,7 @@ export function FormTextArea<T extends FieldValues>(
         >
           <Input.TextArea
             {...textAreaProps}
+            className={cn(textAreaProps.className, uppercase && "uppercase")}
             aria-describedby={
               fieldState.error
                 ? `${textAreaId}-error`
@@ -49,10 +55,18 @@ export function FormTextArea<T extends FieldValues>(
             id={textAreaId}
             name={field.name}
             onBlur={field.onBlur}
-            onChange={field.onChange}
+            onChange={(event) =>
+              field.onChange(
+                uppercase ? event.target.value.toUpperCase() : event,
+              )
+            }
             size="medium"
             ref={field.ref}
-            value={(field.value ?? "") as string}
+            value={
+              uppercase && typeof field.value === "string"
+                ? field.value.toUpperCase()
+                : ((field.value ?? "") as string)
+            }
           />
         </FieldFrame>
       )}

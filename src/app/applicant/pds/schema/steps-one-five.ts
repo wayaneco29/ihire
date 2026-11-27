@@ -61,6 +61,14 @@ export const pdsStepOneSchema = yup.object({
           originalValue === "" || originalValue == null ? null : value,
         )
         .nullable()
+        .test(
+          "height-two-whole-two-decimal-digits",
+          "Height must have no more than two whole digits and two decimal places.",
+          (value) =>
+            value == null ||
+            !Number.isFinite(value) ||
+            (value <= 99.99 && Number(value.toFixed(2)) === value),
+        )
         .positive("Height must be greater than zero."),
       weight_kg: yup
         .number()

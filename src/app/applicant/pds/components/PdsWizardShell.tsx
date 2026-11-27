@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, useTransition } from "react";
 import { ConfigProvider, Modal, Select } from "antd";
 import { Button } from "@/components/ui/Button";
+import { FormUppercaseContext } from "@/components/form/FormUppercaseContext";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import type { Json } from "@/types/database";
@@ -330,100 +331,102 @@ export function PdsWizardShell({
                   </p>
                 )}
               </Modal>
-              <div aria-live="polite" className="min-w-0">
-                {currentStep === 1 && pdsVersionId ? (
-                  <PersonalInformationStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 2 && pdsVersionId ? (
-                  <FamilyBackgroundStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 3 && pdsVersionId ? (
-                  <EducationStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 4 && pdsVersionId ? (
-                  <EligibilityStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 5 && pdsVersionId ? (
-                  <WorkExperienceStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 6 && pdsVersionId ? (
-                  <VoluntaryWorkStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 7 && pdsVersionId ? (
-                  <LearningDevelopmentStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 8 && pdsVersionId ? (
-                  <OtherInformationStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 9 && pdsVersionId ? (
-                  <QuestionnaireStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 10 && pdsVersionId ? (
-                  <ReferencesStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onCompleted={completeStep}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : currentStep === 11 && pdsVersionId ? (
-                  <ReviewSubmitStep
-                    draftData={currentDraftData}
-                    onBack={() => openStep(currentStep - 1)}
-                    onEditSection={openStep}
-                    onSubmitted={() => {
-                      setCompletedSteps((steps) =>
-                        steps.includes(11)
-                          ? steps
-                          : [...steps, 11].sort((a, b) => a - b),
-                      );
-                      router.push("/applicant/dashboard");
-                    }}
-                    pdsVersionId={pdsVersionId}
-                  />
-                ) : (
-                  <p className="text-sm leading-6 text-muted">
-                    {savedSteps.includes(String(currentStep))
-                      ? "Your latest changes for this section are saved."
-                      : "Your changes for this section will be saved as you work."}
-                  </p>
-                )}
-              </div>
+              <FormUppercaseContext.Provider value={true}>
+                <div aria-live="polite" className="min-w-0">
+                  {currentStep === 1 && pdsVersionId ? (
+                    <PersonalInformationStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 2 && pdsVersionId ? (
+                    <FamilyBackgroundStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 3 && pdsVersionId ? (
+                    <EducationStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 4 && pdsVersionId ? (
+                    <EligibilityStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 5 && pdsVersionId ? (
+                    <WorkExperienceStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 6 && pdsVersionId ? (
+                    <VoluntaryWorkStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 7 && pdsVersionId ? (
+                    <LearningDevelopmentStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 8 && pdsVersionId ? (
+                    <OtherInformationStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 9 && pdsVersionId ? (
+                    <QuestionnaireStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 10 && pdsVersionId ? (
+                    <ReferencesStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onCompleted={completeStep}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : currentStep === 11 && pdsVersionId ? (
+                    <ReviewSubmitStep
+                      draftData={currentDraftData}
+                      onBack={() => openStep(currentStep - 1)}
+                      onEditSection={openStep}
+                      onSubmitted={() => {
+                        setCompletedSteps((steps) =>
+                          steps.includes(11)
+                            ? steps
+                            : [...steps, 11].sort((a, b) => a - b),
+                        );
+                        router.push("/applicant/dashboard");
+                      }}
+                      pdsVersionId={pdsVersionId}
+                    />
+                  ) : (
+                    <p className="text-sm leading-6 text-muted">
+                      {savedSteps.includes(String(currentStep))
+                        ? "Your latest changes for this section are saved."
+                        : "Your changes for this section will be saved as you work."}
+                    </p>
+                  )}
+                </div>
+              </FormUppercaseContext.Provider>
             </div>
           </div>
         </section>

@@ -1,18 +1,30 @@
 "use client";
 
+import { useContext } from "react";
 import { Controller, type FieldValues } from "react-hook-form";
 import { Input } from "antd";
 import type { InputProps } from "antd";
 import { FieldFrame } from "./FieldFrame";
 import { fieldId, type FormControlProps } from "./field-types";
+import { FormUppercaseContext } from "./FormUppercaseContext";
+import { cn } from "@/utils/cn";
 
 type FormInputProps<T extends FieldValues> = FormControlProps<T> &
   Omit<InputProps, "id" | "value" | "onChange" | "onBlur">;
 
 export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
-  const { control, name, label, id, hint, required, rules, ...inputProps } =
-    props;
+  const {
+    control,
+    name,
+    label,
+    id,
+    hint,
+    required,
+    rules,
+    ...inputProps
+  } = props;
   const inputId = fieldId(name, id);
+  const uppercase = useContext(FormUppercaseContext);
 
   return (
     <Controller
@@ -29,6 +41,7 @@ export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
         >
           <Input
             {...inputProps}
+            className={cn(inputProps.className, uppercase && "uppercase")}
             aria-describedby={
               fieldState.error
                 ? `${inputId}-error`
@@ -44,9 +57,21 @@ export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
             name={field.name}
             onBlur={field.onBlur}
             size="medium"
-            onChange={field.onChange}
+            onChange={(event) =>
+              field.onChange(
+                uppercase ? event.target.value.toUpperCase() : event,
+              )
+            }
+            onWheel={(event) => {
+              inputProps.onWheel?.(event);
+              if (inputProps.type === "number") event.currentTarget.blur();
+            }}
             ref={field.ref}
-            value={(field.value ?? "") as InputProps["value"]}
+            value={
+              (uppercase && typeof field.value === "string"
+                ? field.value.toUpperCase()
+                : (field.value ?? "")) as InputProps["value"]
+            }
           />
         </FieldFrame>
       )}
