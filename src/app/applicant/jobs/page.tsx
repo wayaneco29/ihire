@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { TableEmptyState } from "@/components/ui/TableEmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
 import { JobListClient } from "./components/JobListClient";
@@ -58,8 +58,8 @@ export default async function ApplicantJobsPage() {
       ) : jobs.length ? (
         <JobListClient jobs={jobs} nowMs={nowMs} />
       ) : (
-        <div className="mt-7">
-          <EmptyState
+        <div className="mt-7 overflow-hidden rounded-xl border border-line bg-panel">
+          <TableEmptyState
             description="Check back later for new opportunities."
             title="No open postings right now"
           />

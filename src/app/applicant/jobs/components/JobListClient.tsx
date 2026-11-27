@@ -2,21 +2,19 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Input, Select } from "antd";
+import { Select } from "antd";
 import { Button } from "@/components/ui/Button";
 import {
   CalendarDaysIcon,
   CheckIcon,
-  MagnifyingGlassIcon,
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { TableEmptyState } from "@/components/ui/TableEmptyState";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatDate } from "@/utils/format-date";
 import { isPostingOpenForApplications } from "@/utils/job-posting-status";
-import { getJobRequirements } from "@/utils/job-requirements";
 
-type DeadlineFilter = "ALL" | "SOON" | "NONE";
+type StatusFilter = "OPEN" | "CLOSED" | "EXPIRED" | "ALL";
 
 export type JobListItem = {
   id: string;
@@ -56,82 +54,42 @@ export function JobListClient({
   jobs: JobListItem[];
   nowMs: number;
 }) {
-  const [search, setSearch] = useState("");
-  const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("OPEN");
 
   const filteredJobs = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    const closingSoon = nowMs + 30 * 24 * 60 * 60 * 1000;
-
     return jobs.filter((job) => {
-      const matchesSearch =
-        !query ||
-        [
-          job.title,
-          job.description,
-          getJobRequirements(job.requirements_items, job.requirements).join(" "),
-        ]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(query);
-      const deadline = job.deadline ? new Date(job.deadline).getTime() : null;
-      const matchesDeadline =
-        deadlineFilter === "ALL" ||
-        (deadlineFilter === "SOON" &&
-          deadline !== null &&
-          deadline >= nowMs &&
-          deadline <= closingSoon) ||
-        (deadlineFilter === "NONE" && deadline === null);
-      return matchesSearch && matchesDeadline;
+      const acceptingApplications = isPostingOpenForApplications(job, nowMs);
+      const expired = job.status === "OPEN" && !acceptingApplications;
+      return (
+        statusFilter === "ALL" ||
+        (statusFilter === "OPEN" && acceptingApplications) ||
+        (statusFilter === "CLOSED" && job.status === "CLOSED") ||
+        (statusFilter === "EXPIRED" && expired)
+      );
     });
-  }, [deadlineFilter, jobs, nowMs, search]);
+  }, [jobs, nowMs, statusFilter]);
 
   return (
     <>
-      <section
-        aria-label="Filter job postings"
-        className="mt-7 grid gap-2 sm:grid-cols-[minmax(0,1fr)_17rem] sm:gap-3"
-      >
-        <label className="block min-w-0 rounded-xl">
-          <span className="sr-only">Search job postings</span>
-          <Input
-            prefix={
-              <MagnifyingGlassIcon
-                aria-hidden="true"
-                className="mr-2 size-5 text-muted"
-              />
-            }
-            className="rounded-sm!"
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by title or description"
-            size="medium"
-            type="search"
-            value={search}
-          />
-        </label>
+      <section aria-label="Filter job postings" className="mt-7 max-w-sm">
         <label className="block min-w-0">
-          <span className="sr-only">Filter by application deadline</span>
+          <span className="sr-only">Filter by posting status</span>
           <Select
             className="w-full"
-            prefix={
-              <CalendarDaysIcon
-                aria-hidden="true"
-                className="mr-2 size-5 text-muted"
-              />
-            }
-            aria-label="Filter by application deadline"
+            aria-label="Filter by posting status"
             options={[
-              { label: "Any deadline", value: "ALL" },
-              { label: "Closing within 30 days", value: "SOON" },
-              { label: "No deadline listed", value: "NONE" },
+              { label: "Open postings", value: "OPEN" },
+              { label: "Closed postings", value: "CLOSED" },
+              { label: "Expired postings", value: "EXPIRED" },
+              { label: "All statuses", value: "ALL" },
             ]}
             onChange={(value: string) => {
-              if (value === "ALL" || value === "SOON" || value === "NONE") {
-                setDeadlineFilter(value);
+              if (["OPEN", "CLOSED", "EXPIRED", "ALL"].includes(value)) {
+                setStatusFilter(value as StatusFilter);
               }
             }}
             size="medium"
-            value={deadlineFilter}
+            value={statusFilter}
           />
         </label>
       </section>
@@ -141,16 +99,13 @@ export function JobListClient({
           {filteredJobs.length}{" "}
           {filteredJobs.length === 1 ? "posting" : "postings"} found
         </p>
-        {filteredJobs.length > 0 && (search || deadlineFilter !== "ALL") && (
+        {filteredJobs.length > 0 && statusFilter !== "OPEN" && (
           <Button
-            onClick={() => {
-              setSearch("");
-              setDeadlineFilter("ALL");
-            }}
+            onClick={() => setStatusFilter("OPEN")}
             type="button"
             variant="ghost"
           >
-            Clear filters
+            Show open postings
           </Button>
         )}
       </div>
@@ -269,23 +224,28 @@ export function JobListClient({
           })}
         </ul>
       ) : (
-        <div className="mt-3">
-          <EmptyState
-            action={
+        <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
+          <TableEmptyState
+            action={statusFilter !== "OPEN" ? (
               <Button
                 className="!border-line-strong !text-ink hover:!bg-panel-muted"
-                onClick={() => {
-                  setSearch("");
-                  setDeadlineFilter("ALL");
-                }}
+                onClick={() => setStatusFilter("OPEN")}
                 type="button"
                 variant="bordered"
               >
-                Clear filters
+                Show open postings
               </Button>
+            ) : undefined}
+            description={
+              statusFilter === "OPEN"
+                ? "Check back later for new opportunities."
+                : "Choose another status to see more postings."
             }
-            description="Try another search or clear the selected filters."
-            title="No postings match"
+            title={
+              statusFilter === "OPEN"
+                ? "No open postings right now"
+                : "No postings match this status"
+            }
           />
         </div>
       )}
