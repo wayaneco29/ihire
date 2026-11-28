@@ -12,6 +12,7 @@ type FormYearPickerProps<T extends FieldValues> = FormControlProps<T> & {
   minYear?: number;
   maxYear?: number;
   placeholder?: string;
+  onValueChange?: (year: number | null) => void;
 };
 
 export function FormYearPicker<T extends FieldValues>(
@@ -28,6 +29,7 @@ export function FormYearPicker<T extends FieldValues>(
     disabled,
     minYear,
     maxYear,
+    onValueChange,
     placeholder = "Select year",
   } = props;
   const pickerId = fieldId(name, id);
@@ -67,7 +69,11 @@ export function FormYearPicker<T extends FieldValues>(
             size="medium"
             id={pickerId}
             onBlur={field.onBlur}
-            onChange={(value) => field.onChange(value?.year() ?? null)}
+            onChange={(value) => {
+              const year = value?.year() ?? null;
+              field.onChange(year);
+              onValueChange?.(year);
+            }}
             picker="year"
             placeholder={placeholder}
             ref={field.ref}

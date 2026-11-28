@@ -28,7 +28,7 @@ export const optionalPdsDateSchema = yup
     (value) => value == null || dayjs(value).isValid(),
   );
 
-export const optionalEducationYear = () =>
+export const optionalEducationYear = (futureYears = 0) =>
   yup
     .number()
     .transform((value, originalValue) =>
@@ -37,7 +37,10 @@ export const optionalEducationYear = () =>
     .nullable()
     .integer("Enter a whole year.")
     .min(1900, "Enter a year from 1900 onward.")
-    .max(new Date().getFullYear(), "A year cannot be in the future.");
+    .max(
+      new Date().getFullYear() + futureYears,
+      futureYears ? `Enter a year no more than ${futureYears} years ahead.` : "A year cannot be in the future.",
+    );
 
 export const PDS_QUESTION_CODES = [
   "34A",

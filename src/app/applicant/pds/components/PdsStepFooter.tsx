@@ -41,7 +41,7 @@ export function PdsStepFooter({
   return (
     <footer className="fixed inset-x-0 bottom-0 z-40 mt-0 border-t border-line bg-panel/95 shadow-card backdrop-blur lg:left-sidebar">
       <div className="mx-auto flex w-full max-w-workspace flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className={`flex min-w-0 flex-1 ${leading ? "flex-col items-start gap-1" : "items-center gap-4"}`}>
           {leading}
           {status && (
             <p

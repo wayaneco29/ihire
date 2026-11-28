@@ -9,6 +9,7 @@ import {
   useWatch,
   type Control,
   type Resolver,
+  type UseFormSetValue,
 } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import {
@@ -28,6 +29,7 @@ import {
 } from "./step-three-defaults";
 import { PdsSectionCard } from "../PdsSectionCard";
 import { PdsStepFooter } from "../PdsStepFooter";
+import { predictEducationEndYear } from "@/utils/predict-education-end-year";
 import { FieldFrame } from "@/components/form/FieldFrame";
 
 type Props = {
@@ -41,11 +43,14 @@ function EducationFields({
   control,
   index,
   graduateStudies = false,
+  setValue,
 }: {
   control: Control<PdsStepThreeValues>;
   index: number;
   graduateStudies?: boolean;
+  setValue: UseFormSetValue<PdsStepThreeValues>;
 }) {
+  const level = useWatch({ control, name: `education.${index}.level` });
   const degreeCompleted = useWatch({
     control,
     name: `education.${index}.graduate_degree_completed`,
@@ -98,22 +103,27 @@ function EducationFields({
           name={`education.${index}.degree_course`}
         />
       </div>
-      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <FormYearPicker
           control={control}
           label="Period from (year)"
           maxYear={new Date().getFullYear()}
           minYear={1900}
           name={`education.${index}.period_from`}
+          onValueChange={(year) => setValue(
+            `education.${index}.period_to`,
+            predictEducationEndYear(level, year),
+            { shouldDirty: true, shouldValidate: true },
+          )}
         />
         <FormYearPicker
           control={control}
           label="Period to (year)"
-          maxYear={new Date().getFullYear()}
+          hint="Suggested from your start year. Adjust if needed."
+          maxYear={new Date().getFullYear() + 6}
           minYear={1900}
           name={`education.${index}.period_to`}
         />
-        <GraduationYearField control={control} index={index} />
       </div>
       {!graduateStudies && (
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -140,30 +150,6 @@ function EducationFields({
   );
 }
 
-function GraduationYearField({
-  control,
-  index,
-}: {
-  control: Control<PdsStepThreeValues>;
-  index: number;
-}) {
-  const periodFrom = useWatch({
-    control,
-    name: `education.${index}.period_from`,
-  });
-
-  return (
-    <FormYearPicker
-      control={control}
-      disabled={periodFrom == null}
-      label="Year graduated"
-      maxYear={new Date().getFullYear()}
-      minYear={periodFrom ?? 1900}
-      name={`education.${index}.year_graduated`}
-    />
-  );
-}
-
 export function EducationStep({
   draftData,
   onBack,
@@ -173,6 +159,7 @@ export function EducationStep({
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { isSubmitting },
   } = useForm<PdsStepThreeValues>({
     defaultValues: createStepThreeDefaults(draftData),
@@ -235,10 +222,6 @@ export function EducationStep({
               row.highest_level_units_earned ||
               row.honors_received),
           );
-          const graduationPeriodMismatch =
-            row?.year_graduated != null &&
-            row.period_to != null &&
-            row.year_graduated !== row.period_to;
 
           return (
             <PdsSectionCard
@@ -269,15 +252,9 @@ export function EducationStep({
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-                        graduationPeriodMismatch
-                          ? "border-warning/20 bg-warning/10 text-warning"
-                          : "border-line bg-panel-muted text-muted"
-                      }`}
+                      className="rounded-full border border-line bg-panel-muted px-2.5 py-1 text-xs font-medium text-muted"
                     >
-                      {graduationPeriodMismatch
-                        ? "Check years"
-                        : hasDetails
+                      {hasDetails
                           ? "In progress"
                           : "Not started"}
                     </span>
@@ -295,13 +272,7 @@ export function EducationStep({
             >
               {openLevel === value ? (
                 <>
-                  <EducationFields control={control} index={index} />
-                  {graduationPeriodMismatch && (
-                    <p className="mt-1 rounded-md bg-warning/10 px-3 py-2 text-xs leading-5 text-warning">
-                      You list graduating in {row.year_graduated}, but your
-                      period ends in {row.period_to}. Check both years.
-                    </p>
-                  )}
+                  <EducationFields control={control} index={index} setValue={setValue} />
                 </>
               ) : null}
             </PdsSectionCard>
@@ -357,6 +328,7 @@ export function EducationStep({
               <div className="grid grid-cols-1 gap-x-4">
                 <EducationFields
                   control={control}
+                  setValue={setValue}
                   graduateStudies
                   index={index}
                 />

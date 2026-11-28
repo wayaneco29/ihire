@@ -217,7 +217,7 @@ export const pdsStepThreeSchema = yup.object({
           school_name: optionalText(),
           degree_course: optionalText(),
           period_from: optionalEducationYear(),
-          period_to: optionalEducationYear().test(
+          period_to: optionalEducationYear(6).test(
             "period-order",
             "End year must be the same as or later than the start year.",
             function (value) {
@@ -229,17 +229,7 @@ export const pdsStepThreeSchema = yup.object({
             },
           ),
           highest_level_units_earned: optionalText(),
-          year_graduated: optionalEducationYear().test(
-            "graduation-after-start",
-            "Graduation year cannot be earlier than the period start year.",
-            function (value) {
-              return (
-                value == null ||
-                this.parent.period_from == null ||
-                value >= this.parent.period_from
-              );
-            },
-          ),
+          year_graduated: optionalEducationYear(),
           honors_received: optionalText(),
         })
         .required(),

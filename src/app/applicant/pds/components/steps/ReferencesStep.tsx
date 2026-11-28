@@ -100,17 +100,21 @@ export function ReferencesStep({
         </PdsSectionCard>
       ))}
 
-      <FormCheckbox
-        control={control}
-        label="I confirm these three references are not related to me by consanguinity or affinity."
-        name="confirm_unrelated"
-        required
-      />
-
       <PdsStepFooter
         isFirstStep={false}
         isSubmitting={isSubmitting}
         onBack={onBack}
+        leading={
+          <div className="min-w-0 flex-1 [&>div]:mb-0">
+            <FormCheckbox
+              control={control}
+              label="I confirm these three references are not related to me by consanguinity or affinity."
+              name="confirm_unrelated"
+              required
+            />
+          </div>
+        }
+        submitDisabled={!values.confirm_unrelated}
         status={
           autosave.status === "saving"
             ? "Saving draft…"
