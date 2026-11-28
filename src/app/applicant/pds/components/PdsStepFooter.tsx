@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { PdsNextSectionContext } from "./PdsForm";
 import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
 
@@ -26,6 +27,7 @@ export function PdsStepFooter({
   leading,
 }: Props) {
   const [isGoingBack, setIsGoingBack] = useState(false);
+  const nextSection = useContext(PdsNextSectionContext);
 
   async function handleBack() {
     setIsGoingBack(true);
@@ -38,15 +40,16 @@ export function PdsStepFooter({
 
   return (
     <footer className="fixed inset-x-0 bottom-0 z-40 mt-0 border-t border-line bg-panel/95 shadow-card backdrop-blur lg:left-sidebar">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
+      <div className="mx-auto flex w-full max-w-workspace flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           {leading}
           {status && (
             <p
               aria-live="polite"
-              className="shrink-0 text-xs text-muted sm:text-sm"
+              className="text-xs text-muted"
             >
               {status}
+              {nextSection && <> Next: {nextSection}</>}
             </p>
           )}
         </div>
@@ -61,12 +64,14 @@ export function PdsStepFooter({
               disabled={isSubmitting || isGoingBack}
               loading={isGoingBack}
               onClick={handleBack}
-              variant="ghost"
+              className="rounded-full! border-primary! px-5 text-primary!"
+              variant="bordered"
             >
               Back
             </Button>
           )}
           <Button
+            className="rounded-full! px-6"
             disabled={isSubmitting || submitDisabled}
             type="submit"
             loading={isSubmitting}

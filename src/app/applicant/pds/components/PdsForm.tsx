@@ -14,3 +14,5 @@ type RegisterNavigationGuard = (guard: PdsNavigationGuard | null) => void;
 
 export const PdsFormNavigationContext =
   createContext<RegisterNavigationGuard | null>(null);
+
+export const PdsNextSectionContext = createContext<string | null>(null);

@@ -173,7 +173,7 @@ export function FamilyBackgroundStep({
         <DynamicRows
           addButtonPlacement="last-row"
           addLabel="Add child"
-          addButtonVariant="filled"
+          addButtonVariant="bordered"
           addIcon={<PlusIcon aria-hidden="true" className="size-4" />}
           control={control}
           createRow={() => ({ full_name: "", date_of_birth: null })}
@@ -210,8 +210,8 @@ export function FamilyBackgroundStep({
           autosave.status === "saving"
             ? "Saving draft…"
             : autosave.status === "saved"
-              ? "All changes saved"
-              : (autosave.message ?? "Your draft saves automatically.")
+              ? "Saved just now."
+              : (autosave.message ?? "Draft autosave is on.")
         }
         submitMessage={submitMessage}
       />

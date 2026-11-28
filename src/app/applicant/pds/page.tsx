@@ -83,7 +83,7 @@ export default async function ApplicantPdsPage() {
         actions={
           submitted ? (
             <Link
-              className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               href={`/applicant/pds/${submitted.id}/download`}
             >
               <ArrowDownTrayIcon aria-hidden="true" className="size-4" />
@@ -94,7 +94,9 @@ export default async function ApplicantPdsPage() {
         title="Personal Data Sheet"
         description={
           draft
-            ? "Complete your personal record section by section. Your draft saves as you go."
+            ? submitted
+              ? `Version ${draft.version_no} draft. Version ${submitted.version_no} stays active for your applications until you submit this update.`
+              : `Version ${draft.version_no} draft. Complete your personal record section by section.`
             : "Your Personal Data Sheet is submitted. Start an update whenever you are ready to make changes."
         }
       />
@@ -105,7 +107,6 @@ export default async function ApplicantPdsPage() {
           draftData={draftData}
           pdsVersionId={draft.id}
           previousSubmittedVersion={submitted?.version_no ?? null}
-          versionNumber={draft.version_no}
         />
       ) : (
         <>

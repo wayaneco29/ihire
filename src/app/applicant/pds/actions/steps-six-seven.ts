@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { ValidationError } from "yup";
 import { completeAndAdvanceStep, type NavigationResult } from "../action-utils";
 import { pdsStepSixSchema, pdsStepSevenSchema } from "../schema";
+import { formatPdsOrganization } from "@/utils/pds-organization";
 
 export async function savePdsVoluntaryWorkStep(
   pdsVersionId: string,
@@ -66,7 +67,10 @@ export async function savePdsVoluntaryWorkStep(
   if (values.voluntaryWork.length > 0) {
     const rows = values.voluntaryWork.map((row, index) => ({
       pds_version_id: pdsVersionId,
-      organization_name_address: row.organization_name_address,
+      organization_name_address: formatPdsOrganization(
+        row.organization_name,
+        row.organization_address,
+      ),
       date_from: row.date_from ? dayjs(row.date_from).format("YYYY-MM-DD") : null,
       date_to: row.date_to ? dayjs(row.date_to).format("YYYY-MM-DD") : null,
       hours: row.hours ?? null,

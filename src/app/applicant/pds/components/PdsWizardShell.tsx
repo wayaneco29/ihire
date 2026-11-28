@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useRef, useState, useTransition } from "react";
-import { ConfigProvider, Modal, Select } from "antd";
+import { ConfigProvider, Modal } from "antd";
 import { Button } from "@/components/ui/Button";
 import { FormUppercaseContext } from "@/components/form/FormUppercaseContext";
-import { CheckIcon } from "@heroicons/react/24/outline";
+import { SectionStepper } from "@/components/ui/SectionStepper";
+import { usePdsSectionSteps } from "../hooks/usePdsSectionSteps";
 import { useRouter } from "next/navigation";
 import type { Json } from "@/types/database";
 import { setPdsWizardStep } from "../actions/navigation";
@@ -21,7 +22,7 @@ import { QuestionnaireStep } from "./steps/QuestionnaireStep";
 import { ReferencesStep } from "./steps/ReferencesStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 
-import { PdsFormNavigationContext, type PdsNavigationGuard } from "./PdsForm";
+import { PdsFormNavigationContext, PdsNextSectionContext, type PdsNavigationGuard } from "./PdsForm";
 
 const STEPS = PDS_STEP_TITLES;
 
@@ -31,7 +32,6 @@ type Props = {
   draftData: Json;
   pdsVersionId: string | null;
   previousSubmittedVersion: number | null;
-  versionNumber: number;
 };
 
 export function PdsWizardShell({
@@ -40,7 +40,6 @@ export function PdsWizardShell({
   draftData,
   pdsVersionId,
   previousSubmittedVersion,
-  versionNumber,
 }: Props) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(initialStep);
@@ -61,6 +60,7 @@ export function PdsWizardShell({
   );
   const nextAvailableStep = Math.min(11, Math.max(0, ...completedSteps) + 1);
   const isUpdate = previousSubmittedVersion !== null;
+  const { steps: sectionSteps, visit } = usePdsSectionSteps(currentDraftData, completedSteps, currentStep);
 
   function openStep(step: number) {
     if (
@@ -88,9 +88,16 @@ export function PdsWizardShell({
     if (!pdsVersionId) return;
 
     startTransition(async () => {
+      const snapshot = await navigationGuard.current?.saveBeforeLeaving();
+      if (snapshot === false) {
+        setMessage("Your changes could not be saved. Please try again.");
+        return;
+      }
+      if (snapshot) rememberSnapshot(snapshot);
       const result = await setPdsWizardStep(pdsVersionId, step);
       if (result.success) {
         setCurrentStep(result.currentStep);
+        visit(result.currentStep);
       } else {
         setMessage(result.message);
       }
@@ -117,14 +124,7 @@ export function PdsWizardShell({
         return;
       }
 
-      if (snapshot) {
-        setCurrentDraftData((data) => ({
-          ...(data && typeof data === "object" && !Array.isArray(data)
-            ? data
-            : {}),
-          [String(currentStep)]: snapshot,
-        }));
-      }
+      if (snapshot) rememberSnapshot(snapshot);
 
       const result = await setPdsWizardStep(pdsVersionId, step);
       if (!result.success) {
@@ -134,11 +134,20 @@ export function PdsWizardShell({
       }
 
       setCurrentStep(result.currentStep);
+      visit(result.currentStep);
       dismissUnsavedModal();
     });
   }
 
+  function rememberSnapshot(snapshot: Json) {
+    setCurrentDraftData((data) => ({
+      ...(data && typeof data === "object" && !Array.isArray(data) ? data : {}),
+      [String(currentStep)]: snapshot,
+    }));
+  }
+
   function completeStep(nextStep: number, stepData: Json) {
+    visit(nextStep);
     setCompletedSteps((steps) =>
       steps.includes(currentStep)
         ? steps
@@ -154,9 +163,6 @@ export function PdsWizardShell({
     setCurrentStep(nextStep);
   }
 
-  const progressPercent = Math.round(
-    (completedSteps.length / STEPS.length) * 100,
-  );
   const savedSteps =
     currentDraftData &&
     typeof currentDraftData === "object" &&
@@ -167,124 +173,19 @@ export function PdsWizardShell({
   return (
     <ConfigProvider componentSize="medium" componentDisabled={isPending}>
       <PdsFormNavigationContext.Provider value={registerNavigationGuard}>
-        <section className="relative min-h-[calc(100vh-4.5rem)] px-4 pb-28 pt-7 sm:-mx-6 sm:px-6 sm:pt-8 lg:-mx-10 lg:px-10">
-          <div className="mx-auto grid w-full grid-cols-1 gap-7 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
-            <aside className="lg:sticky lg:top-20 lg:self-start rounded-sm border border-line-subtle bg-panel p-4 text-ink">
-              <div className="mt-5 lg:hidden">
-                <label className="sr-only" htmlFor="pds-mobile-step">
-                  Choose a PDS section
-                </label>
-                <Select
-                  className="w-full"
-                  disabled={isPending || !pdsVersionId}
-                  id="pds-mobile-step"
-                  onChange={openStep}
-                  options={STEPS.map((label, index) => {
-                    const step = index + 1;
-                    return {
-                      value: step,
-                      label: `${step}. ${label}`,
-                      disabled:
-                        !isUpdate &&
-                        step !== currentStep &&
-                        step !== nextAvailableStep &&
-                        !completedSteps.includes(step),
-                    };
-                  })}
-                  size="medium"
-                  value={currentStep}
-                />
-              </div>
-
-              <nav
-                aria-label="PDS sections"
-                className="relative hidden lg:block"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-4 left-6 top-4 w-px bg-line-strong"
-                />
-                <ol className="space-y-1.5">
-                  {STEPS.map((label, index) => {
-                    const step = index + 1;
-                    const completed = completedSteps.includes(step);
-                    const active = currentStep === step;
-                    const canOpen =
-                      !active &&
-                      Boolean(pdsVersionId) &&
-                      (isUpdate || completed || step === nextAvailableStep);
-
-                    return (
-                      <li
-                        aria-current={active ? "step" : undefined}
-                        key={label}
-                      >
-                        <Button
-                          aria-label={`${label}${active ? ", current section" : completed ? ", completed" : isUpdate ? ", available" : step === nextAvailableStep ? ", ready to continue" : ", not yet available"}`}
-                          className={`relative flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm font-semibold leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                            active
-                              ? "text-primary-dark"
-                              : completed || canOpen
-                                ? "text-ink hover:text-primary-dark"
-                                : "text-muted cursor-not-allowed"
-                          } ${canOpen ? "cursor-pointer" : "cursor-default"}`}
-                          disabled={!canOpen || isPending}
-                          onClick={() => openStep(step)}
-                          type="button"
-                          variant="unstyled"
-                        >
-                          <span
-                            className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full border bg-panel-muted text-xs ${
-                              completed
-                                ? `border-primary bg-primary text-on-primary ${active ? "ring-2 ring-primary-light" : ""}`
-                                : active
-                                  ? "border-primary text-primary-dark ring-2 ring-primary-light"
-                                  : "border-line-strong text-muted"
-                            }`}
-                          >
-                            {completed ? (
-                              <CheckIcon
-                                aria-hidden="true"
-                                className="size-3 stroke-2"
-                              />
-                            ) : (
-                              step
-                            )}
-                          </span>
-                          <span className="text-xs">{label}</span>
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </nav>
-            </aside>
-
-            <div className="min-w-0">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-medium text-muted">
-                  Personal Data Sheet · Version {versionNumber}
-                </p>
-                <div
-                  aria-label={`${progressPercent}% complete`}
-                  aria-valuemax={100}
-                  aria-valuemin={0}
-                  aria-valuenow={progressPercent}
-                  className="h-1.5 w-28 overflow-hidden rounded-full bg-panel/70"
-                  role="progressbar"
-                >
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width]"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-              </div>
-              {previousSubmittedVersion !== null && (
-                <div className="mb-5 rounded-md border border-primary/15 bg-primary-light/70 px-4 py-3 text-xs leading-5 text-ink sm:text-sm">
-                  Submitted version {previousSubmittedVersion} remains active
-                  for your applications until this update is submitted.
-                </div>
-              )}
+        <PdsNextSectionContext.Provider value={STEPS[currentStep] ?? null}>
+        <section className="relative min-h-[calc(100vh-12rem)] pt-6 pb-36">
+          <SectionStepper
+            activeId={String(currentStep)}
+            label="Personal Data Sheet sections"
+            onSelect={(id) => openStep(Number(id))}
+            steps={sectionSteps.map((step, index) => {
+              const number = index + 1;
+              const locked = !isUpdate && !completedSteps.includes(number) && number !== nextAvailableStep && number !== currentStep;
+              return { ...step, disabled: isPending || !pdsVersionId || locked, ...(locked ? { statusLabel: "Not started. Complete earlier sections to unlock." } : {}) };
+            })}
+          />
+          <div className="min-w-0">
               {message && (
                 <p
                   className="mb-4 rounded-lg border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger"
@@ -427,9 +328,9 @@ export function PdsWizardShell({
                   )}
                 </div>
               </FormUppercaseContext.Provider>
-            </div>
           </div>
         </section>
+        </PdsNextSectionContext.Provider>
       </PdsFormNavigationContext.Provider>
     </ConfigProvider>
   );

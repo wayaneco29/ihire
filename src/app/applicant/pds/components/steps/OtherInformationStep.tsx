@@ -72,7 +72,7 @@ export function OtherInformationStep({
         <DynamicRows
           addButtonPlacement="last-row"
           addLabel="Add entry"
-          addButtonVariant="filled"
+          addButtonVariant="bordered"
           addIcon={<PlusIcon aria-hidden="true" className="size-4" />}
           control={control}
           createRow={() => ({
@@ -117,8 +117,8 @@ export function OtherInformationStep({
           autosave.status === "saving"
             ? "Saving draft…"
             : autosave.status === "saved"
-              ? "All changes saved"
-              : autosave.message ?? "Your draft saves automatically."
+              ? "Saved just now."
+              : autosave.message ?? "Draft autosave is on."
         }
         submitMessage={submitMessage}
       />

@@ -84,11 +84,12 @@ export function VoluntaryWorkStep({
         <DynamicRows
           addButtonPlacement="last-row"
           addLabel="Add voluntary work"
-          addButtonVariant="filled"
+          addButtonVariant="bordered"
           addIcon={<PlusIcon aria-hidden="true" className="size-4" />}
           control={control}
           createRow={() => ({
-            organization_name_address: "",
+            organization_name: "",
+            organization_address: "",
             date_from: null,
             date_to: null,
             hours: null,
@@ -102,11 +103,17 @@ export function VoluntaryWorkStep({
           name="voluntaryWork"
           renderRow={(index) => (
             <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="sm:col-span-2 lg:col-span-3">
+              <FormInput
+                control={control}
+                label="Organization name"
+                name={`voluntaryWork.${index}.organization_name`}
+                required
+              />
+              <div className="lg:col-span-2">
                 <FormTextArea
                   control={control}
-                  label="Organization name and address"
-                  name={`voluntaryWork.${index}.organization_name_address`}
+                  label="Organization address"
+                  name={`voluntaryWork.${index}.organization_address`}
                   required
                   rows={2}
                 />
@@ -149,8 +156,8 @@ export function VoluntaryWorkStep({
           autosave.status === "saving"
             ? "Saving draft…"
             : autosave.status === "saved"
-              ? "All changes saved"
-              : (autosave.message ?? "Your draft saves automatically.")
+              ? "Saved just now."
+              : (autosave.message ?? "Draft autosave is on.")
         }
         submitMessage={submitMessage}
       />

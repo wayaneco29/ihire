@@ -13,10 +13,14 @@ export const pdsStepSixSchema = yup.object({
     .of(
       yup
         .object({
-          organization_name_address: yup
+          organization_name: yup
             .string()
             .trim()
-            .required("Organization name and address are required."),
+            .required("Organization name is required."),
+          organization_address: yup
+            .string()
+            .trim()
+            .required("Organization address is required."),
           date_from: optionalPdsDateSchema,
           date_to: optionalPdsDateSchema.test(
             "date-order",
@@ -226,7 +230,8 @@ export const pdsStepElevenSchema = yup.object({
 
 export type PdsStepSixValues = {
   voluntaryWork: {
-    organization_name_address: string;
+    organization_name: string;
+    organization_address: string;
     date_from: Dayjs | string | null;
     date_to: Dayjs | string | null;
     hours: number | null;

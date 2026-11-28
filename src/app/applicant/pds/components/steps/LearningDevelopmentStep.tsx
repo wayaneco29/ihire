@@ -85,7 +85,7 @@ export function LearningDevelopmentStep({
         <DynamicRows
           addButtonPlacement="last-row"
           addLabel="Add training or learning activity"
-          addButtonVariant="filled"
+          addButtonVariant="bordered"
           addIcon={<PlusIcon aria-hidden="true" className="size-4" />}
           control={control}
           createRow={() => ({
@@ -168,8 +168,8 @@ export function LearningDevelopmentStep({
           autosave.status === "saving"
             ? "Saving draft…"
             : autosave.status === "saved"
-              ? "All changes saved"
-              : (autosave.message ?? "Your draft saves automatically.")
+              ? "Saved just now."
+              : (autosave.message ?? "Draft autosave is on.")
         }
         submitMessage={submitMessage}
       />

@@ -374,8 +374,8 @@ export function EducationStep({
           autosave.status === "saving"
             ? "Saving draft…"
             : autosave.status === "saved"
-              ? "All changes saved"
-              : (autosave.message ?? "Your draft saves automatically.")
+              ? "Saved just now."
+              : (autosave.message ?? "Draft autosave is on.")
         }
         submitMessage={submitMessage}
       />

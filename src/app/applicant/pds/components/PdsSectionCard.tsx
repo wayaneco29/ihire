@@ -44,7 +44,7 @@ export function PdsSectionCard({
       aria-labelledby={
         ariaLabelledBy ?? (hasTitle ? generatedHeadingId : undefined)
       }
-      className={cn("overflow-hidden", className)}
+      className={cn("overflow-hidden rounded-lg!", className)}
       tone={tone}
       {...props}
     >
