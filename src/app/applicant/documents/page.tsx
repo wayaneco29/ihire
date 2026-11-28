@@ -11,6 +11,7 @@ import {
   type DocumentRecord,
 } from "./components/DocumentTypeCard";
 import { SubmitDocumentsButton } from "./components/SubmitDocumentsButton";
+import { PendingDocumentsNavigationGuard } from "./components/PendingDocumentsNavigationGuard";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 
@@ -243,6 +244,7 @@ export default async function ApplicantDocumentsPage() {
 
   return (
     <div className="mx-auto">
+      <PendingDocumentsNavigationGuard pendingCount={pendingCount} />
       <PageHeader
         description="Upload documents, submit them for verification, and track their status."
         title="Documents"
@@ -279,7 +281,10 @@ export default async function ApplicantDocumentsPage() {
                 </h2>
                 <p className="mt-0.5 text-sm text-ink">
                   The Document Reviewer sent it back for resubmission. Upload a
-                  corrected copy and submit it for review.
+                  corrected copy. Replacements for active correction deadlines
+                  are sent for review immediately after a successful upload.
+                  Other pending documents are submitted at midnight Philippine
+                  time, or sooner using Submit all for review.
                 </p>
                 <ul className="mt-2 space-y-1 text-sm text-ink">
                   {resubmissionTypes.map((type) => {

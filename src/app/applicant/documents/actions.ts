@@ -19,7 +19,7 @@ const ALLOWED_TYPES = new Set([
 ]);
 
 export type DocumentUploadResult =
-  | { success: true; version: number; pdsSynced: boolean }
+  | { success: true; version: number; pdsSynced: boolean; submittedForReview: boolean }
   | { success: false; message: string };
 
 export type SubmitDocumentsResult =
@@ -706,7 +706,7 @@ export async function uploadApplicantDocument(
     pdsSynced = true;
   }
 
-  const { error: insertError } = await admin.from("documents").insert({
+  const { data: insertedDocument, error: insertError } = await admin.from("documents").insert({
     applicant_id: applicant.applicant.id,
     document_type_id: documentTypeId,
     file_path: filePath,
@@ -739,7 +739,7 @@ export async function uploadApplicantDocument(
           ocr_processed_at: new Date().toISOString(),
         }
       : {}),
-  });
+  }).select("status").single();
 
   if (insertError) {
     if (pdsSyncSnapshot) {
@@ -774,5 +774,11 @@ export async function uploadApplicantDocument(
   revalidatePath("/applicant/documents");
   revalidatePath("/applicant/dashboard");
   revalidatePath("/applicant/pds");
-  return { success: true, version, pdsSynced };
+  revalidatePath("/document-reviewer/documents");
+  return {
+    success: true,
+    version,
+    pdsSynced,
+    submittedForReview: insertedDocument?.status === "FOR_REVIEW",
+  };
 }

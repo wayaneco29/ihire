@@ -35,7 +35,9 @@ export function SubmitDocumentsButton({
         <p className="mt-1 text-sm text-muted">
           Submit all {pendingCount} uploaded document
           {pendingCount === 1 ? "" : "s"} to the Document Reviewer. They will
-          remain editable until verified.
+          remain editable until verified. Pending documents are automatically
+          submitted at midnight Philippine time, even if you close your browser.
+          Submit now to send them sooner.
         </p>
         {message && (
           <Alert

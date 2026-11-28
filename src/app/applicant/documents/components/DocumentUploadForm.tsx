@@ -316,15 +316,18 @@ export function DocumentUploadForm({
         ? " The linked PDS training entry was updated in your draft. Submit the updated PDS when ready."
         : "";
       const uploadSuccessMessage = replacementDocument
-        ? `Certificate file updated with ${values.trainingHours} hours. Submit all documents when you are ready for review.`
+        ? `Certificate file updated with ${values.trainingHours} hours.`
         : isTrainingCertificate
-          ? `Certificate uploaded with ${values.trainingHours} hours. Submit all documents when you are ready for review. Add another certificate or close this form.`
+          ? `Certificate uploaded with ${values.trainingHours} hours. Add another certificate or close this form.`
           : isTranscript
             ? values.isGraduated
-              ? "Transcript uploaded with your graduation status and current highest educational attainment recorded. Submit all documents when you are ready for review."
-              : `Transcript uploaded with ${values.totalUnits} units and your current highest educational attainment recorded. Submit all documents when you are ready for review.`
-            : `Version ${result.version} uploaded. Submit all documents when you are ready for review.`;
-      const successMessage = `${uploadSuccessMessage}${pdsSyncMessage}`;
+              ? "Transcript uploaded with your graduation status and current highest educational attainment recorded."
+              : `Transcript uploaded with ${values.totalUnits} units and your current highest educational attainment recorded.`
+            : `Version ${result.version} uploaded.`;
+      const submissionMessage = result.submittedForReview
+        ? " Your corrected document was sent to the Document Reviewer immediately."
+        : " It will be submitted automatically at midnight Philippine time, even if you close your browser. Use Submit all for review to send it sooner.";
+      const successMessage = `${uploadSuccessMessage}${submissionMessage}${pdsSyncMessage}`;
       if (onSuccess) onSuccess(successMessage);
       else setMessage(successMessage);
       router.refresh();

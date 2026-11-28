@@ -46,9 +46,14 @@ export default async function ApplicantApplicationDetailPage({
   }
   if (!application) notFound();
 
-  const specialOrder = application.status === "HIRED"
-    ? await applicant.supabase.from("application_special_orders").select("application_id").eq("application_id", id).maybeSingle()
-    : null;
+  const specialOrder =
+    application.status === "HIRED"
+      ? await applicant.supabase
+          .from("application_special_orders")
+          .select("application_id")
+          .eq("application_id", id)
+          .maybeSingle()
+      : null;
 
   const [
     { data: job },
@@ -100,17 +105,26 @@ export default async function ApplicantApplicationDetailPage({
     job.status === "OPEN" &&
     (!job.deadline || Date.parse(job.deadline) > Date.now());
 
-  const { data: jobPositions, error: jobPositionError } = await applicant.supabase
-    .from("job_posting_positions")
-    .select("position_id, weight_profile_id")
-    .eq("job_id", application.job_id);
-  const linkedPositionIds = (jobPositions ?? []).map((jobPosition) => jobPosition.position_id);
-  const resolvedPositionId = application.position_id ?? (linkedPositionIds.length === 1 ? linkedPositionIds[0] : null);
+  const { data: jobPositions, error: jobPositionError } =
+    await applicant.supabase
+      .from("job_posting_positions")
+      .select("position_id, weight_profile_id")
+      .eq("job_id", application.job_id);
+  const linkedPositionIds = (jobPositions ?? []).map(
+    (jobPosition) => jobPosition.position_id,
+  );
+  const resolvedPositionId =
+    application.position_id ??
+    (linkedPositionIds.length === 1 ? linkedPositionIds[0] : null);
   let resolvedPosition = position;
   if (application.position_id === null && resolvedPositionId) {
-    const resolvedPositionResult = await applicant.supabase.from("positions")
-      .select("id, title, base_qualification_level, base_training_increment_level, base_experience_increment_level, application_type(name)")
-      .eq("id", resolvedPositionId).maybeSingle();
+    const resolvedPositionResult = await applicant.supabase
+      .from("positions")
+      .select(
+        "id, title, base_qualification_level, base_training_increment_level, base_experience_increment_level, application_type(name)",
+      )
+      .eq("id", resolvedPositionId)
+      .maybeSingle();
     resolvedPosition = resolvedPositionResult.data;
   }
   const jobPosition = jobPositions?.find(
@@ -151,32 +165,69 @@ export default async function ApplicantApplicationDetailPage({
       if (criteriaResult.error || scoresResult.error) {
         criteriaUnavailable = true;
       } else {
-        const weightsByCriterion = new Map(weights.map((weight) => [weight.criterion_id, weight.points]));
-        const scoresByCriterion = new Map((scoresResult.data ?? []).map((score) => [score.criterion_id, score.points]));
-        const scoringResult = await applicant.supabase.from("v_application_scoring")
-          .select("criterion_key, applicant_level, minimum_level, maximum_points, points, matched_threshold")
+        const weightsByCriterion = new Map(
+          weights.map((weight) => [weight.criterion_id, weight.points]),
+        );
+        const scoresByCriterion = new Map(
+          (scoresResult.data ?? []).map((score) => [
+            score.criterion_id,
+            score.points,
+          ]),
+        );
+        const scoringResult = await applicant.supabase
+          .from("v_application_scoring")
+          .select(
+            "criterion_key, applicant_level, minimum_level, maximum_points, points, matched_threshold",
+          )
           .eq("application_id", application.id);
         if (scoringResult.error) {
           criteriaUnavailable = true;
         } else {
-          const calculatedByKey = new Map((scoringResult.data ?? []).map((score) => [score.criterion_key, score]));
-          criteriaRows = (criteriaResult.data ?? []).flatMap((criterion): ApplicationCriterionPointsRow[] => {
-            const maximumPoints = weightsByCriterion.get(criterion.id);
-            if (maximumPoints === undefined) return [];
-            if (isAutomaticCriterion(criterion.criterion_key)) {
-              const score = calculatedByKey.get(criterion.criterion_key);
-              const detail = score?.applicant_level !== null && score?.applicant_level !== undefined && score.minimum_level !== null
-                ? `Applicant level ${score.applicant_level}; minimum level ${score.minimum_level}; ${score.matched_threshold === null ? "no threshold matched" : `matched the level ${score.matched_threshold} threshold`}.`
-                : "Complete the related PDS records and ensure the position requirement is configured.";
-              return [{ id: criterion.id, title: criterion.title, maximumPoints,
-                earnedPoints: score?.points ?? null,
-                earnedStatus: score?.points === null || score?.points === undefined ? "not_scored" : "scored",
-                detail }];
-            }
-            const savedPoints = scoresByCriterion.get(criterion.id);
-            return [{ id: criterion.id, title: criterion.title, maximumPoints,
-              earnedPoints: savedPoints ?? null, earnedStatus: savedPoints === undefined ? "not_scored" : "scored" }];
-          });
+          const calculatedByKey = new Map(
+            (scoringResult.data ?? []).map((score) => [
+              score.criterion_key,
+              score,
+            ]),
+          );
+          criteriaRows = (criteriaResult.data ?? []).flatMap(
+            (criterion): ApplicationCriterionPointsRow[] => {
+              const maximumPoints = weightsByCriterion.get(criterion.id);
+              if (maximumPoints === undefined) return [];
+              if (isAutomaticCriterion(criterion.criterion_key)) {
+                const score = calculatedByKey.get(criterion.criterion_key);
+                const detail =
+                  score?.applicant_level !== null &&
+                  score?.applicant_level !== undefined &&
+                  score.minimum_level !== null
+                    ? `Applicant level ${score.applicant_level}; minimum level ${score.minimum_level}; ${score.matched_threshold === null ? "no threshold matched" : `matched the level ${score.matched_threshold} threshold`}.`
+                    : "Complete the related PDS records and ensure the position requirement is configured.";
+                return [
+                  {
+                    id: criterion.id,
+                    title: criterion.title,
+                    maximumPoints,
+                    earnedPoints: score?.points ?? null,
+                    earnedStatus:
+                      score?.points === null || score?.points === undefined
+                        ? "not_scored"
+                        : "scored",
+                    detail,
+                  },
+                ];
+              }
+              const savedPoints = scoresByCriterion.get(criterion.id);
+              return [
+                {
+                  id: criterion.id,
+                  title: criterion.title,
+                  maximumPoints,
+                  earnedPoints: savedPoints ?? null,
+                  earnedStatus:
+                    savedPoints === undefined ? "not_scored" : "scored",
+                },
+              ];
+            },
+          );
         }
       }
     }
@@ -318,11 +369,25 @@ export default async function ApplicantApplicationDetailPage({
           />
         </div>
         <aside className="grid gap-6 rounded-md border border-line bg-panel shadow-card">
-          {application.status === "HIRED" && <section className="px-6 pt-6">
-            <h2 className="font-semibold text-ink">Special Order</h2>
-            {specialOrder?.data ? <a className="mt-2 inline-block font-medium text-primary underline" href={`/applicant/applications/${id}/special-order`}>Download Special Order</a>
-              : <p className="mt-2 text-sm text-muted">{specialOrder?.error ? "Special Order availability could not be checked. Refresh to try again." : "Your Special Order will be available here once SDS saves it."}</p>}
-          </section>}
+          {application.status === "HIRED" && (
+            <section className="px-6 pt-6">
+              <h2 className="font-semibold text-ink">Special Order</h2>
+              {specialOrder?.data ? (
+                <a
+                  className="mt-2 inline-block font-medium text-primary underline"
+                  href={`/applicant/applications/${id}/special-order`}
+                >
+                  Download Special Order
+                </a>
+              ) : (
+                <p className="mt-2 text-sm text-muted">
+                  {specialOrder?.error
+                    ? "Special Order availability could not be checked. Refresh to try again."
+                    : "Your Special Order will be available here once SDS saves it."}
+                </p>
+              )}
+            </section>
+          )}
           <ApplicationProvisionalTotal
             rows={criteriaRows}
             unavailable={criteriaUnavailable}

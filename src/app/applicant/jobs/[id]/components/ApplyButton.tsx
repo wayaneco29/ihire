@@ -74,25 +74,24 @@ export function ApplyButton({
   }
 
   return (
-    <form
-      className="w-full space-y-3 sm:max-w-sm"
-      onSubmit={form.handleSubmit(submit)}
-    >
-      <FormSelect
-        control={form.control}
-        hint="Choose the position you want to be considered for."
-        label="Position applying for"
-        name="positionId"
-        options={positions.map((position) => ({
-          label: formatPositionLabel(
-            position.title,
-            position.application_type?.name ?? "",
-          ),
-          value: position.id,
-        }))}
-        placeholder="Select a position"
-        required
-      />
+    <form className="w-full space-y-3" onSubmit={form.handleSubmit(submit)}>
+      <div className="max-w-full lg:max-w-md">
+        <FormSelect
+          control={form.control}
+          hint="Choose the position you want to be considered for."
+          label="Position applying for"
+          name="positionId"
+          options={positions.map((position) => ({
+            label: formatPositionLabel(
+              position.title,
+              position.application_type?.name ?? "",
+            ),
+            value: position.id,
+          }))}
+          placeholder="Select a position"
+          required
+        />
+      </div>
       {selectedPosition && (
         <section
           aria-live="polite"
@@ -106,8 +105,8 @@ export function ApplyButton({
             the highest threshold at or below your level sets your points.
             Applicants below the position minimum receive 0. Training level is
             calculated from 8-hour steps. Experience uses government-service
-            entries with teaching-related titles, merged to avoid double-counting
-            overlaps.
+            entries with teaching-related titles, merged to avoid
+            double-counting overlaps.
           </p>
           <ul className="mt-3 divide-y divide-line-subtle">
             {selectedPosition.criteria.map((criterion) => (
@@ -122,12 +121,12 @@ export function ApplyButton({
                     selectedPosition.educationPoints !== null
                       ? selectedPosition.educationPoints.toFixed(2)
                       : criterion.key === "TRAINING" &&
-                        selectedPosition.trainingPoints !== null
+                          selectedPosition.trainingPoints !== null
                         ? selectedPosition.trainingPoints.toFixed(2)
                         : criterion.key === "EXPERIENCE" &&
                             selectedPosition.experiencePoints !== null
                           ? selectedPosition.experiencePoints.toFixed(2)
-                        : "—"}
+                          : "—"}
                   </span>
                   <span aria-hidden="true" className="text-primary/60">
                     /
