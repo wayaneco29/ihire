@@ -12,6 +12,7 @@ import {
 import { TableEmptyState } from "@/components/ui/TableEmptyState";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { formatDate } from "@/utils/format-date";
+import { cn } from "@/utils/cn";
 import { isPostingOpenForApplications } from "@/utils/job-posting-status";
 
 type StatusFilter = "OPEN" | "CLOSED" | "EXPIRED" | "ALL";
@@ -26,6 +27,7 @@ export type JobListItem = {
   deadline: string | null;
   status: string;
   applied: boolean;
+  applicationId?: string;
 };
 
 function getDeadlineMessage(
@@ -36,7 +38,7 @@ function getDeadlineMessage(
 ) {
   if (expired) return "The application deadline has passed.";
   if (!acceptingApplications) {
-    return "This posting is closed to new applications.";
+    return "Closed to new applications.";
   }
   if (!deadline) return "No application deadline has been announced.";
 
@@ -44,7 +46,7 @@ function getDeadlineMessage(
     (new Date(deadline).getTime() - nowMs) / (24 * 60 * 60 * 1000),
   );
   if (daysRemaining <= 0) return "Applications close today.";
-  return `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left before applications close.`;
+  return `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left to apply`;
 }
 
 export function JobListClient({
@@ -54,7 +56,7 @@ export function JobListClient({
   jobs: JobListItem[];
   nowMs: number;
 }) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("OPEN");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
@@ -111,7 +113,7 @@ export function JobListClient({
       </div>
 
       {filteredJobs.length ? (
-        <ul className="mt-4 grid gap-4">
+        <ul className="mt-6 grid gap-6">
           {filteredJobs.map((job) => {
             const acceptingApplications = isPostingOpenForApplications(
               job,
@@ -126,12 +128,12 @@ export function JobListClient({
             );
             return (
               <li
-                className="grid overflow-hidden rounded-sm border border-line bg-panel shadow-card lg:grid-cols-[minmax(0,1fr)_19rem]"
+                className="grid overflow-hidden rounded-2xl border border-line bg-panel lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
                 key={job.id}
               >
-                <article className="min-w-0 p-5 sm:p-7 lg:p-8">
+                <article className="flex min-w-0 flex-col p-6 sm:p-8 xl:p-10">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                    <h2 className="break-words text-2xl font-semibold tracking-tight text-ink xl:text-3xl">
                       {job.title}
                     </h2>
                     <StatusTag
@@ -156,14 +158,14 @@ export function JobListClient({
                           : "Closed"}
                     </StatusTag>
                   </div>
-                  <p className="mt-4 line-clamp-3 whitespace-pre-line text-sm leading-6 text-muted sm:text-base">
+                  <p className="mt-4 line-clamp-3 whitespace-pre-line text-base leading-7 text-muted">
                     {job.description}
                   </p>
-                  <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
+                  <dl className="mt-auto flex flex-wrap gap-x-10 gap-y-5 pt-7">
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary-light text-primary"
+                        className={cn("grid size-14 shrink-0 place-items-center rounded-xl", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
                       >
                         <UserGroupIcon className="size-6" />
                       </span>
@@ -177,7 +179,7 @@ export function JobListClient({
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary-light text-primary"
+                        className={cn("grid size-14 shrink-0 place-items-center rounded-xl", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
                       >
                         <CalendarDaysIcon className="size-6" />
                       </span>
@@ -194,29 +196,26 @@ export function JobListClient({
                     </div>
                   </dl>
                 </article>
-                <aside className="flex flex-col justify-center gap-4 bg-primary-light p-5 sm:p-7 lg:p-8">
-                  <StatusTag
-                    className={
-                      job.applied
-                        ? "w-fit gap-2 border-primary bg-primary px-3 text-on-primary"
-                        : "w-fit gap-2 border-primary/15 bg-panel/70 px-3 text-primary"
-                    }
-                  >
-                    {job.applied && (
+                <aside className={cn("flex flex-col items-start gap-3 border-t border-line p-6 sm:p-8 lg:border-t-0 lg:border-l xl:p-10", acceptingApplications ? "bg-primary-light" : "bg-panel-muted")}>
+                  {job.applied ? (
+                    <StatusTag className="w-fit gap-2 rounded-full border-transparent bg-primary/10 px-3 text-primary">
                       <CheckIcon aria-hidden="true" className="size-4" />
-                    )}
-                    {job.applied ? "Application submitted" : "Ready to apply"}
-                  </StatusTag>
-                  <p className="max-w-xs text-sm leading-6 text-ink">
-                    {deadlineMessage}
+                      Application submitted
+                    </StatusTag>
+                  ) : (
+                    <p className="text-lg font-semibold leading-7 text-ink">{deadlineMessage}</p>
+                  )}
+                  <p className="text-base leading-7 text-muted">
+                    {job.applied ? deadlineMessage : "You haven’t applied yet."}
                   </p>
+                  <div className="min-h-6 flex-1 lg:min-h-10" />
                   <Link
-                    className="mt-1 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    href={`/applicant/jobs/${job.id}`}
+                    className={cn("inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-primary px-4 py-3 text-center text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", job.applied || !acceptingApplications ? "text-primary hover:bg-primary/10" : "bg-primary text-on-primary hover:border-primary-dark hover:bg-primary-dark")}
+                    href={job.applicationId ? `/applicant/applications/${job.applicationId}` : `/applicant/jobs/${job.id}`}
                   >
-                    {job.applied || !acceptingApplications
-                      ? "View posting"
-                      : "View and apply"}
+                    {job.applied
+                      ? "View your application"
+                      : acceptingApplications ? "Apply now" : "View posting"}
                   </Link>
                 </aside>
               </li>

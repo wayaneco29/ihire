@@ -20,18 +20,22 @@ export default async function ApplicantJobsPage() {
       .order("created_at", { ascending: false }),
     applicant.supabase
       .from("applications")
-      .select("job_id")
+      .select("id, job_id")
       .eq("applicant_id", applicant.applicant.id),
   ]);
 
   // This is request-time data, after connection() opts out of prerendering.
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
-  const appliedJobIds = new Set(
-    (applicationsResult.data ?? []).map((application) => application.job_id),
+  const applicationIds = new Map(
+    (applicationsResult.data ?? []).map((application) => [application.job_id, application.id]),
   );
   const jobs = (postingsResult.data ?? [])
-    .map((posting) => ({ ...posting, applied: appliedJobIds.has(posting.id) }));
+    .map((posting) => ({
+      ...posting,
+      applied: applicationIds.has(posting.id),
+      applicationId: applicationIds.get(posting.id),
+    }));
   return (
     <>
       <PageHeader
