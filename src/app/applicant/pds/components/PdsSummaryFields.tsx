@@ -229,7 +229,7 @@ function SummaryArray({
                   answer === true
                     ? "border-warning/20 bg-warning/10 text-warning"
                     : "border-line bg-panel-muted text-muted"
-                }`}
+                } ${variant === "review" ? "uppercase" : ""}`}
               >
                 {typeof answer === "boolean"
                   ? answer
@@ -282,7 +282,7 @@ function SummaryArray({
               className={
                 variant === "profile"
                   ? "mb-2 text-sm font-medium text-ink"
-                  : "text-sm font-semibold text-ink"
+                  : "text-sm font-semibold text-ink uppercase"
               }
             >
               {title}
@@ -391,7 +391,11 @@ export function SummaryObject({
               >
                 {readableLabel(key)}
               </dt>
-              <dd className="mt-1 break-words text-sm font-medium text-ink">
+              <dd
+                className={`mt-1 break-words text-sm font-medium text-ink ${
+                  variant === "review" ? "uppercase" : ""
+                }`}
+              >
                 <SummaryValue value={item} showEmpty={showEmpty} />
               </dd>
             </div>

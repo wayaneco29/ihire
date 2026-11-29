@@ -413,7 +413,7 @@ export function ReviewSubmitStep({
                     <span className="block text-base font-semibold sm:text-lg text-primary! font-bricolage!">
                       {title}
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted">
+                    <span className="mt-0.5 block truncate text-sm text-muted uppercase">
                       {sectionSummary(section, step)}
                     </span>
                   </span>

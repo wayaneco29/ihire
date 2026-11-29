@@ -23,6 +23,7 @@ import { ReferencesStep } from "./steps/ReferencesStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 
 import { PdsFormNavigationContext, PdsNextSectionContext, type PdsNavigationGuard } from "./PdsForm";
+import { useAuth } from "@/context/AuthContext";
 
 const STEPS = PDS_STEP_TITLES;
 
@@ -42,6 +43,7 @@ export function PdsWizardShell({
   previousSubmittedVersion,
 }: Props) {
   const router = useRouter();
+  const { refreshProfile } = useAuth();
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [completedSteps, setCompletedSteps] = useState(initialCompletedSteps);
   const [currentDraftData, setCurrentDraftData] = useState(draftData);
@@ -309,12 +311,13 @@ export function PdsWizardShell({
                       draftData={currentDraftData}
                       onBack={() => openStep(currentStep - 1)}
                       onEditSection={openStep}
-                      onSubmitted={() => {
+                      onSubmitted={async () => {
                         setCompletedSteps((steps) =>
                           steps.includes(11)
                             ? steps
                             : [...steps, 11].sort((a, b) => a - b),
                         );
+                        await refreshProfile();
                         router.push("/applicant/dashboard");
                       }}
                       pdsVersionId={pdsVersionId}
