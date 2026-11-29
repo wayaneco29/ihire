@@ -20,7 +20,7 @@ export function Header() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex max-w-workspace flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             aria-label="Open navigation menu"
@@ -34,8 +34,16 @@ export function Header() {
             Menu
           </Button>
           <div>
-            <p className="text-base font-semibold text-ink">Recruitment portal</p>
-            <p className="text-xs text-muted">{loading ? "Loading your account…" : role ? ROLE_LABELS[role] : "Division of Southern Leyte"}</p>
+            <p className="text-base font-semibold text-ink">
+              Recruitment portal
+            </p>
+            <p className="text-xs text-muted">
+              {loading
+                ? "Loading your account…"
+                : role
+                  ? ROLE_LABELS[role]
+                  : "Division of Southern Leyte"}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
