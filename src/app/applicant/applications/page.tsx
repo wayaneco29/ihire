@@ -54,6 +54,7 @@ export default async function ApplicantApplicationsPage() {
   );
   const list = (applications ?? []).map((application) => ({
     id: application.id,
+    jobId: application.job_id,
     status: application.status,
     applied_at: application.applied_at,
     scheduled_assessment_at: application.scheduled_assessment_at,

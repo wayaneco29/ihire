@@ -8,6 +8,7 @@ import { formatPhilippineDateTime } from "@/utils/philippine-time";
 
 export type ApplicantApplication = {
   id: string;
+  jobId: string;
   status: string;
   applied_at: string;
   scheduled_assessment_at: string | null;
@@ -36,6 +37,25 @@ export function ApplicationList({
     }))
     .filter((application) => Number.isFinite(application.scheduledTime))
     .sort((left, right) => left.scheduledTime - right.scheduledTime);
+  const applicationGroups = new Map<string, ApplicantApplication[]>();
+  for (const application of applications) {
+    const group = applicationGroups.get(application.jobId) ?? [];
+    group.push(application);
+    applicationGroups.set(application.jobId, group);
+  }
+  const sortedApplicationGroups = [...applicationGroups.entries()]
+    .map(([jobId, group]) => ({
+      jobId,
+      jobTitle: group[0]?.jobTitle ?? "Job posting",
+      applications: [...group].sort((left, right) =>
+        right.applied_at.localeCompare(left.applied_at),
+      ),
+    }))
+    .sort((left, right) =>
+      right.applications[0]!.applied_at.localeCompare(
+        left.applications[0]!.applied_at,
+      ),
+    );
 
   if (!applications.length) {
     return (
@@ -97,60 +117,80 @@ export function ApplicationList({
           <p className="text-xs text-muted">Newest first</p>
         </div>
         <ul className="mt-3 grid gap-4">
-          {applications.map((application) => (
+          {sortedApplicationGroups.map((group) => (
             <li
-              className="rounded-sm bg-panel shadow border-l-2 border-primary"
-              key={application.id}
+              className="overflow-hidden rounded-sm border border-line border-l-2 border-l-primary bg-panel shadow-card"
+              key={group.jobId}
             >
-              <div className="flex items-start justify-between gap-4 p-4 sm:p-5">
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-primary">
-                    {application.jobTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted">
-                    {application.positionLabel} · Submitted{" "}
-                    <time dateTime={application.applied_at}>
-                      {formatDate(application.applied_at, "MMM D, YYYY")}
-                    </time>
-                  </p>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {application.status === "ASSESSMENT_SCHEDULED" &&
-                    (application.scheduled_assessment_at ? (
-                      <StatusTag className="border-warning/30 bg-warning/10 text-warning">
-                        Assessment{" "}
-                        {formatPhilippineDateTime(
-                          application.scheduled_assessment_at,
+              <div className="border-b border-line-subtle px-4 py-4 sm:px-5">
+                <h3 className="font-semibold text-primary">{group.jobTitle}</h3>
+                <p className="mt-1 text-xs text-muted">
+                  {group.applications.length}{" "}
+                  {group.applications.length === 1
+                    ? "position applied for"
+                    : "positions applied for"}
+                </p>
+              </div>
+              <ul className="divide-y divide-line-subtle">
+                {group.applications.map((application) => (
+                  <li className="p-4 sm:p-5" key={application.id}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-ink">
+                          {application.positionLabel}
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          Submitted{" "}
+                          <time dateTime={application.applied_at}>
+                            {formatDate(application.applied_at, "MMM D, YYYY")}
+                          </time>
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {application.status === "ASSESSMENT_SCHEDULED" &&
+                          (application.scheduled_assessment_at ? (
+                            <StatusTag className="border-warning/30 bg-warning/10 text-warning">
+                              Assessment{" "}
+                              {formatPhilippineDateTime(
+                                application.scheduled_assessment_at,
+                              )}
+                            </StatusTag>
+                          ) : (
+                            <p className="text-xs text-warning">
+                              Assessment date to be confirmed
+                            </p>
+                          ))}
+                        {[
+                          "QUALIFIED",
+                          "HIRED",
+                          "NOT_QUALIFIED",
+                          "NOT_SELECTED",
+                          "REJECTED",
+                        ].includes(application.status) && (
+                          <WorkflowStatusTag status={application.status} />
                         )}
-                      </StatusTag>
-                    ) : (
-                      <p className="text-xs text-warning">
-                        Assessment date to be confirmed
-                      </p>
-                    ))}
-                  {[
-                    "QUALIFIED",
-                    "HIRED",
-                    "NOT_QUALIFIED",
-                    "NOT_SELECTED",
-                    "REJECTED",
-                  ].includes(application.status) && (
-                    <WorkflowStatusTag status={application.status} />
-                  )}
-                </div>
-              </div>
-              <ApplicationProgress
-                status={application.status}
-                variant="milestones"
-              />
-              <div className="text-right p-4 pb-5 sm:p-5 sm:pb-6">
-                <Link
-                  className="inline-flex min-h-11 shrink-0 items-center bg-primary text-on-primary rounded-sm px-6 ml-auto text-sm font-semibold hover:bg-primary/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  href={`/applicant/applications/${application.id}`}
-                >
-                  View details
-                </Link>
-              </div>
+                      </div>
+                    </div>
+                    <ApplicationProgress
+                      status={application.status}
+                      variant="milestones"
+                    />
+                    <div className="mt-3 flex justify-end">
+                      <Link
+                        aria-label={
+                          "View " +
+                          application.positionLabel +
+                          " application details"
+                        }
+                        className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        href={`/applicant/applications/${application.id}`}
+                      >
+                        View details
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>
