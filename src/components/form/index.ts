@@ -1,5 +1,6 @@
 export { FormCheckbox } from "./FormCheckbox";
 export { FormCheckboxGroup } from "./FormCheckboxGroup";
+export { FormCheckboxMatrix } from "./FormCheckboxMatrix";
 export { FormDatePicker } from "./FormDatePicker";
 export { FormInput } from "./FormInput";
 export { FormOtp } from "./FormOtp";

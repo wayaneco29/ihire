@@ -20,7 +20,7 @@ export function ApplicationList({
 }: {
   applications: ApplicantApplication[];
 }) {
-  const scheduledAssessment = applications
+  const scheduledAssessments = applications
     .filter(
       (
         application,
@@ -35,7 +35,7 @@ export function ApplicationList({
       scheduledTime: Date.parse(application.scheduled_assessment_at),
     }))
     .filter((application) => Number.isFinite(application.scheduledTime))
-    .sort((left, right) => left.scheduledTime - right.scheduledTime)[0];
+    .sort((left, right) => left.scheduledTime - right.scheduledTime);
 
   if (!applications.length) {
     return (
@@ -58,32 +58,37 @@ export function ApplicationList({
 
   return (
     <>
-      {scheduledAssessment && (
-        <section
-          aria-label="Assessment schedule"
-          className="mt-6 flex flex-col gap-3 rounded-sm border border-warning/30 border-l-4 border-l-warning bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-        >
-          <div className="min-w-0">
-            <h2 className="font-semibold text-warning">Assessment scheduled</h2>
-            <p className="mt-1 text-sm text-ink">
-              {scheduledAssessment.jobTitle} ·{" "}
-              {scheduledAssessment.positionLabel}
-            </p>
-            <time
-              className="mt-1 block text-sm text-ink"
-              dateTime={scheduledAssessment.scheduled_assessment_at}
+      {scheduledAssessments.length > 0 && (
+        <section aria-label="Assessment schedules" className="mt-6 grid gap-3">
+          {scheduledAssessments.map((assessment) => (
+            <div
+              className="flex flex-col gap-3 rounded-sm border border-warning/30 border-l-4 border-l-warning bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              key={assessment.id}
             >
-              {formatPhilippineDateTime(
-                scheduledAssessment.scheduled_assessment_at,
-              )}
-            </time>
-          </div>
-          <Link
-            className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-warning underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning"
-            href={`/applicant/applications/${scheduledAssessment.id}`}
-          >
-            View assessment details
-          </Link>
+              <div className="min-w-0">
+                <h2 className="font-semibold text-warning">
+                  Assessment scheduled
+                </h2>
+                <p className="mt-1 text-sm text-ink">
+                  {assessment.jobTitle} · {assessment.positionLabel}
+                </p>
+                <time
+                  className="mt-1 block text-sm text-ink"
+                  dateTime={assessment.scheduled_assessment_at}
+                >
+                  {formatPhilippineDateTime(
+                    assessment.scheduled_assessment_at,
+                  )}
+                </time>
+              </div>
+              <Link
+                className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-warning underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning"
+                href={`/applicant/applications/${assessment.id}`}
+              >
+                View assessment details
+              </Link>
+            </div>
+          ))}
         </section>
       )}
       <section aria-label="All applications" className="mt-6">

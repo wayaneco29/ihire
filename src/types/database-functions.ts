@@ -42,19 +42,12 @@ export type PublicFunctions = {
         };
         Returns: number | null;
     };
-    "apply_to_job": {
+    "apply_to_job_positions_with_review_status": {
         Args: {
             "p_job_id": string;
-            "p_position_id": string;
+            "p_position_ids": string[];
         };
-        Returns: string;
-    };
-    "apply_to_job_with_review_status": {
-        Args: {
-            "p_job_id": string;
-            "p_position_id": string;
-        };
-        Returns: string;
+        Returns: string[];
     };
     "get_posting_hiring_readiness": {
         Args: {

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { APPLICATION_STATUSES } from "@/constants/statuses";
 import { getHrContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
+import { formatPositionLabel } from "@/utils/format-position-track";
 import { getPostingDisplayStatus } from "@/utils/job-posting-status";
 import { PostingStatusPill } from "../components/PostingStatusPill";
 import { PostingApplicants } from "./components/PostingApplicants";
@@ -141,14 +142,28 @@ export default async function HrPostingDetailPage({
       (postingPositionsResult.data ?? []).map((row) => row.weight_profile_id),
     ),
   ];
-  const criterionWeightsResult = weightProfileIds.length
-    ? await hr.supabase
-        .from("position_criterion_weights")
-        .select(
-          "profile_id, points, criterion:position_criteria(criterion_key)",
-        )
-        .in("profile_id", weightProfileIds)
-    : { data: [], error: null };
+  const postingPositionIds = [
+    ...new Set(
+      (postingPositionsResult.data ?? []).map((row) => row.position_id),
+    ),
+  ];
+  const [criterionWeightsResult, postingPositionDetailsResult] =
+    await Promise.all([
+      weightProfileIds.length
+        ? hr.supabase
+            .from("position_criterion_weights")
+            .select(
+              "profile_id, points, criterion:position_criteria(criterion_key)",
+            )
+            .in("profile_id", weightProfileIds)
+        : Promise.resolve({ data: [], error: null }),
+      postingPositionIds.length
+        ? hr.supabase
+            .from("positions")
+            .select("id, title, application_type(name)")
+            .in("id", postingPositionIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
   const assessmentScores = assessmentScoreBatches.flatMap(
     (batch) => batch.data ?? [],
   );
@@ -224,11 +239,14 @@ export default async function HrPostingDetailPage({
       ],
     ),
   );
-  const rankedApplicantIds = [...applicants]
+  const rankedApplicants = [...applicants]
     .filter((applicant) =>
       totalPointsByApplication.has(applicant.application_id),
     )
     .sort((a, b) => {
+      const positionDifference = (positionByApplication.get(a.application_id) ?? "")
+        .localeCompare(positionByApplication.get(b.application_id) ?? "");
+      if (positionDifference) return positionDifference;
       const pointDifference =
         totalPointsByApplication.get(b.application_id)! -
         totalPointsByApplication.get(a.application_id)!;
@@ -238,14 +256,16 @@ export default async function HrPostingDetailPage({
           numeric: true,
         })
       );
-    })
-    .map((applicant) => applicant.application_id);
-  const rankByApplicantId = new Map(
-    rankedApplicantIds.map((applicationId, index): [string, number] => [
-      applicationId,
-      index + 1,
-    ]),
-  );
+    });
+  const rankByApplicantId = new Map<string, number>();
+  const ranksByPosition = new Map<string, number>();
+  for (const applicant of rankedApplicants) {
+    const positionId = positionByApplication.get(applicant.application_id);
+    if (!positionId) continue;
+    const rank = (ranksByPosition.get(positionId) ?? 0) + 1;
+    ranksByPosition.set(positionId, rank);
+    rankByApplicantId.set(applicant.application_id, rank);
+  }
   const applicantNameById = new Map(
     applicantNameBatches.flatMap((batch) => batch.data ?? [])
       .map((row) => [row.application_id, row.applicant_name] as const),
@@ -272,6 +292,7 @@ export default async function HrPostingDetailPage({
 
     return {
       ...applicant,
+      position_id: positionId ?? null,
       applicant_name:
         applicantNameById.get(applicant.application_id) ?? "Name unavailable",
       assessment_points:
@@ -281,6 +302,38 @@ export default async function HrPostingDetailPage({
       assessment_is_complete: assessmentIsComplete,
     };
   });
+  const positionTitleById = new Map(
+    (postingPositionDetailsResult.data ?? []).map((position) => [
+      position.id,
+      formatPositionLabel(
+        position.title,
+        position.application_type?.name ?? "",
+      ),
+    ]),
+  );
+  const fallbackPositionTitleById = new Map(
+    applicants.flatMap((applicant) => {
+      const positionId = positionByApplication.get(applicant.application_id);
+      return positionId && applicant.position_title
+        ? [[
+            positionId,
+            formatPositionLabel(
+              applicant.position_title,
+              applicant.position_track ?? "",
+            ),
+          ] as const]
+        : [];
+    }),
+  );
+  const positionFilterOptions = postingPositionIds
+    .map((positionId) => ({
+      value: positionId,
+      label:
+        positionTitleById.get(positionId) ??
+        fallbackPositionTitleById.get(positionId) ??
+        "Position unavailable",
+    }))
+    .sort((first, second) => first.label.localeCompare(second.label));
   const validApplicationStatuses = new Set<string>([
     "ALL",
     ...APPLICATION_STATUSES,
@@ -385,6 +438,7 @@ export default async function HrPostingDetailPage({
       ) : (
         <PostingApplicants
           applicants={applicantItems}
+          positions={positionFilterOptions}
           assessmentScoresUnavailable={rankingDataUnavailable}
           initialStatusFilter={initialStatusFilter}
         />

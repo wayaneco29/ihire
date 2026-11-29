@@ -16,6 +16,7 @@ import { APPLICATION_STATUSES } from "@/constants/statuses";
 
 export type ApplicantItem = {
   application_id: string;
+  position_id: string | null;
   applicant_name: string;
   applicant_number: string;
   application_status: string;
@@ -26,6 +27,11 @@ export type ApplicantItem = {
   assessment_maximum_points: number | null;
   assessment_is_complete: boolean;
   assessment_rank: number | null;
+};
+
+export type ApplicantPositionOption = {
+  value: string;
+  label: string;
 };
 
 function positionLabel(applicant: ApplicantItem) {
@@ -45,20 +51,34 @@ const UNDER_REVIEW_STATUSES = [
 
 export function PostingApplicants({
   applicants,
+  positions,
   assessmentScoresUnavailable,
   initialStatusFilter = "QUALIFIED",
 }: Readonly<{
   applicants: ApplicantItem[];
+  positions: ApplicantPositionOption[];
   assessmentScoresUnavailable: boolean;
   initialStatusFilter?: string;
 }>) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [positionFilter, setPositionFilter] = useState(
+    positions[0]?.value ?? "",
+  );
   const [page, setPage] = useState(1);
   const pageSize = 25;
+  const positionApplicants = useMemo(
+    () =>
+      positions.length > 1
+        ? applicants.filter(
+            (applicant) => applicant.position_id === positionFilter,
+          )
+        : applicants,
+    [applicants, positionFilter, positions],
+  );
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return applicants
+    return positionApplicants
       .filter(
         (applicant) =>
           (!term ||
@@ -89,7 +109,7 @@ export function PostingApplicants({
         );
         return result;
       });
-  }, [applicants, search, statusFilter]);
+  }, [positionApplicants, search, statusFilter]);
 
   const currentPage = Math.min(
     page,
@@ -107,7 +127,7 @@ export function PostingApplicants({
 
   const showRankColumn = statusFilter === "QUALIFIED";
   const countStatuses = (statuses: string[]) =>
-    applicants.filter((applicant) =>
+    positionApplicants.filter((applicant) =>
       statuses.includes(applicant.application_status),
     ).length;
 
@@ -155,6 +175,20 @@ export function PostingApplicants({
                 value={search}
               />
             </label>
+            {positions.length > 1 && (
+              <label className="w-full sm:w-56">
+                <span className="sr-only">Filter by position</span>
+                <Select
+                  aria-label="Filter applicants by position"
+                  className="w-full"
+                  onChange={(value: string) =>
+                    updateFilter(setPositionFilter, value)
+                  }
+                  options={positions}
+                  value={positionFilter}
+                />
+              </label>
+            )}
             <label className="w-full sm:w-48">
               <span className="sr-only">Filter by application status</span>
               <Select
@@ -173,7 +207,7 @@ export function PostingApplicants({
             </label>
           </div>
           <p aria-live="polite" className="text-sm text-muted">
-            Showing {filtered.length} of {applicants.length} applicants
+            Showing {filtered.length} of {positionApplicants.length} applicants
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -185,7 +219,7 @@ export function PostingApplicants({
                 )}
                 <th className="px-5 py-3 font-medium">Applicant</th>
                 <th className="px-5 py-3 font-medium">Number</th>
-                <th className="px-5 py-3 font-medium">Position</th>
+                <th className="px-5 py-3 font-medium">Position applied for</th>
                 <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">
                   <span className="inline-flex items-center gap-1">
@@ -204,7 +238,7 @@ export function PostingApplicants({
                   description={
                     applicants.length === 0
                       ? "Applicants will appear here after they apply to this posting."
-                      : "Try another status or search by applicant name or number."
+                      : "No applicants match this position, status, and search."
                   }
                   title={
                     applicants.length === 0

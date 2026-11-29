@@ -97,7 +97,9 @@ export async function StaffApplicationDetailPage({
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-muted">Position</dt>
+            <dt className="text-xs font-medium text-muted">
+              Position applied for
+            </dt>
             <dd className="mt-1 text-sm font-semibold text-ink">
               {application.position_title ?? "Position not recorded"}
             </dd>

@@ -27,7 +27,7 @@ export type JobListItem = {
   deadline: string | null;
   status: string;
   applied: boolean;
-  applicationId?: string;
+  applicationCount: number;
 };
 
 function getDeadlineMessage(
@@ -200,21 +200,22 @@ export function JobListClient({
                   {job.applied ? (
                     <StatusTag className="w-fit gap-2 rounded-full border-transparent bg-primary/10 px-3 text-primary">
                       <CheckIcon aria-hidden="true" className="size-4" />
-                      Application submitted
+                      {job.applicationCount} application
+                      {job.applicationCount === 1 ? "" : "s"} submitted
                     </StatusTag>
                   ) : (
                     <p className="text-lg font-semibold leading-7 text-ink">{deadlineMessage}</p>
                   )}
                   <p className="text-base leading-7 text-muted">
-                    {job.applied ? deadlineMessage : "You haven’t applied yet."}
+                    {job.applied ? "Review your position applications for this posting." : "You have not applied yet."}
                   </p>
                   <div className="min-h-6 flex-1 lg:min-h-10" />
                   <Link
                     className={cn("inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-primary px-4 py-3 text-center text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", job.applied || !acceptingApplications ? "text-primary hover:bg-primary/10" : "bg-primary text-on-primary hover:border-primary-dark hover:bg-primary-dark")}
-                    href={job.applicationId ? `/applicant/applications/${job.applicationId}` : `/applicant/jobs/${job.id}`}
+                    href={`/applicant/jobs/${job.id}`}
                   >
                     {job.applied
-                      ? "View your application"
+                      ? "View positions and applications"
                       : acceptingApplications ? "Apply now" : "View posting"}
                   </Link>
                 </aside>

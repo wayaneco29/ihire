@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { Database } from "@/types/database";
+import { formatPositionLabel } from "@/utils/format-position-track";
 import { getAllSupabaseRows } from "@/utils/supabase-pagination";
 import {
   StaffDecisionHistoryTable,
@@ -224,6 +225,79 @@ export async function StaffJobPostingApplicantsPage({
   const applicationIds = applications.map(
     (application) => application.application_id,
   );
+  const [applicationPositionsResult, postingPositionsResult] =
+    await Promise.all([
+      applicationIds.length
+        ? supabase
+            .from("applications")
+            .select("id, position_id")
+            .in("id", applicationIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("job_posting_positions")
+        .select("position_id")
+        .eq("job_id", postingId),
+    ]);
+  if (applicationPositionsResult.error || postingPositionsResult.error) {
+    return (
+      <>
+        <PageHeader
+          eyebrow={workspace + " workspace · Job posting"}
+          title={postingResult.data.title}
+          description="Review applicant scores and PDS records for this posting."
+          backHref={basePath + "/postings"}
+          backLabel="All job postings"
+        />
+        <EmptyState
+          title="Position filters unavailable"
+          description="Refresh the page to try loading this posting's positions again."
+        />
+      </>
+    );
+  }
+  const postingPositionIds = [
+    ...new Set(
+      (postingPositionsResult.data ?? []).map((row) => row.position_id),
+    ),
+  ];
+  const postingPositionDetailsResult = postingPositionIds.length
+    ? await supabase
+        .from("positions")
+        .select("id, title, application_type(name)")
+        .in("id", postingPositionIds)
+    : { data: [], error: null };
+  if (postingPositionDetailsResult.error) {
+    return (
+      <>
+        <PageHeader
+          eyebrow={workspace + " workspace · Job posting"}
+          title={postingResult.data.title}
+          description="Review applicant scores and PDS records for this posting."
+          backHref={basePath + "/postings"}
+          backLabel="All job postings"
+        />
+        <EmptyState
+          title="Position filters unavailable"
+          description="Refresh the page to try loading this posting's positions again."
+        />
+      </>
+    );
+  }
+  const positionIdByApplication = new Map(
+    (applicationPositionsResult.data ?? []).map((row) => [
+      row.id,
+      row.position_id,
+    ]),
+  );
+  const positionOptions = (postingPositionDetailsResult.data ?? [])
+    .map((position) => ({
+      value: position.id,
+      label: formatPositionLabel(
+        position.title,
+        position.application_type?.name ?? "",
+      ),
+    }))
+    .sort((first, second) => first.label.localeCompare(second.label));
   const scoreResult = applicationIds.length
     ? await getAllSupabaseRows((from, to) =>
         supabase
@@ -268,6 +342,8 @@ export async function StaffJobPostingApplicantsPage({
     );
     return {
       ...application,
+      position_id:
+        positionIdByApplication.get(application.application_id) ?? null,
       totalPoints: hasRankableScore ? score!.totalPoints : null,
       maximumPoints: hasRankableScore ? score!.maximumPoints : null,
       normalizedScore: hasRankableScore
@@ -293,15 +369,36 @@ export async function StaffJobPostingApplicantsPage({
     return first.applied_at.localeCompare(second.applied_at);
   });
 
+  const applicantsByPosition = new Map<string, typeof applicants>();
+  for (const applicant of applicants) {
+    if (!applicant.position_id || applicant.normalizedScore === null) continue;
+    const positionApplicants =
+      applicantsByPosition.get(applicant.position_id) ?? [];
+    positionApplicants.push(applicant);
+    applicantsByPosition.set(applicant.position_id, positionApplicants);
+  }
+  const rankByApplication = new Map<string, number>();
+  for (const positionApplicants of applicantsByPosition.values()) {
+    const rankedPositionApplicants = [...positionApplicants].sort(
+      (first, second) =>
+        (second.normalizedScore ?? 0) - (first.normalizedScore ?? 0) ||
+        first.applicant_number.localeCompare(second.applicant_number, undefined, {
+          numeric: true,
+        }),
+    );
+    for (const applicant of rankedPositionApplicants) {
+      rankByApplication.set(
+        applicant.application_id,
+        rankedPositionApplicants.findIndex(
+          (candidate) =>
+            candidate.normalizedScore === applicant.normalizedScore,
+        ) + 1,
+      );
+    }
+  }
   const rankedApplicants = orderedApplicants.map((applicant) => ({
     ...applicant,
-    rank:
-      applicant.normalizedScore === null
-        ? null
-        : orderedApplicants.findIndex(
-            (candidate) =>
-              candidate.normalizedScore === applicant.normalizedScore,
-          ) + 1,
+    rank: rankByApplication.get(applicant.application_id) ?? null,
   }));
 
   const positionLabels = [
@@ -328,6 +425,7 @@ export async function StaffJobPostingApplicantsPage({
         applicants={rankedApplicants}
         basePath={basePath}
         canHire={workspace === "SDS"}
+        positionOptions={positionOptions}
         posting={postingResult.data}
         scoresUnavailable={Boolean(scoreResult.error)}
       />

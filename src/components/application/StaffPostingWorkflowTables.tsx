@@ -51,6 +51,7 @@ type PostingRow = {
 
 type RankedApplicant = {
   application_id: string;
+  position_id: string | null;
   applicant_name: string;
   applicant_number: string;
   application_status: ApplicationStatus;
@@ -64,6 +65,11 @@ type RankedApplicant = {
   minimumPoints: number | null;
   isComplete: boolean;
   rank: number | null;
+};
+
+type ApplicantPositionOption = {
+  value: string;
+  label: string;
 };
 
 type DecisionRow = {
@@ -157,7 +163,7 @@ export function StaffJobPostingTable({
             <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">Job posting</th>
-                <th className="px-5 py-3 font-medium">Position</th>
+                <th className="px-5 py-3 font-medium">Positions</th>
                 <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">Applicants</th>
                 <th className="px-5 py-3 font-medium">Awaiting decision</th>
@@ -231,12 +237,14 @@ export function StaffJobPostingTable({
 
 export function StaffRankedApplicantTable({
   applicants,
+  positionOptions,
   basePath,
   canHire,
   posting,
   scoresUnavailable,
 }: Readonly<{
   applicants: RankedApplicant[];
+  positionOptions: ApplicantPositionOption[];
   basePath: StaffBasePath;
   canHire: boolean;
   scoresUnavailable: boolean;
@@ -252,11 +260,23 @@ export function StaffRankedApplicantTable({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     canHire ? "QUALIFIED" : "ALL",
   );
+  const [positionFilter, setPositionFilter] = useState(
+    positionOptions[0]?.value ?? "",
+  );
   const showRankColumn = statusFilter === "QUALIFIED";
   const [page, setPage] = useState(1);
+  const positionApplicants = useMemo(
+    () =>
+      positionOptions.length > 1
+        ? applicants.filter(
+            (applicant) => applicant.position_id === positionFilter,
+          )
+        : applicants,
+    [applicants, positionFilter, positionOptions],
+  );
   const filteredApplicants = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return applicants.filter((applicant) => {
+    return positionApplicants.filter((applicant) => {
       const statusMatches =
         statusFilter === "ALL" || applicant.application_status === statusFilter;
       const searchMatches =
@@ -266,7 +286,7 @@ export function StaffRankedApplicantTable({
           .includes(query);
       return statusMatches && searchMatches;
     });
-  }, [applicants, search, statusFilter]);
+  }, [positionApplicants, search, statusFilter]);
   const pageSize = 25;
   const currentPage = Math.min(
     page,
@@ -278,9 +298,12 @@ export function StaffRankedApplicantTable({
   );
 
   const count = (statuses: ApplicationStatus[]) =>
-    applicants.filter((applicant) =>
+    positionApplicants.filter((applicant) =>
       statuses.includes(applicant.application_status),
     ).length;
+  const positionLabelById = new Map(
+    positionOptions.map((position) => [position.value, position.label]),
+  );
 
   return (
     <div className="space-y-6">
@@ -331,6 +354,21 @@ export function StaffRankedApplicantTable({
                 value={search}
               />
             </label>
+            {positionOptions.length > 1 && (
+              <label className="w-full sm:w-56">
+                <span className="sr-only">Filter by position</span>
+                <Select
+                  aria-label="Filter applicants by position"
+                  className="w-full"
+                  onChange={(value: string) => {
+                    setPositionFilter(value);
+                    setPage(1);
+                  }}
+                  options={positionOptions}
+                  value={positionFilter}
+                />
+              </label>
+            )}
             <label className="w-full sm:w-48">
               <span className="sr-only">Filter by application status</span>
               <Select
@@ -346,7 +384,7 @@ export function StaffRankedApplicantTable({
             </label>
           </div>
           <p aria-live="polite" className="text-sm text-muted">
-            Showing {filteredApplicants.length} of {applicants.length}{" "}
+            Showing {filteredApplicants.length} of {positionApplicants.length}{" "}
             applicants
             {posting.deadline
               ? ` · Deadline ${formatDate(posting.deadline, "MMM D, YYYY")}`
@@ -362,7 +400,7 @@ export function StaffRankedApplicantTable({
                 )}
                 <th className="px-5 py-3 font-medium">Applicant</th>
                 <th className="px-5 py-3 font-medium">Number</th>
-                <th className="px-5 py-3 font-medium">Position</th>
+                <th className="px-5 py-3 font-medium">Position applied for</th>
                 <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">
                   <span className="inline-flex items-center gap-1">
@@ -418,7 +456,11 @@ export function StaffRankedApplicantTable({
                       {applicant.applicant_number}
                     </td>
                     <td className="px-5 py-4 text-muted">
-                      {applicant.position_title ?? "Position not recorded"}
+                      {(applicant.position_id
+                        ? positionLabelById.get(applicant.position_id)
+                        : null) ??
+                        applicant.position_title ??
+                        "Position not recorded"}
                     </td>
                     <td className="px-5 py-4">
                       <WorkflowStatusTag

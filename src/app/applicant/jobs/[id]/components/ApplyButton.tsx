@@ -5,12 +5,20 @@ import { useRouter } from "next/navigation";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Alert } from "antd";
 import { useForm, useWatch } from "react-hook-form";
-import { FormSelect } from "@/components/form";
+import { FormCheckboxMatrix } from "@/components/form";
 import { Button } from "@/components/ui/Button";
+import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatExperienceMonths } from "@/utils/calculate-public-teaching-experience";
 import { formatPositionLabel } from "@/utils/format-position-track";
+import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
 import { applyToJob } from "../../actions";
 import { applicationSchema, type ApplicationValues } from "../../schema";
+
+type PositionApplication = {
+  id: string;
+  status: string;
+  status_reason: string | null;
+};
 
 type PositionOption = {
   id: string;
@@ -29,133 +37,179 @@ type PositionOption = {
     points: number;
     displayOrder: number;
   }>;
+  application: PositionApplication | null;
 };
 
 export function ApplyButton({
   jobId,
   positions,
-  initialPositionId,
-  submitLabel = "Submit application",
+  initialPositionIds = [],
 }: {
   jobId: string;
   positions: PositionOption[];
-  initialPositionId?: string | null;
-  submitLabel?: string;
+  initialPositionIds?: string[];
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ApplicationValues>({
     resolver: yupResolver(applicationSchema),
-    defaultValues: {
-      positionId:
-        initialPositionId &&
-        positions.some((position) => position.id === initialPositionId)
-          ? initialPositionId
-          : "",
-    },
+    defaultValues: { positionIds: initialPositionIds },
   });
-  const selectedPositionId = useWatch({
+  const selectedPositionIds = useWatch({
     control: form.control,
-    name: "positionId",
+    name: "positionIds",
+  }) ?? [];
+
+  const columns = positions.map((position) => {
+    const canResubmit = position.application
+      ? isDocumentComplianceRejection(
+          position.application.status,
+          position.application.status_reason,
+        )
+      : false;
+
+    const positionLabel = formatPositionLabel(
+      position.title,
+      position.application_type?.name ?? "",
+    );
+
+    return {
+      value: position.id,
+      disabled: Boolean(position.application && !canResubmit),
+      label: positionLabel,
+      meta: position.application ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <WorkflowStatusTag status={position.application.status} />
+          <span>
+            {canResubmit
+              ? "Select to resubmit"
+              : "Already applied for this position"}
+          </span>
+        </div>
+      ) : undefined,
+    };
   });
-  const selectedPosition = positions.find(
-    (position) => position.id === selectedPositionId,
+
+  const criteriaByKey = new Map<
+    string,
+    PositionOption["criteria"][number]
+  >();
+  for (const position of positions) {
+    for (const criterion of position.criteria) {
+      if (!criteriaByKey.has(criterion.key)) {
+        criteriaByKey.set(criterion.key, criterion);
+      }
+    }
+  }
+  const criteria = [...criteriaByKey.values()].sort(
+    (first, second) => first.displayOrder - second.displayOrder,
   );
+  const rows = criteria.map((criterion) => ({
+    key: criterion.key,
+    label: (
+      <div>
+        <span>{criterion.title}</span>
+        {criterion.key === "EXPERIENCE" && positions[0] && (
+          <span className="mt-1 block text-xs font-normal leading-5 text-muted">
+            {formatExperienceMonths(positions[0].qualifyingExperienceMonths)}{" "}
+            qualifying public teaching experience
+          </span>
+        )}
+      </div>
+    ),
+    cells: positions.map((position) => {
+      const positionCriterion = position.criteria.find(
+        (item) => item.key === criterion.key,
+      );
+      if (!positionCriterion) {
+        return (
+          <span className="text-muted" key={`${position.id}-${criterion.key}`}>
+            Not applicable
+          </span>
+        );
+      }
+
+      const applicantPoints: Record<string, number | null> = {
+        EDUCATION: position.educationPoints,
+        TRAINING: position.trainingPoints,
+        EXPERIENCE: position.experiencePoints,
+      };
+      const points = applicantPoints[criterion.key] ?? null;
+
+      return (
+        <div key={`${position.id}-${criterion.key}`}>
+          <span className="font-semibold tabular-nums text-ink">
+            {points === null
+              ? `Not previewed / ${positionCriterion.points.toFixed(2)}`
+              : `${points.toFixed(2)} / ${positionCriterion.points.toFixed(2)}`}
+          </span>
+          {criterion.key === "EXPERIENCE" && (
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              Level {position.experienceIncrementLevel}
+              {position.base_experience_increment_level === null
+                ? "; minimum not set"
+                : `; minimum Level ${position.base_experience_increment_level}`}
+            </span>
+          )}
+        </div>
+      );
+    }),
+  }));
+
   async function submit(values: ApplicationValues) {
     setError(null);
-    const result = await applyToJob(jobId, values.positionId);
+    const result = await applyToJob(jobId, values.positionIds);
 
     if (!result.success) {
       setError(result.message);
       return;
     }
-    router.push(`/applicant/applications/${result.applicationId}`);
+
+    router.push(
+      result.applicationIds.length === 1
+        ? `/applicant/applications/${result.applicationIds[0]}`
+        : "/applicant/applications",
+    );
     router.refresh();
   }
 
+  const selectedPositions = positions.filter((position) =>
+    selectedPositionIds.includes(position.id),
+  );
+  const selectedResubmissions = selectedPositions.some(
+    (position) =>
+      position.application &&
+      isDocumentComplianceRejection(
+        position.application.status,
+        position.application.status_reason,
+      ),
+  );
+  const selectedNewPositions = selectedPositions.some(
+    (position) => !position.application,
+  );
+  const submitLabel = selectedResubmissions
+    ? selectedNewPositions
+      ? "Submit selected positions"
+      : "Resubmit selected positions"
+    : "Apply to selected positions";
+
   return (
     <form className="w-full space-y-3" onSubmit={form.handleSubmit(submit)}>
-      <div className="max-w-full lg:max-w-md">
-        <FormSelect
-          control={form.control}
-          hint="Choose the position you want to be considered for."
-          label="Position applying for"
-          name="positionId"
-          options={positions.map((position) => ({
-            label: formatPositionLabel(
-              position.title,
-              position.application_type?.name ?? "",
-            ),
-            value: position.id,
-          }))}
-          placeholder="Select a position"
-          required
-        />
-      </div>
-      {selectedPosition && (
-        <section
-          aria-live="polite"
-          className="rounded-xl border border-line-subtle bg-panel-muted p-4"
-        >
-          <h2 className="text-sm font-semibold text-ink">
-            Maximum points / Your points
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            HR scoring thresholds compare directly with your applicant level;
-            the highest threshold at or below your level sets your points.
-            Applicants below the position minimum receive 0. Training level is
-            calculated from 8-hour steps. Experience uses government-service
-            entries with teaching-related titles, merged to avoid
-            double-counting overlaps.
-          </p>
-          <ul className="mt-3 divide-y divide-line-subtle">
-            {selectedPosition.criteria.map((criterion) => (
-              <li
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm"
-                key={criterion.id}
-              >
-                <span className="font-medium text-ink">{criterion.title}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1 font-semibold tabular-nums text-primary">
-                  <span>
-                    {criterion.key === "EDUCATION" &&
-                    selectedPosition.educationPoints !== null
-                      ? selectedPosition.educationPoints.toFixed(2)
-                      : criterion.key === "TRAINING" &&
-                          selectedPosition.trainingPoints !== null
-                        ? selectedPosition.trainingPoints.toFixed(2)
-                        : criterion.key === "EXPERIENCE" &&
-                            selectedPosition.experiencePoints !== null
-                          ? selectedPosition.experiencePoints.toFixed(2)
-                          : "—"}
-                  </span>
-                  <span aria-hidden="true" className="text-primary/60">
-                    /
-                  </span>
-                  <span>{criterion.points}</span>
-                </span>
-                {criterion.key === "EXPERIENCE" && (
-                  <p className="basis-full text-xs leading-5 text-muted">
-                    {formatExperienceMonths(
-                      selectedPosition.qualifyingExperienceMonths,
-                    )}{" "}
-                    qualifying public teaching experience (Level{" "}
-                    {selectedPosition.experienceIncrementLevel}
-                    {selectedPosition.base_experience_increment_level === null
-                      ? "; position minimum not set"
-                      : `; minimum Level ${selectedPosition.base_experience_increment_level}`}
-                    ).
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <FormCheckboxMatrix
+        control={form.control}
+        columns={columns}
+        hint="Select one or more positions. Scores show estimated points out of the maximum; criteria that need evaluator review are marked not previewed."
+        label="Positions applying for"
+        name="positionIds"
+        required
+        rows={rows}
+      />
       {error && <Alert message={error} showIcon type="error" />}
       <Button
         className="w-full sm:w-auto"
-        type="submit"
+        disabled={selectedPositionIds.length === 0}
         loading={form.formState.isSubmitting}
+        type="submit"
         variant="filled"
       >
         {submitLabel}

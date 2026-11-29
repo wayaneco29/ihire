@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { getApplicantContext } from "@/lib/auth/server";
 import { CalendarDaysIcon } from "@heroicons/react/24/outline";
-import { formatPositionTrack } from "@/utils/format-position-track";
+import { formatPositionLabel } from "@/utils/format-position-track";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
 import { isAutomaticCriterion } from "@/utils/scoring";
@@ -60,6 +60,7 @@ export default async function ApplicantApplicationDetailPage({
     { data: evaluations },
     { data: decision },
     { data: position, error: positionError },
+    { data: postingApplications, error: postingApplicationsError },
   ] = await Promise.all([
     applicant.supabase
       .from("job_postings")
@@ -85,6 +86,12 @@ export default async function ApplicantApplicationDetailPage({
           .eq("id", application.position_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    applicant.supabase
+      .from("applications")
+      .select("id, position_id, status, applied_at")
+      .eq("job_id", application.job_id)
+      .eq("applicant_id", applicant.applicant.id)
+      .order("applied_at", { ascending: false }),
   ]);
 
   if (positionError) {
@@ -96,6 +103,31 @@ export default async function ApplicantApplicationDetailPage({
     );
   }
 
+  const positionApplicationRows = postingApplications ?? [];
+  const appliedPositionIds = [
+    ...new Set(
+      positionApplicationRows
+        .map((item) => item.position_id)
+        .filter((positionId): positionId is string => positionId !== null),
+    ),
+  ];
+  const { data: appliedPositions, error: appliedPositionsError } =
+    appliedPositionIds.length
+      ? await applicant.supabase
+          .from("positions")
+          .select("id, title, application_type(name)")
+          .in("id", appliedPositionIds)
+      : { data: [], error: null };
+  const appliedPositionById = new Map(
+    (appliedPositions ?? []).map((item) => [
+      item.id,
+      formatPositionLabel(item.title, item.application_type?.name ?? ""),
+    ]),
+  );
+
+  // Use request time to avoid relying on a stale server process clock value.
+  // eslint-disable-next-line react-hooks/purity
+  const requestNowMs = Date.now();
   const canResubmit =
     isDocumentComplianceRejection(
       application.status,
@@ -103,7 +135,7 @@ export default async function ApplicantApplicationDetailPage({
     ) &&
     job !== null &&
     job.status === "OPEN" &&
-    (!job.deadline || Date.parse(job.deadline) > Date.now());
+    (!job.deadline || Date.parse(job.deadline) > requestNowMs);
 
   const { data: jobPositions, error: jobPositionError } =
     await applicant.supabase
@@ -301,6 +333,77 @@ export default async function ApplicantApplicationDetailPage({
         actions={<WorkflowStatusTag status={application.status} />}
       />
 
+      {(positionApplicationRows.length > 1 || postingApplicationsError) && (
+        <section
+          aria-labelledby="positions-applied-heading"
+          className="mt-5 overflow-hidden rounded-md border border-line bg-panel shadow-card"
+        >
+          <div className="border-b border-line-subtle px-5 py-4 sm:px-6">
+            <h2
+              className="text-base font-semibold text-ink"
+              id="positions-applied-heading"
+            >
+              Positions you applied for
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-muted">
+              Each position has its own application status and review history.
+            </p>
+          </div>
+          {postingApplicationsError || appliedPositionsError ? (
+            <p className="p-5 text-sm text-muted" role="status">
+              We couldn’t load every position right now. You can view all of
+              your applications from the applications page.
+              <Link
+                className="ml-1 font-semibold text-primary underline underline-offset-2"
+                href="/applicant/applications"
+              >
+                View all applications
+              </Link>
+            </p>
+          ) : (
+            <ul className="divide-y divide-line-subtle">
+              {positionApplicationRows.map((item) => {
+                const currentApplication = item.id === application.id;
+                const positionLabel = item.position_id
+                  ? (appliedPositionById.get(item.position_id) ??
+                    "Position unavailable")
+                  : "Position not recorded";
+
+                return (
+                  <li
+                    className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6 ${
+                      currentApplication ? "bg-primary-light/40" : "bg-panel"
+                    }`}
+                    key={item.id}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{positionLabel}</p>
+                      {currentApplication && (
+                        <p className="mt-1 text-xs text-muted">
+                          You’re viewing this application
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <WorkflowStatusTag status={item.status} />
+                      {!currentApplication && (
+                        <Link
+                          aria-label={`View details for ${positionLabel}`}
+                          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-dark"
+                          href={`/applicant/applications/${item.id}`}
+                        >
+                          View details
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
       {application.status === "ASSESSMENT_SCHEDULED" && (
         <section
           aria-atomic="true"
@@ -397,11 +500,14 @@ export default async function ApplicantApplicationDetailPage({
               className="text-xs font-medium text-muted"
               id="position-heading"
             >
-              Position applying for
+              Position for this application
             </h2>
             <p className="mt-1 text-sm font-medium text-ink">
               {resolvedPosition
-                ? `${resolvedPosition.title} · ${formatPositionTrack(resolvedPosition.application_type?.name ?? "")}`
+                ? formatPositionLabel(
+                    resolvedPosition.title,
+                    resolvedPosition.application_type?.name ?? "",
+                  )
                 : resolvedPositionId
                   ? "Position unavailable"
                   : "Position not recorded"}

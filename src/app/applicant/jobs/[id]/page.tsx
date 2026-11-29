@@ -30,7 +30,10 @@ export default async function ApplicantJobDetailPage({
   if (!applicant) redirect("/");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [{ data: job }, { data: application }] = await Promise.all([
+  const [
+    { data: job },
+    { data: applications, error: applicationsError },
+  ] = await Promise.all([
     applicant.supabase
       .from("job_postings")
       .select(
@@ -43,13 +46,22 @@ export default async function ApplicantJobDetailPage({
       .select("id, status, status_reason, applied_at, position_id")
       .eq("job_id", id)
       .eq("applicant_id", applicant.applicant.id)
-      .maybeSingle(),
+      .order("applied_at", { ascending: false }),
   ]);
 
   // Use the request's time so a long-running server doesn't keep stale deadlines.
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
   if (!job) notFound();
+  if (applicationsError) {
+    return (
+      <EmptyState
+        description="Refresh the page to try loading your applications for this posting."
+        title="Application status unavailable"
+      />
+    );
+  }
+  const existingApplications = applications ?? [];
   const acceptingApplications = isPostingOpenForApplications(job, nowMs);
   const postingDisplayStatus = acceptingApplications
     ? "OPEN"
@@ -377,23 +389,45 @@ export default async function ApplicantJobDetailPage({
     .order("qualification_level");
   const educationLevels = (educationLevelsData ?? []) as EducationLevel[];
 
-  const selectedPosition = positions.find(
-    (position) => position.id === application?.position_id,
+  const applicationsByPosition = new Map<
+    string,
+    (typeof existingApplications)[number]
+  >();
+  for (const application of existingApplications) {
+    if (application.position_id) {
+      applicationsByPosition.set(application.position_id, application);
+    }
+  }
+  const positionsWithApplications = positionsWithScoringPoints.map(
+    (position) => ({
+      ...position,
+      application: applicationsByPosition.get(position.id) ?? null,
+    }),
   );
-  const canResubmit = application
-    ? isDocumentComplianceRejection(
-        application.status,
-        application.status_reason,
-      )
-    : false;
+  const legacyApplication = existingApplications.find(
+    (application) => application.position_id === null,
+  );
+  const positionsAvailableToApply = positionsWithApplications.filter(
+    (position) =>
+      !position.application ||
+      isDocumentComplianceRejection(
+        position.application.status,
+        position.application.status_reason,
+      ),
+  );
+  const initialPositionIds = positionsWithApplications
+    .filter(
+      (position) =>
+        position.application &&
+        isDocumentComplianceRejection(
+          position.application.status,
+          position.application.status_reason,
+        ),
+    )
+    .map((position) => position.id);
   const requiredDocumentsReady = ["APPROVED", "FOR_REVIEW"].includes(
     documentStatus.status,
   );
-  const resubmissionPositions = application?.position_id
-    ? positionsWithScoringPoints.filter(
-        (position) => position.id === application.position_id,
-      )
-    : [];
 
   return (
     <>
@@ -401,15 +435,11 @@ export default async function ApplicantJobDetailPage({
         backHref="/applicant/jobs"
         backLabel="Back to jobs"
         description={
-          canResubmit
-            ? acceptingApplications
-              ? "Submit the requested document corrections, then resubmit for this open posting."
-              : "Review your application and the posting details. The application period has ended."
-            : application
-              ? "Review the current status and details for your application."
-              : acceptingApplications
-                ? "Review the position details before submitting your application."
-                : "Review the expired posting details. Applications are closed."
+          existingApplications.length
+            ? "Review your position-specific applications for this posting."
+            : acceptingApplications
+              ? "Review the position details, then choose one or more positions to apply for."
+              : "Review the expired posting details. Applications are closed."
         }
         eyebrow="Job posting"
         title={job.title}
@@ -469,113 +499,80 @@ export default async function ApplicantJobDetailPage({
             educationLevels={educationLevels}
           />
 
-          <section className="flex flex-col gap-5 border-t border-line-subtle pt-5 sm:flex-row sm:items-center sm:justify-between">
-            {application && canResubmit ? (
-              <div className="w-full space-y-4">
-                <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold text-ink">
-                      Resubmit your application
-                    </h2>
-                    <WorkflowStatusTag status={application.status} />
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted">
-                    {application.status_reason}
-                  </p>
-                  <Link
-                    className="mt-3 inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary hover:text-primary-dark"
-                    href={`/applicant/applications/${application.id}`}
-                  >
-                    View application details
-                  </Link>
+          <section className="border-t border-line-subtle pt-5">
+            <div className="w-full space-y-5">
+              {existingApplications.length > 0 && (
+                <div className="rounded-xl border border-line bg-panel-muted p-4 sm:p-5">
+                  <h2 className="text-sm font-semibold text-ink">
+                    Your applications for this posting
+                  </h2>
+                  <ul className="mt-3 divide-y divide-line">
+                    {existingApplications.map((application) => {
+                      const position = positions.find(
+                        (item) => item.id === application.position_id,
+                      );
+                      const canResubmit = isDocumentComplianceRejection(
+                        application.status,
+                        application.status_reason,
+                      );
+                      const positionLabel = position
+                        ? formatPositionLabel(
+                            position.title,
+                            position.application_type?.name ?? "",
+                          )
+                        : application.position_id
+                          ? "Position unavailable"
+                          : "Position not recorded";
+
+                      return (
+                        <li
+                          className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                          key={application.id}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold text-ink">
+                                {positionLabel}
+                              </p>
+                              <WorkflowStatusTag status={application.status} />
+                              {canResubmit && (
+                                <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                                  Documents need corrections
+                                </span>
+                              )}
+                            </div>
+                            {application.status_reason && (
+                              <p className="mt-1 text-sm leading-5 text-muted">
+                                {application.status_reason}
+                              </p>
+                            )}
+                          </div>
+                          <Link
+                            className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-primary hover:text-primary-dark"
+                            href={`/applicant/applications/${application.id}`}
+                          >
+                            View application
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-                {!acceptingApplications ? (
-                  <p className="max-w-sm text-sm text-muted">
-                    The application period has ended, so this application can no
-                    longer be resubmitted.
-                  </p>
-                ) : !applicant.profile.has_submitted_pds ? (
-                  <Link
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    href="/applicant/pds"
-                  >
-                    Complete your PDS first
-                  </Link>
-                ) : !requiredDocumentsReady ? (
-                  <div className="max-w-md rounded-xl border border-warning/30 bg-warning/10 p-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-ink">
-                        Required documents
-                      </p>
-                      <WorkflowStatusTag status={documentStatus.status} />
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-muted">
-                      Submit the requested document corrections for review
-                      before resubmitting your application.
-                    </p>
-                    <Link
-                      className="mt-3 inline-flex min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
-                      href="/applicant/documents"
-                    >
-                      Go to documents
-                    </Link>
-                  </div>
-                ) : resubmissionPositions.length ? (
-                  <ApplyButton
-                    initialPositionId={application.position_id}
-                    jobId={job.id}
-                    positions={resubmissionPositions}
-                    submitLabel="Resubmit application"
-                  />
-                ) : (
-                  <p className="max-w-sm text-sm text-muted">
-                    The original position is no longer available. Contact HR for
-                    assistance with your resubmission.
-                  </p>
-                )}
-              </div>
-            ) : application ? (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              )}
+
+              {!acceptingApplications ? (
                 <p className="text-sm text-muted">
-                  Applying for{" "}
-                  <span className="font-semibold text-ink">
-                    {selectedPosition
-                      ? formatPositionLabel(
-                          selectedPosition.title,
-                          selectedPosition.application_type?.name ?? "",
-                        )
-                      : application.position_id
-                        ? "Position unavailable"
-                        : "Position not recorded"}
-                  </span>
+                  This posting is closed and no longer accepts new applications
+                  or resubmissions.
                 </p>
-                <WorkflowStatusTag status={application.status} />
+              ) : !applicant.profile.has_submitted_pds ? (
                 <Link
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  href={`/applicant/applications/${application.id}`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  href="/applicant/pds"
                 >
-                  View your application
+                  Complete your PDS first
                 </Link>
-              </div>
-            ) : !acceptingApplications ? (
-              <p className="max-w-sm text-sm text-muted">
-                This posting has expired and is no longer accepting
-                applications.
-              </p>
-            ) : applicant.profile.has_submitted_pds ? (
-              ["APPROVED", "FOR_REVIEW"].includes(documentStatus.status) ? (
-                positions.length ? (
-                  <ApplyButton
-                    jobId={job.id}
-                    positions={positionsWithScoringPoints}
-                  />
-                ) : (
-                  <p className="max-w-sm text-sm text-muted">
-                    No positions are available for this posting. Contact HR for
-                    assistance.
-                  </p>
-                )
-              ) : (
+              ) : !requiredDocumentsReady ? (
                 <div className="max-w-md rounded-xl border border-warning/30 bg-warning/10 p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-ink">
@@ -585,8 +582,8 @@ export default async function ApplicantJobDetailPage({
                   </div>
                   <p className="mt-2 text-sm leading-6 text-muted">
                     Upload every required document and submit it for review
-                    before applying. The Document Reviewer can finish
-                    verification after your application is filed.
+                    before applying or resubmitting. The Document Reviewer can
+                    finish verification after your application is filed.
                   </p>
                   <Link
                     className="mt-3 inline-flex min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
@@ -595,15 +592,30 @@ export default async function ApplicantJobDetailPage({
                     Go to documents
                   </Link>
                 </div>
-              )
-            ) : (
-              <Link
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                href="/applicant/pds"
-              >
-                Complete your PDS first
-              </Link>
-            )}
+              ) : legacyApplication ? (
+                <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-ink">
+                  This existing application does not have a position recorded.
+                  Contact HR before applying for additional positions in this
+                  posting.
+                </div>
+              ) : positions.length === 0 ? (
+                <p className="text-sm text-muted">
+                  No positions are available for this posting. Contact HR for
+                  assistance.
+                </p>
+              ) : positionsAvailableToApply.length > 0 ? (
+                <ApplyButton
+                  initialPositionIds={initialPositionIds}
+                  jobId={job.id}
+                  positions={positionsWithApplications}
+                />
+              ) : (
+                <p className="text-sm text-muted">
+                  You have already applied for every position available in this
+                  posting.
+                </p>
+              )}
+            </div>
           </section>
         </div>
       </article>

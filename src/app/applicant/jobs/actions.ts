@@ -2,21 +2,35 @@
 
 import { revalidatePath } from "next/cache";
 import { getApplicantContext } from "@/lib/auth/server";
-import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
+import { ValidationError } from "yup";
+import { applicationSchema, type ApplicationValues } from "./schema";
 
 type ApplyResult =
-  | { success: true; applicationId: string; alreadyApplied: boolean }
+  | { success: true; applicationIds: string[] }
   | { success: false; message: string };
 
 export async function applyToJob(
   jobId: string,
-  positionId: string,
+  input: unknown,
 ): Promise<ApplyResult> {
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) {
     return { success: false, message: "This job posting is not available." };
   }
-  if (!/^[0-9a-f-]{36}$/i.test(positionId)) {
-    return { success: false, message: "Choose a position included in this job posting." };
+
+  let values: ApplicationValues;
+  try {
+    values = await applicationSchema.validate(
+      { positionIds: input },
+      { abortEarly: false, stripUnknown: true },
+    );
+  } catch (error) {
+    return {
+      success: false,
+      message:
+        error instanceof ValidationError
+          ? error.errors[0] ?? "Choose at least one position."
+          : "Choose at least one position.",
+    };
   }
 
   const applicant = await getApplicantContext();
@@ -56,50 +70,48 @@ export async function applyToJob(
     return { success: false, message: "This posting is closed or no longer accepting applications." };
   }
 
-  const { data: existing, error: existingError } = await applicant.supabase
-    .from("applications")
-    .select("id, status, status_reason")
-    .eq("job_id", jobId)
-    .eq("applicant_id", applicant.applicant.id)
-    .maybeSingle();
-  if (existingError) {
-    return { success: false, message: "We could not check your application. Please try again." };
-  }
-  if (
-    existing &&
-    !isDocumentComplianceRejection(existing.status, existing.status_reason)
-  ) {
-    return { success: true, applicationId: existing.id, alreadyApplied: true };
-  }
-
-  const { data: applicationId, error } = await applicant.supabase.rpc(
-    "apply_to_job_with_review_status",
+  const { data: applicationIds, error } = await applicant.supabase.rpc(
+    "apply_to_job_positions_with_review_status",
     {
       p_job_id: jobId,
-      p_position_id: positionId,
+      p_position_ids: values.positionIds,
     },
   );
-  if (error || !applicationId) {
-    const message =
-      error?.code === "PGRST202"
-        ? "The application service has not been updated yet. Please try again later or contact HR."
-        : error?.message.includes(
-              "All required documents must be submitted for review before applying",
-            )
-          ? "Upload and submit all required documents for review before you apply."
-        : error?.message.includes(
-              "Choose a position included in this job posting",
-            )
-          ? "That position is no longer available for this posting. Refresh and choose an available position."
-          : error?.message.includes(
-                "You must resubmit for the originally selected position",
-              )
-            ? "Choose the original position for this resubmission."
-          : error?.message.includes("The job is not open for applications")
-            ? "This posting is closed or no longer accepting applications."
-            : error?.message.includes("Submit a PDS before applying")
-              ? "Submit your PDS before applying to a job."
-              : "Your application could not be submitted. Please try again or contact HR.";
+  if (error || !applicationIds?.length) {
+    const errorMessage = error?.message ?? "";
+    let message =
+      "Your application could not be submitted. Please try again or contact HR.";
+
+    if (error?.code === "PGRST202") {
+      message =
+        "The application service has not been updated yet. Please try again later or contact HR.";
+    } else if (
+      errorMessage.includes(
+        "All required documents must be submitted for review before applying",
+      )
+    ) {
+      message =
+        "Upload and submit all required documents for review before you apply.";
+    } else if (
+      errorMessage.includes("Choose positions included in this job posting")
+    ) {
+      message =
+        "One or more positions are no longer available for this posting. Refresh and choose available positions.";
+    } else if (
+      errorMessage.includes(
+        "This posting has an existing application without a recorded position",
+      )
+    ) {
+      message =
+        "This posting has an existing application that cannot be matched to a position. Contact HR for assistance.";
+    } else if (errorMessage.includes("Choose each position only once")) {
+      message = "Choose each position only once.";
+    } else if (errorMessage.includes("The job is not open for applications")) {
+      message = "This posting is closed or no longer accepting applications.";
+    } else if (errorMessage.includes("Submit a PDS before applying")) {
+      message = "Submit your PDS before applying to a job.";
+    }
+
     return {
       success: false,
       message,
@@ -109,12 +121,14 @@ export async function applyToJob(
   revalidatePath("/applicant/jobs");
   revalidatePath(`/applicant/jobs/${jobId}`);
   revalidatePath("/applicant/applications");
-  revalidatePath(`/applicant/applications/${applicationId}`);
   revalidatePath("/applicant/dashboard");
   revalidatePath("/applicant/documents");
   revalidatePath("/evaluator/reviews");
-  revalidatePath(`/evaluator/applications/${applicationId}`);
-  revalidatePath(`/hr/applications/${applicationId}`);
   revalidatePath("/admin/assignments");
-  return { success: true, applicationId, alreadyApplied: false };
+  for (const applicationId of applicationIds) {
+    revalidatePath(`/applicant/applications/${applicationId}`);
+    revalidatePath(`/evaluator/applications/${applicationId}`);
+    revalidatePath(`/hr/applications/${applicationId}`);
+  }
+  return { success: true, applicationIds };
 }
