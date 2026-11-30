@@ -13,7 +13,7 @@ export function Header() {
   const { user, role, loading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-panel px-4 py-3 print:hidden sm:px-6 lg:px-10">
+    <header className="sticky top-0 z-40 border-b border-line bg-panel px-4 py-2 print:hidden sm:px-6 lg:px-10">
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-panel focus:px-4 focus:py-3 focus:text-ink focus:shadow-dropdown"
         href="#main-content"

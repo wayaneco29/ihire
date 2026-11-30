@@ -119,7 +119,7 @@ export function ApplicationList({
         <ul className="mt-3 grid gap-4">
           {sortedApplicationGroups.map((group) => (
             <li
-              className="overflow-hidden rounded-sm border border-line border-l-2 border-l-primary bg-panel shadow-card"
+              className="overflow-hidden rounded-sm border border-line border-l-2 border-l-primary bg-panel shadow-none"
               key={group.jobId}
             >
               <div className="border-b border-line-subtle px-4 py-4 sm:px-5">
@@ -133,20 +133,26 @@ export function ApplicationList({
               </div>
               <ul className="divide-y divide-line-subtle">
                 {group.applications.map((application) => (
-                  <li className="p-4 sm:p-5" key={application.id}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  <li className="px-4 py-3 sm:px-5" key={application.id}>
+                    <div className="grid items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(11rem,1fr)_minmax(0,1.5fr)_8rem_4rem]">
                       <div className="min-w-0">
-                        <p className="font-semibold text-ink">
+                        <p className="truncate text-sm font-semibold text-ink">
                           {application.positionLabel}
                         </p>
-                        <p className="mt-1 text-xs text-muted">
+                        <p className="mt-0.5 text-xs text-muted">
                           Submitted{" "}
                           <time dateTime={application.applied_at}>
                             {formatDate(application.applied_at, "MMM D, YYYY")}
                           </time>
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="[&>div]:mt-0">
+                        <ApplicationProgress
+                          status={application.status}
+                          variant="segments"
+                        />
+                      </div>
+                      <div className="flex min-h-9 items-center sm:w-32">
                         {application.status === "ASSESSMENT_SCHEDULED" &&
                           (application.scheduled_assessment_at ? (
                             <StatusTag className="border-warning/30 bg-warning/10 text-warning">
@@ -170,23 +176,19 @@ export function ApplicationList({
                           <WorkflowStatusTag status={application.status} />
                         )}
                       </div>
-                    </div>
-                    <ApplicationProgress
-                      status={application.status}
-                      variant="milestones"
-                    />
-                    <div className="mt-3 flex justify-end">
-                      <Link
-                        aria-label={
-                          "View " +
-                          application.positionLabel +
-                          " application details"
-                        }
-                        className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        href={`/applicant/applications/${application.id}`}
-                      >
-                        View details
-                      </Link>
+                      <div className="flex justify-end">
+                        <Link
+                          aria-label={
+                            "View " +
+                            application.positionLabel +
+                            " application details"
+                          }
+                          className="inline-flex min-h-9 w-16 items-center justify-center rounded-sm px-2 text-sm font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          href={`/applicant/applications/${application.id}`}
+                        >
+                          View
+                        </Link>
+                      </div>
                     </div>
                   </li>
                 ))}

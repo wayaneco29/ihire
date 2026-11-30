@@ -48,10 +48,10 @@ export function DashboardSections({
   ).length;
 
   return (
-    <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.15fr_1fr]">
-      <section className="rounded-sm border border-line-subtle bg-panel p-4 sm:p-5">
+    <div className="mt-5 grid items-start gap-5 min-[960px]:grid-cols-[1.4fr_1fr]">
+      <section className="min-w-0 rounded-lg border border-line bg-panel p-5 sm:px-7 sm:py-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-ink">
+          <h2 className="text-lg font-bold text-ink">
             Where your applications stand
           </h2>
           <Link
@@ -79,11 +79,11 @@ export function DashboardSections({
         ) : (
           <ul className="mt-1 divide-y divide-line-subtle">
             {applications.slice(0, 3).map((application) => (
-              <li className="py-3" key={application.id}>
-                <div className="flex items-start justify-between gap-3">
+              <li className="py-5 first:pt-3 last:pb-1" key={application.id}>
+                <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
                   <div className="min-w-0">
                     <Link
-                      className="text-sm font-semibold text-ink hover:text-primary"
+                      className="text-[17px] font-semibold text-ink hover:text-primary"
                       href={`/applicant/applications/${application.id}`}
                     >
                       {application.jobTitle}
@@ -95,19 +95,19 @@ export function DashboardSections({
                       Applied {formatDate(application.applied_at)}
                     </p>
                   </div>
-                  <WorkflowStatusTag status={application.status} />
+                  <WorkflowStatusTag appearance="seal" status={application.status} />
                 </div>
-                <ApplicationProgress status={application.status} />
+                <ApplicationProgress appearance="seal" status={application.status} />
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-sm border border-line-subtle bg-panel p-4 sm:p-5">
+      <section className="min-w-0 rounded-lg border border-line bg-panel p-5 sm:px-7 sm:py-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-ink">Documents</h2>
+            <h2 className="text-lg font-bold text-ink">Documents</h2>
             <p className="mt-1 text-xs text-muted">
               {pendingDocuments} waiting for review, {verifiedDocuments}{" "}
               verified.
@@ -131,11 +131,11 @@ export function DashboardSections({
           <ul className="mt-2 divide-y divide-line-subtle">
             {documents.slice(0, 5).map((document) => (
               <li
-                className="flex items-center justify-between gap-3 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5 sm:flex-nowrap"
                 key={document.id}
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-ink">
+                  <p className="text-[16px] font-medium leading-5 text-ink">
                     {document.typeName}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
@@ -143,16 +143,16 @@ export function DashboardSections({
                     {formatDate(document.uploaded_at, "MMM D")}
                   </p>
                 </div>
-                <WorkflowStatusTag status={document.status} />
+                <WorkflowStatusTag appearance="seal" status={document.status} />
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-sm border border-line-subtle bg-panel p-4 sm:p-5 xl:col-span-2">
+      <section className="min-w-0 rounded-lg border border-line bg-panel p-5 sm:px-7 sm:py-5 min-[960px]:col-span-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-ink">Latest updates</h2>
+          <h2 className="text-lg font-bold text-ink">Latest updates</h2>
           <Link
             className="inline-flex min-h-11 shrink-0 items-center rounded-sm px-3 text-sm font-semibold text-primary hover:bg-primary-light"
             href="/applicant/notifications"
@@ -173,11 +173,11 @@ export function DashboardSections({
                   <span
                     aria-hidden="true"
                     className={`mt-1.5 size-1.5 shrink-0 rounded-full ${
-                      notification.is_read ? "bg-line-strong" : "bg-primary"
+                      notification.is_read ? "bg-line-strong" : "bg-brand-gold"
                     }`}
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">
+                    <p className="text-[15px] font-semibold text-ink">
                       {formatNotificationText(notification.title)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">

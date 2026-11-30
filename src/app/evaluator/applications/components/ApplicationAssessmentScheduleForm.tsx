@@ -60,7 +60,7 @@ export function ApplicationAssessmentScheduleForm({
   }
 
   return (
-    <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+    <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
       <div>
         <h2 className="font-semibold text-ink">Assessment schedule</h2>
         <p className="mt-1 text-sm text-muted">
@@ -89,7 +89,7 @@ export function ApplicationAssessmentScheduleForm({
         >
           <FormDatePicker
             control={form.control}
-            format="MMM D, YYYY h:mm A"
+            format="MMMM DD, YYYY h:mm A"
             label="Assessment date and time"
             name="scheduledAt"
             popupClassName="assessment-schedule-picker-dropdown"

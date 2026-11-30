@@ -45,8 +45,8 @@ export function Button({
       className={cn(
         isUnstyled
           ? "cursor-pointer disabled:cursor-not-allowed"
-          : "inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm border font-semibold leading-6 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
-        !isUnstyled && "min-h-11 px-4 py-2 text-base",
+          : "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold leading-6 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
+        !isUnstyled && "min-h-11 px-5 py-3 text-base",
         VARIANT_CLASSES[variant],
         block && "w-full",
         className,

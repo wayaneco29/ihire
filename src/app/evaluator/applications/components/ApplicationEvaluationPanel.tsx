@@ -53,7 +53,7 @@ export function ApplicationEvaluationPanel({
     applicationStatus === "REJECTED";
 
   return (
-    <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+    <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-ink">Evaluator decision</h2>

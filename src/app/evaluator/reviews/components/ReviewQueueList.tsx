@@ -10,10 +10,13 @@ import { formatDate } from "@/utils/format-date";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import type { PublicViews } from "@/types/database-views";
 import {
+  reviewApplicationHref,
   REVIEW_QUEUE_STATUS_OPTIONS,
   reviewQueueHref,
+  type ReviewQueuePositionOption,
   type ReviewQueueStatus,
 } from "../queue";
+import { PositionFilter } from "./PositionFilter";
 
 type ReviewQueueJob =
   PublicViews["v_evaluator_review_queue_with_scored_summary"]["Row"];
@@ -24,6 +27,8 @@ export function ReviewQueueList({
   jobs,
   applicants,
   selectedJobId,
+  positionOptions,
+  selectedPositionId,
   page,
   totalPages,
   waitingCount,
@@ -32,6 +37,8 @@ export function ReviewQueueList({
   jobs: ReviewQueueJob[];
   applicants: ReviewQueueApplicant[];
   selectedJobId?: string;
+  positionOptions: ReviewQueuePositionOption[];
+  selectedPositionId?: string;
   page: number;
   totalPages: number;
   waitingCount: number;
@@ -73,7 +80,7 @@ export function ReviewQueueList({
             .map((job) => (
               <li key={job.job_id}>
                 <Link
-                  className="group flex h-full flex-col rounded-sm border border-line bg-panel p-5 transition hover:border-primary hover:bg-primary-light/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+                  className="group flex h-full flex-col rounded-lg border border-line bg-panel p-5 transition hover:border-primary hover:bg-primary-light/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
                   href={`/evaluator/reviews?jobId=${job.job_id}`}
                 >
                   <div className="flex w-full items-start justify-between gap-4">
@@ -123,7 +130,7 @@ export function ReviewQueueList({
 
   const selectedJob = jobs.find((job) => job.job_id === selectedJobId);
   const statusFilter = (
-    <nav aria-label="Filter applications by status" className="mt-7">
+    <nav aria-label="Filter applications by status">
       <p className="mb-2 text-sm font-semibold text-ink">Application status</p>
       <div className="flex flex-wrap gap-2">
         {[
@@ -142,7 +149,12 @@ export function ReviewQueueList({
                 selectedStatus === option.value ? "page" : undefined
               }
               className={`inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selectedStatus === option.value ? "border-primary bg-primary-light text-primary" : "border-line bg-panel text-muted hover:border-primary hover:text-primary"}`}
-              href={reviewQueueHref(selectedJobId, 1, option.value)}
+              href={reviewQueueHref(
+                selectedJobId,
+                1,
+                option.value,
+                selectedPositionId,
+              )}
               key={option.value ?? "ALL"}
             >
               {option.label}
@@ -198,8 +210,18 @@ export function ReviewQueueList({
 
   return (
     <>
-      {statusFilter}
-      <div className="mt-5 overflow-hidden rounded-sm border border-line bg-panel">
+      <div className="mt-7 grid gap-4">
+        {positionOptions.length > 1 && (
+          <PositionFilter
+            jobId={selectedJobId}
+            options={positionOptions}
+            selectedPositionId={selectedPositionId}
+            selectedStatus={selectedStatus}
+          />
+        )}
+        {statusFilter}
+      </div>
+      <div className="mt-5 overflow-hidden rounded-lg border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4">
           <div>
             <h2 className="font-semibold text-ink">Applicants</h2>
@@ -251,7 +273,13 @@ export function ReviewQueueList({
               </div>
               <Link
                 className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                href={`/evaluator/applications/${item.application_id}?jobId=${selectedJobId}&page=${page}${selectedStatus ? `&status=${selectedStatus}` : ""}`}
+                href={reviewApplicationHref(
+                  item.application_id,
+                  selectedJobId,
+                  page,
+                  selectedStatus,
+                  selectedPositionId,
+                )}
               >
                 Review applicant{" "}
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
@@ -329,7 +357,13 @@ export function ReviewQueueList({
                   <td className="px-5 py-4 text-right">
                     <Link
                       className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-3 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
-                      href={`/evaluator/applications/${item.application_id}?jobId=${selectedJobId}&page=${page}${selectedStatus ? `&status=${selectedStatus}` : ""}`}
+                      href={reviewApplicationHref(
+                        item.application_id,
+                        selectedJobId,
+                        page,
+                        selectedStatus,
+                        selectedPositionId,
+                      )}
                     >
                       Review applicant
                     </Link>
@@ -349,6 +383,7 @@ export function ReviewQueueList({
                 selectedJobId,
                 Math.max(1, page - 1),
                 selectedStatus,
+                selectedPositionId,
               )}
             >
               Previous
@@ -363,6 +398,7 @@ export function ReviewQueueList({
                 selectedJobId,
                 Math.min(totalPages, page + 1),
                 selectedStatus,
+                selectedPositionId,
               )}
             >
               Next

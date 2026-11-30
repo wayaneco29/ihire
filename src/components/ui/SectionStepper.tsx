@@ -48,7 +48,7 @@ export function SectionStepper({ steps, activeId, onSelect, className, label = "
         {steps.map((step, index) => (
           <li key={step.id} className={cn("flex items-center", index < steps.length - 1 && "flex-1")}>
             {step.id === activeId ? (
-              <span ref={active} aria-current="step" className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary py-1 pr-4 pl-1 text-base font-semibold text-on-primary">
+              <span ref={active} aria-current="step" className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand-gold py-1 pr-4 pl-1 text-base font-semibold text-status-warn-fg">
                 <span className="grid size-8 place-items-center rounded-full bg-panel font-bold text-primary">{index + 1}</span>
                 {step.label}
               </span>

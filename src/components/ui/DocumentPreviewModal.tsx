@@ -55,7 +55,7 @@ export function DocumentPreviewModal({
                 />
               ) : result?.contentType === "application/pdf" ? (
                 <iframe
-                  className="h-[55dvh] min-h-64 w-full rounded-sm border border-line bg-panel"
+                  className="h-[55dvh] min-h-64 w-full rounded-lg border border-line bg-panel"
                   referrerPolicy="no-referrer" src={previewUrl} title="Document preview"
                 />
               ) : (

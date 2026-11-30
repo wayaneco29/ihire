@@ -63,7 +63,7 @@ export default async function DocumentReviewQueuePage() {
         title="Review queue"
       />
       {applicants.length ? (
-        <div className="mt-6 overflow-hidden rounded-sm border border-line bg-panel">
+        <div className="mt-6 overflow-hidden rounded-lg border border-line bg-panel">
           <DocumentReviewQueueTable applicants={applicants} />
         </div>
       ) : (

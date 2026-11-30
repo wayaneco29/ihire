@@ -1,39 +1,34 @@
-import { StatusTag } from "./StatusTag";
+import {
+  CheckIcon,
+  ClockIcon,
+  InformationCircleIcon,
+  PaperAirplaneIcon,
+  PencilIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import { formatStatusLabel } from "@/utils/format-status-label";
 
-const statusStyles: Record<string, string> = {
-  DRAFT: "border-line bg-panel-muted text-muted",
-  SUBMITTED: "border-info/20 bg-info/10 text-info",
-  UNDER_EVALUATION: "border-warning/30 bg-warning/10 text-warning",
-  ASSESSMENT_SCHEDULED: "border-warning/30 bg-warning/10 text-warning",
-  ASSESSMENT_SCORED: "border-info/20 bg-info/10 text-info",
-  FOR_REVIEW: "border-warning/30 bg-warning/10 text-warning",
-  PENDING: "border-line bg-panel-muted text-muted",
-  FOR_RESUBMISSION: "border-danger/30! bg-danger/10 text-danger",
-  VERIFIED: "border-primary/20 bg-primary-light text-primary",
-  APPROVED: "border-primary/20 bg-primary-light text-primary",
-  QUALIFIED: "border-primary/20 bg-primary-light text-primary",
-  HIRED: "border-primary/20 bg-primary-light text-primary",
-  NOT_SELECTED: "border-line bg-panel-muted text-muted",
-  OPEN: "border-primary/20 bg-primary-light text-primary",
-  NOT_QUALIFIED: "border-danger/20 bg-danger/10 text-danger",
-  REJECTED: "border-danger/20 bg-danger/10 text-danger",
-  CLOSED: "border-line bg-panel-muted text-muted",
-  UNAVAILABLE: "border-line bg-panel-muted text-muted",
-};
-
-export function WorkflowStatusTag({
-  status,
-  label,
-}: {
+export function WorkflowStatusTag({ status, label }: {
   status: string;
   label?: string;
+  /** Kept for existing callers; all workflow chips now use the seal palette. */
+  appearance?: "seal";
 }) {
+  const success = ["VERIFIED", "APPROVED", "QUALIFIED", "HIRED", "OPEN", "FILLED"].includes(status);
+  const failure = ["NOT_QUALIFIED", "REJECTED", "FOR_RESUBMISSION", "NOT_SELECTED"].includes(status);
+  const pending = ["EXPIRED", "DRAFT", "PENDING", "FOR_REVIEW", "UNDER_EVALUATION", "ASSESSMENT_SCHEDULED"].includes(status);
+  const Icon = success ? CheckIcon : failure ? XMarkIcon : status === "DRAFT"
+    ? PencilIcon : pending ? ClockIcon : status === "SUBMITTED"
+      ? PaperAirplaneIcon : InformationCircleIcon;
+  const colors = success ? "bg-status-ok-bg text-status-ok-fg"
+    : failure ? "bg-status-bad-bg text-status-bad-fg"
+      : pending ? "bg-status-warn-bg text-status-warn-fg"
+        : "bg-status-info-bg text-status-info-fg";
+
   return (
-    <StatusTag
-      className={`min-w-0 justify-center text-center ${statusStyles[status] ?? "border-line bg-panel-muted text-muted"}`}
-    >
+    <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold leading-5 ${colors}`}>
+      <Icon aria-hidden="true" className="size-3 shrink-0" />
       {label ?? formatStatusLabel(status)}
-    </StatusTag>
+    </span>
   );
 }

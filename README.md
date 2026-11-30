@@ -73,7 +73,7 @@ The `SUPABASE_SERVICE_ROLE_KEY` is for server-only use. Never expose it through 
 
 ## Current state
 
-The portal includes applicant PDS, profile, jobs, applications, documents, notifications, evaluator review, HR hiring, and Admin invitations. Role routing, database RLS, anonymized review views, and private document storage protect the workflow. Use `PROJECT_SPEC.md` for the completed phase checklist and `turnover.md` for the implementation handoff.
+The portal includes applicant PDS, jobs, applications, documents, notifications, evaluator review, document review, HR hiring, SDS/ASDS review, and Super Admin tools. Role routing, database RLS, anonymized review views, and private document storage protect the workflow. Use `PROJECT_SPEC.md` for the original requirements and phase checklist and `turn-over.md` for the current implementation handoff.
 
 ## Interface preferences
 

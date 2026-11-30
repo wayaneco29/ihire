@@ -44,7 +44,7 @@ export function Sidebar() {
 
   return (
     <aside className="flex h-full w-full flex-col bg-panel px-3 py-4 text-ink sm:px-4 sm:py-5">
-      <div className="border-b border-line-subtle px-2 pb-5">
+      <div className="-mx-3 -mt-4 border-b-4 border-[var(--brand-gold)] bg-[var(--brand-crimson)] px-5 py-6 [--app-ink:#FFFFFF] [--app-muted:#FFFFFF] sm:-mx-4 sm:-mt-5">
         <BrandMark />
       </div>
 
@@ -81,7 +81,7 @@ export function Sidebar() {
                     {available ? (
                       <Link
                         aria-current={isActive ? "page" : undefined}
-                        className={`${itemClasses} ${isActive ? "border-primary bg-primary-light font-semibold text-primary" : "border-transparent text-muted hover:bg-panel-muted hover:text-ink"}`}
+                        className={`${itemClasses} ${isActive ? "border-brand-gold bg-nav-active font-semibold text-status-warn-fg" : "border-transparent text-muted hover:bg-panel-muted hover:text-ink"}`}
                         href={href}
                         onClick={() => setMobileNavOpen(false)}
                       >

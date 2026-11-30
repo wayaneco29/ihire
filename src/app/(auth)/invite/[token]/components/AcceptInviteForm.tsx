@@ -78,7 +78,7 @@ export function AcceptInviteForm({
           </div>
 
           <div className="p-6 sm:p-8">
-            <div className="flex min-w-0 items-center gap-3 rounded-sm border border-line-subtle bg-panel-muted/30 p-3">
+            <div className="flex min-w-0 items-center gap-3 rounded-lg border border-line-subtle bg-panel-muted/30 p-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-light text-sm font-bold text-primary">
                 {email.slice(0, 1).toUpperCase()}
               </span>

@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="grid min-h-[60vh] place-items-center px-4 py-12">
-      <section className="max-w-lg rounded-sm border border-line bg-panel p-6 text-center sm:p-8">
+      <section className="max-w-lg rounded-lg border border-line bg-panel p-6 text-left sm:p-8">
         <p className="text-sm font-semibold text-primary">
           404 · Page not found
         </p>

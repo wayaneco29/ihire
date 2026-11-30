@@ -77,7 +77,7 @@ export function ApplicationCriterionScoresForm({
   return (
     <section
       aria-labelledby="assessment-points-title"
-      className="rounded-sm border border-line bg-panel p-5 sm:p-6"
+      className="rounded-lg border border-line bg-panel p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -119,7 +119,7 @@ export function ApplicationCriterionScoresForm({
           <div className="space-y-3">
             {criteria.map((criterion, index) => (
               <div
-                className="rounded-sm border border-line-subtle bg-panel-muted p-4 sm:p-5"
+                className="rounded-lg border border-line-subtle bg-panel-muted p-4 sm:p-5"
                 key={criterion.id}
               >
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -140,7 +140,7 @@ export function ApplicationCriterionScoresForm({
                             : `Score the applicant for ${criterion.title.toLowerCase()} using the configured position criteria.`}
                     </p>
                   </div>
-                  <span className="rounded-sm border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold tabular-nums text-ink">
+                  <span className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold tabular-nums text-ink">
                     Max {criterion.maxPoints}
                   </span>
                 </div>

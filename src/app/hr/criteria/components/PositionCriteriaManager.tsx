@@ -421,7 +421,7 @@ export function PositionCriteriaManager({
         </nav>
       </div>
 
-      <div className="overflow-hidden rounded-sm border border-line bg-panel shadow">
+      <div className="overflow-hidden rounded-lg border border-line bg-panel shadow">
         <Table<CriteriaTableRow>
           className="criteria-table [&_.ant-table-thead>tr>th]:bg-panel-muted [&_.ant-table-thead>tr>th]:px-4 [&_.ant-table-thead>tr>th]:py-3 [&_.ant-table-thead>tr>th]:text-ink [&_.ant-table-tbody>tr>td]:border-line-subtle [&_.ant-table-tbody>tr>td]:bg-panel [&_.ant-table-tbody>tr>td]:px-4 [&_.ant-table-tbody>tr>td]:py-4 [&_.ant-table-tbody>tr>td]:text-ink [&_.ant-table-tbody>tr.criteria-group-row>td]:bg-panel-muted"
           columns={columns}

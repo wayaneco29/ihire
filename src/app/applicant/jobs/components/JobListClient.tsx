@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Select } from "antd";
 import { Button } from "@/components/ui/Button";
 import {
   CalendarDaysIcon,
   CheckIcon,
+  CheckCircleIcon,
+  NoSymbolIcon,
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
 import { TableEmptyState } from "@/components/ui/TableEmptyState";
@@ -15,7 +16,7 @@ import { formatDate } from "@/utils/format-date";
 import { cn } from "@/utils/cn";
 import { isPostingOpenForApplications } from "@/utils/job-posting-status";
 
-type StatusFilter = "OPEN" | "CLOSED" | "EXPIRED" | "ALL";
+type StatusFilter = "OPEN" | "ALL";
 
 export type JobListItem = {
   id: string;
@@ -61,59 +62,28 @@ export function JobListClient({
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
       const acceptingApplications = isPostingOpenForApplications(job, nowMs);
-      const expired = job.status === "OPEN" && !acceptingApplications;
-      return (
-        statusFilter === "ALL" ||
-        (statusFilter === "OPEN" && acceptingApplications) ||
-        (statusFilter === "CLOSED" && job.status === "CLOSED") ||
-        (statusFilter === "EXPIRED" && expired)
-      );
+      return statusFilter === "ALL" || acceptingApplications;
     });
   }, [jobs, nowMs, statusFilter]);
 
   return (
     <>
-      <section aria-label="Filter job postings" className="mt-7 max-w-sm">
-        <label className="block min-w-0">
-          <span className="sr-only">Filter by posting status</span>
-          <Select
-            className="w-full"
-            aria-label="Filter by posting status"
-            options={[
-              { label: "Open postings", value: "OPEN" },
-              { label: "Closed postings", value: "CLOSED" },
-              { label: "Expired postings", value: "EXPIRED" },
-              { label: "All statuses", value: "ALL" },
-            ]}
-            onChange={(value: string) => {
-              if (["OPEN", "CLOSED", "EXPIRED", "ALL"].includes(value)) {
-                setStatusFilter(value as StatusFilter);
-              }
-            }}
-            size="medium"
-            value={statusFilter}
-          />
-        </label>
-      </section>
-
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="text-sm text-muted" aria-live="polite">
-          {filteredJobs.length}{" "}
-          {filteredJobs.length === 1 ? "posting" : "postings"} found
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-xs text-muted" aria-live="polite">
+          {filteredJobs.length} {filteredJobs.length === 1 ? "posting" : "postings"} found
         </p>
-        {filteredJobs.length > 0 && statusFilter !== "OPEN" && (
-          <Button
-            onClick={() => setStatusFilter("OPEN")}
-            type="button"
-            variant="ghost"
-          >
-            Show open postings
-          </Button>
-        )}
+        <Button
+          className="px-0 py-2 text-xs hover:underline"
+          onClick={() => setStatusFilter(statusFilter === "OPEN" ? "ALL" : "OPEN")}
+          type="button"
+          variant="ghost"
+        >
+          {statusFilter === "OPEN" ? "Show all postings" : "Show open postings"}
+        </Button>
       </div>
 
       {filteredJobs.length ? (
-        <ul className="mt-6 grid gap-6">
+        <ul className="mt-3 grid gap-4">
           {filteredJobs.map((job) => {
             const acceptingApplications = isPostingOpenForApplications(
               job,
@@ -128,50 +98,39 @@ export function JobListClient({
             );
             return (
               <li
-                className="grid overflow-hidden rounded-2xl border border-line bg-panel lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
+                className="grid overflow-hidden rounded-lg border border-line bg-panel min-[960px]:grid-cols-[minmax(0,1.9fr)_minmax(16rem,1fr)]"
                 key={job.id}
               >
-                <article className="flex min-w-0 flex-col p-6 sm:p-8 xl:p-10">
+                <article className="flex min-w-0 flex-col p-5 sm:p-7">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="break-words text-2xl font-semibold tracking-tight text-ink xl:text-3xl">
+                    <h2 className="break-words text-[22px] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-2xl">
                       {job.title}
                     </h2>
                     <StatusTag
-                      className={
-                        acceptingApplications
-                          ? "gap-2 border-primary/10 bg-primary-light px-3 text-primary"
-                          : "gap-2 border-line-strong bg-panel-muted px-3 text-muted"
-                      }
+                      icon={acceptingApplications
+                        ? <CheckCircleIcon aria-hidden="true" className="size-3 shrink-0" />
+                        : <NoSymbolIcon aria-hidden="true" className="size-3 shrink-0" />}
+                      className={cn("min-h-0 border-transparent px-2.5 py-0.5 text-[12px] font-medium", acceptingApplications
+                        ? "bg-status-ok-bg text-status-ok-fg"
+                        : "bg-panel-muted text-muted")}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={
-                          acceptingApplications
-                            ? "size-2 rounded-full bg-primary"
-                            : "size-2 rounded-full bg-muted"
-                        }
-                      />
-                      {acceptingApplications
-                        ? "Open"
-                        : expired
-                          ? "Expired"
-                          : "Closed"}
+                      {acceptingApplications ? "Open" : expired ? "Expired" : "Closed"}
                     </StatusTag>
                   </div>
-                  <p className="mt-4 line-clamp-3 whitespace-pre-line text-base leading-7 text-muted">
+                  <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-6 text-muted">
                     {job.description}
                   </p>
-                  <dl className="mt-auto flex flex-wrap gap-x-10 gap-y-5 pt-7">
+                  <dl className="mt-auto flex flex-wrap gap-x-8 gap-y-4 pt-9">
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className={cn("grid size-14 shrink-0 place-items-center rounded-xl", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
+                        className={cn("grid size-12 shrink-0 place-items-center rounded-md", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
                       >
-                        <UserGroupIcon className="size-6" />
+                        <UserGroupIcon className="size-5" />
                       </span>
                       <div>
-                        <dt className="text-sm text-muted">Hiring slots</dt>
-                        <dd className="mt-0.5 text-lg font-semibold leading-tight text-ink">
+                        <dt className="text-xs text-muted">Hiring slots</dt>
+                        <dd className="text-base font-semibold leading-tight text-ink">
                           {job.slots}
                         </dd>
                       </div>
@@ -179,15 +138,15 @@ export function JobListClient({
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className={cn("grid size-14 shrink-0 place-items-center rounded-xl", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
+                        className={cn("grid size-12 shrink-0 place-items-center rounded-md", acceptingApplications ? "bg-primary-light text-primary" : "bg-panel-muted text-muted-strong")}
                       >
-                        <CalendarDaysIcon className="size-6" />
+                        <CalendarDaysIcon className="size-5" />
                       </span>
                       <div>
-                        <dt className="text-sm text-muted">
+                        <dt className="text-xs text-muted">
                           Application deadline
                         </dt>
-                        <dd className="mt-0.5 text-lg font-semibold leading-tight text-ink">
+                        <dd className="text-base font-semibold leading-tight text-ink">
                           {job.deadline
                             ? formatDate(job.deadline)
                             : "Not specified"}
@@ -196,22 +155,22 @@ export function JobListClient({
                     </div>
                   </dl>
                 </article>
-                <aside className={cn("flex flex-col items-start gap-3 border-t border-line p-6 sm:p-8 lg:border-t-0 lg:border-l xl:p-10", acceptingApplications ? "bg-primary-light" : "bg-panel-muted")}>
+                <aside className={cn("flex flex-col items-start gap-3 border-t border-line p-5 sm:p-7 min-[960px]:border-t-0 min-[960px]:border-l", acceptingApplications ? "bg-primary-light" : "bg-panel-muted")}>
                   {job.applied ? (
-                    <StatusTag className="w-fit gap-2 rounded-full border-transparent bg-primary/10 px-3 text-primary">
-                      <CheckIcon aria-hidden="true" className="size-4" />
+                    <StatusTag icon={false} className="min-h-0 w-fit gap-1.5 border-transparent bg-status-info-bg px-2.5 py-0.5 text-[12px] text-status-info-fg">
+                      <CheckIcon aria-hidden="true" className="size-3" />
                       {job.applicationCount} application
                       {job.applicationCount === 1 ? "" : "s"} submitted
                     </StatusTag>
                   ) : (
-                    <p className="text-lg font-semibold leading-7 text-ink">{deadlineMessage}</p>
+                    <p className="text-base font-semibold leading-6 text-ink">{deadlineMessage}</p>
                   )}
-                  <p className="text-base leading-7 text-muted">
+                  <p className="text-xs leading-5 text-muted">
                     {job.applied ? "Review your position applications for this posting." : "You have not applied yet."}
                   </p>
-                  <div className="min-h-6 flex-1 lg:min-h-10" />
+                  <div className="min-h-5 flex-1 min-[960px]:min-h-8" />
                   <Link
-                    className={cn("inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-primary px-4 py-3 text-center text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", job.applied || !acceptingApplications ? "text-primary hover:bg-primary/10" : "bg-primary text-on-primary hover:border-primary-dark hover:bg-primary-dark")}
+                    className={cn("inline-flex min-h-11 w-full items-center justify-center rounded-md border px-4 py-2.5 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", job.applied || !acceptingApplications ? "border-line-strong bg-panel text-ink hover:border-primary hover:text-primary" : "border-primary bg-primary text-on-primary hover:border-primary-dark hover:bg-primary-dark")}
                     href={`/applicant/jobs/${job.id}`}
                   >
                     {job.applied
@@ -224,16 +183,16 @@ export function JobListClient({
           })}
         </ul>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-panel">
           <TableEmptyState
-            action={statusFilter !== "OPEN" ? (
+            action={statusFilter === "OPEN" ? (
               <Button
                 className="!border-line-strong !text-ink hover:!bg-panel-muted"
-                onClick={() => setStatusFilter("OPEN")}
+                onClick={() => setStatusFilter("ALL")}
                 type="button"
                 variant="bordered"
               >
-                Show open postings
+                Show all postings
               </Button>
             ) : undefined}
             description={

@@ -7,10 +7,12 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getEvaluatorContext } from "@/lib/auth/server";
+import { formatPositionLabel } from "@/utils/format-position-track";
 import {
   REVIEW_QUEUE_PAGE_SIZE,
   reviewQueueHref,
   reviewQueueStatus,
+  type ReviewQueuePositionOption,
 } from "./queue";
 import { ApplicantNumberLookup } from "./components/ApplicantNumberLookup";
 import { ReviewQueueList } from "./components/ReviewQueueList";
@@ -22,6 +24,7 @@ export default async function EvaluatorReviewsPage({
     jobId?: string | string[];
     applicantNumber?: string | string[];
     page?: string | string[];
+    positionId?: string | string[];
     status?: string | string[];
   }>;
 }>) {
@@ -32,6 +35,7 @@ export default async function EvaluatorReviewsPage({
     jobId: requestedJobId,
     applicantNumber: requestedApplicantNumber,
     page: requestedPage,
+    positionId: rawPositionId,
     status: requestedStatus,
   } = await searchParams;
   const selectedJobId =
@@ -48,6 +52,10 @@ export default async function EvaluatorReviewsPage({
   const selectedStatus = reviewQueueStatus(
     typeof requestedStatus === "string" ? requestedStatus : undefined,
   );
+  const requestedPositionId =
+    typeof rawPositionId === "string" && /^[0-9a-f-]{36}$/i.test(rawPositionId)
+      ? rawPositionId
+      : undefined;
 
   const [jobsResult, applicantLookupResult] = await Promise.all([
     evaluator.supabase
@@ -64,6 +72,43 @@ export default async function EvaluatorReviewsPage({
           .order("applied_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
   ]);
+  const jobs = jobsResult.data ?? [];
+  const selectedJob = jobs.find((job) => job.job_id === selectedJobId);
+  const postingPositionLinksResult = selectedJob
+    ? await evaluator.supabase
+        .from("job_posting_positions")
+        .select("position_id")
+        .eq("job_id", selectedJob.job_id)
+    : { data: [], error: null };
+  const postingPositionIds = [
+    ...new Set(
+      (postingPositionLinksResult.data ?? []).map((row) => row.position_id),
+    ),
+  ];
+  const postingPositionsResult = postingPositionIds.length
+    ? await evaluator.supabase
+        .from("positions")
+        .select("id, title, application_type(name)")
+        .in("id", postingPositionIds)
+    : { data: [], error: null };
+  const positionOptions: ReviewQueuePositionOption[] = (
+    postingPositionsResult.data ?? []
+  )
+    .map((position) => {
+      const rawTrack = position.application_type?.name ?? null;
+      const track = rawTrack?.toLocaleUpperCase().replaceAll("-", "_") ?? null;
+      return {
+        value: position.id,
+        label: formatPositionLabel(position.title, rawTrack ?? ""),
+        title: position.title,
+        track,
+      };
+    })
+    .sort((first, second) => first.label.localeCompare(second.label));
+  const selectedPosition =
+    positionOptions.find((option) => option.value === requestedPositionId) ??
+    (positionOptions.length > 1 ? positionOptions[0] : undefined);
+  const selectedPositionId = selectedPosition?.value;
 
   const queueQuery = selectedJobId
     ? evaluator.supabase
@@ -74,6 +119,14 @@ export default async function EvaluatorReviewsPage({
         )
         .eq("job_id", selectedJobId)
     : null;
+  if (queueQuery && selectedPosition) {
+    queueQuery.eq("position_title", selectedPosition.title);
+    if (selectedPosition.track) {
+      queueQuery.eq("position_track", selectedPosition.track);
+    } else {
+      queueQuery.is("position_track", null);
+    }
+  }
   const queuePageResult = queueQuery
     ? await (
         selectedStatus
@@ -86,10 +139,12 @@ export default async function EvaluatorReviewsPage({
           page * REVIEW_QUEUE_PAGE_SIZE - 1,
         )
     : { data: [], error: null, count: 0 };
-
+  console.log(queuePageResult);
   if (
     jobsResult.error ||
     applicantLookupResult.error ||
+    postingPositionLinksResult.error ||
+    postingPositionsResult.error ||
     queuePageResult.error
   ) {
     return (
@@ -109,7 +164,6 @@ export default async function EvaluatorReviewsPage({
     );
   }
 
-  const jobs = jobsResult.data ?? [];
   const matchingApplications = validApplicantNumber
     ? (applicantLookupResult.data ?? [])
     : [];
@@ -126,11 +180,17 @@ export default async function EvaluatorReviewsPage({
     Math.ceil(waitingCount / REVIEW_QUEUE_PAGE_SIZE),
   );
   if (selectedJobId && page > totalPages) {
-    redirect(reviewQueueHref(selectedJobId, totalPages, selectedStatus));
+    redirect(
+      reviewQueueHref(
+        selectedJobId,
+        totalPages,
+        selectedStatus,
+        selectedPositionId,
+      ),
+    );
   }
 
   const applicants = queuePageResult.data ?? [];
-  const selectedJob = jobs.find((job) => job.job_id === selectedJobId);
   const totalWaiting = jobs.reduce(
     (count, job) => count + job.waiting_count,
     0,
@@ -166,7 +226,7 @@ export default async function EvaluatorReviewsPage({
       />
       <section
         aria-label="Review workload"
-        className="mt-6 overflow-hidden rounded-sm border border-line bg-panel"
+        className="mt-6 overflow-hidden rounded-lg border border-line bg-panel"
       >
         <div className="flex items-center gap-3 border-b border-line-subtle px-5 py-4">
           <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-primary-light text-primary">
@@ -207,7 +267,7 @@ export default async function EvaluatorReviewsPage({
       {applicantNumber && (
         <section
           aria-live="polite"
-          className="mt-4 rounded-sm border border-line bg-panel p-4"
+          className="mt-4 rounded-lg border border-line bg-panel p-4"
         >
           {!validApplicantNumber ? (
             <p className="text-sm text-danger">
@@ -254,8 +314,10 @@ export default async function EvaluatorReviewsPage({
       <ReviewQueueList
         applicants={applicants}
         jobs={jobs}
+        positionOptions={positionOptions}
         page={page}
         selectedJobId={selectedJobId}
+        selectedPositionId={selectedPositionId}
         totalPages={totalPages}
         waitingCount={waitingCount}
         selectedStatus={selectedStatus}

@@ -30,7 +30,7 @@ export function InviteAccountReady({
 
       <p className="mt-4 text-sm leading-6 text-muted">{description}</p>
 
-      <div className="mt-5 flex min-w-0 items-center gap-3 rounded-sm border border-line-subtle bg-panel-muted/40 p-3">
+      <div className="mt-5 flex min-w-0 items-center gap-3 rounded-lg border border-line-subtle bg-panel-muted/40 p-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-light text-sm font-bold text-primary">
           {email.slice(0, 1).toUpperCase()}
         </span>

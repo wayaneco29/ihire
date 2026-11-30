@@ -33,7 +33,7 @@ export function EmptyState({
         "border-none",
         compact
           ? "min-h-0 place-items-stretch border-profile-line bg-transparent px-3 py-3 text-left shadow-none"
-          : "grid min-h-64 place-items-center px-6 py-10 text-center shadow-none",
+          : "grid min-h-48 place-items-start px-6 py-8 text-left shadow-none",
         className,
       )}
       tone={compact ? "default" : "muted"}
@@ -41,7 +41,7 @@ export function EmptyState({
       <div
         className={cn(
           "max-w-full",
-          compact && "flex flex-col items-center gap-3",
+          compact && "flex flex-col items-start gap-3",
           contentClassName,
         )}
       >
@@ -49,7 +49,7 @@ export function EmptyState({
           <div
             aria-hidden="true"
             className={cn(
-              "mx-auto mb-4 grid size-12 place-items-center rounded-sm bg-primary-light text-xl text-primary",
+              "mb-4 grid size-12 place-items-center rounded-sm bg-primary-light text-xl text-primary",
               compact && "mb-0 size-7 shrink-0 rounded-sm text-base",
               iconClassName,
             )}

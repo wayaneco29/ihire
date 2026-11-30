@@ -34,7 +34,7 @@ export function ApplicantNumberLookup({
 
   return (
     <form
-      className="mt-5 flex flex-wrap items-end gap-3 rounded-sm border border-line bg-panel p-4"
+      className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-panel p-4"
       onSubmit={form.handleSubmit(submit)}
     >
       <div className="min-w-60 flex-1">

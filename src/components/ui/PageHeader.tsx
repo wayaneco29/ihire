@@ -19,7 +19,7 @@ export function PageHeader({
   actions,
   backHref,
   backLabel = "Back",
-  divider = true,
+  divider = false,
 }: PageHeaderProps) {
   return (
     <div
@@ -29,7 +29,7 @@ export function PageHeader({
         {eyebrow && (
           <p className="mb-1 text-xs font-medium text-muted">{eyebrow}</p>
         )}
-        <h1 className="text-2xl font-semibold leading-snug text-ink sm:text-3xl">
+        <h1 className="text-[28px] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[34px]">
           {title}
         </h1>
         {description && (

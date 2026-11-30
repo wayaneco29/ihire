@@ -111,7 +111,7 @@ export function AnonymizedApplicantReview({
 
   return (
     <>
-      <section className="mt-7 rounded-sm border border-line bg-panel p-5 sm:p-6">
+      <section className="mt-7 rounded-lg border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-ink">Skills</h2>
@@ -137,7 +137,7 @@ export function AnonymizedApplicantReview({
       </section>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+        <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-ink">Education</h2>
@@ -158,7 +158,7 @@ export function AnonymizedApplicantReview({
             <ul className="mt-5 space-y-3">
               {education.map((item) => (
                 <li
-                  className="rounded-sm border border-line-subtle bg-panel-muted p-4"
+                  className="rounded-lg border border-line-subtle bg-panel-muted p-4"
                   key={item.education_id}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -225,7 +225,7 @@ export function AnonymizedApplicantReview({
           )}
         </section>
 
-        <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+        <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-ink">Work experience</h2>
@@ -259,7 +259,7 @@ export function AnonymizedApplicantReview({
             <ul className="mt-5 space-y-3">
               {workExperience.map((item) => (
                 <li
-                  className="rounded-sm border border-line-subtle bg-panel-muted p-4"
+                  className="rounded-lg border border-line-subtle bg-panel-muted p-4"
                   key={item.experience_id}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -306,7 +306,7 @@ export function AnonymizedApplicantReview({
         </section>
       </div>
 
-      <section className="mt-5 rounded-sm border border-line bg-panel p-5 sm:p-6">
+      <section className="mt-5 rounded-lg border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-ink">Supporting documents</h2>
@@ -328,7 +328,7 @@ export function AnonymizedApplicantReview({
           <ul className="mt-4 space-y-3">
             {documentGroups.map((group) => (
               <li
-                className="rounded-sm border border-line-subtle bg-panel-muted p-4 sm:p-5"
+                className="rounded-lg border border-line-subtle bg-panel-muted p-4 sm:p-5"
                 key={group.label}
               >
                 <h3 className="border-b border-line-subtle pb-3 text-sm font-semibold text-ink">
@@ -381,7 +381,7 @@ export function AnonymizedApplicantReview({
 
       <dialog
         aria-labelledby="document-preview-title"
-        className="m-auto max-h-[92dvh] w-[min(96vw,72rem)] overflow-hidden rounded-sm border border-line bg-panel p-0 text-ink shadow-modal backdrop:bg-ink/60"
+        className="m-auto max-h-[92dvh] w-[min(96vw,72rem)] overflow-hidden rounded-lg border border-line bg-panel p-0 text-ink shadow-modal backdrop:bg-ink/60"
         onClose={() => setSelectedDocument(null)}
         onClick={(event) => {
           if (event.target === dialogRef.current) setSelectedDocument(null);
@@ -430,13 +430,13 @@ export function AnonymizedApplicantReview({
                     />
                   ) : previewContentType === "application/pdf" ? (
                     <iframe
-                      className="h-[min(65dvh,calc(100dvh-15rem))] min-h-64 w-full rounded-sm border border-line bg-panel"
+                      className="h-[min(65dvh,calc(100dvh-15rem))] min-h-64 w-full rounded-lg border border-line bg-panel"
                       referrerPolicy="no-referrer"
                       src={previewUrl}
                       title={`${selectedDocument.document_type} document preview`}
                     />
                   ) : (
-                    <div className="max-w-md rounded-sm border border-line bg-panel p-5 text-center">
+                    <div className="max-w-md rounded-lg border border-line bg-panel p-5 text-center">
                       <p className="font-medium text-ink">
                         Preview not available for this file type
                       </p>

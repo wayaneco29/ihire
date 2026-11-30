@@ -19,6 +19,7 @@ import { ApplicationEvaluationPanel } from "../components/ApplicationEvaluationP
 import { ApplicationAssessmentScheduleForm } from "../components/ApplicationAssessmentScheduleForm";
 import { ApplicationCriterionScoresForm } from "../components/ApplicationCriterionScoresForm";
 import {
+  reviewApplicationHref,
   REVIEW_QUEUE_PAGE_SIZE,
   reviewQueueHref,
   reviewQueueStatus,
@@ -33,12 +34,18 @@ export default async function EvaluatorApplicationReviewPage({
   searchParams: Promise<{
     jobId?: string | string[];
     page?: string | string[];
+    positionId?: string | string[];
     status?: string | string[];
   }>;
 }>) {
   const [
     { id },
-    { jobId: requestedJobId, page: requestedPage, status: requestedStatus },
+    {
+      jobId: requestedJobId,
+      page: requestedPage,
+      positionId: rawPositionId,
+      status: requestedStatus,
+    },
   ] = await Promise.all([params, searchParams]);
   const jobId =
     typeof requestedJobId === "string" &&
@@ -52,6 +59,11 @@ export default async function EvaluatorApplicationReviewPage({
   const selectedStatus = reviewQueueStatus(
     typeof requestedStatus === "string" ? requestedStatus : undefined,
   );
+  const requestedPositionId =
+    typeof rawPositionId === "string" &&
+    /^[0-9a-f-]{36}$/i.test(rawPositionId)
+      ? rawPositionId
+      : undefined;
   const evaluator = await getEvaluatorContext();
   if (!evaluator) redirect("/");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -154,7 +166,7 @@ export default async function EvaluatorApplicationReviewPage({
     jobId && jobId === application.job_id
       ? evaluator.supabase
           .from("applications")
-          .select("id, applied_at")
+          .select("id, applied_at, position_id")
           .eq("job_id", jobId)
           .order("applied_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
@@ -163,6 +175,12 @@ export default async function EvaluatorApplicationReviewPage({
   const linkedPositionIds = (jobPositionsResult.data ?? []).map(
     (jobPosition) => jobPosition.position_id,
   );
+  const selectedPositionId =
+    requestedPositionId &&
+    requestedPositionId === schedule?.position_id &&
+    linkedPositionIds.includes(requestedPositionId)
+      ? requestedPositionId
+      : undefined;
   const resolvedPositionId =
     schedule?.position_id ??
     (linkedPositionIds.length === 1 ? linkedPositionIds[0] : null);
@@ -262,13 +280,29 @@ export default async function EvaluatorApplicationReviewPage({
     !criterionScoresResult.error &&
     manualCriteria.length > 0 && manualCriteria.every((criterion) => existingScores[criterion.id] != null);
 
+  const assignedApplications = allAssignedApplicationsResult.data ?? [];
+  const positionApplicationIds = selectedPositionId
+    ? new Set(
+        assignedApplications
+          .filter((item) => item.position_id === selectedPositionId)
+          .map((item) => item.id),
+      )
+    : null;
   const queueItems = queueApplicantsResult.error
     ? []
     : (queueApplicantsResult.data ?? []).filter(
-        (item) => !selectedStatus || item.application_status === selectedStatus,
+        (item) =>
+          (!positionApplicationIds ||
+            positionApplicationIds.has(item.application_id)) &&
+          (!selectedStatus || item.application_status === selectedStatus),
       );
   const applicantPositions = new Map(
-    (allAssignedApplicationsResult.data ?? []).map(
+    (selectedPositionId
+      ? assignedApplications.filter(
+          (item) => item.position_id === selectedPositionId,
+        )
+      : assignedApplications
+    ).map(
       (item, index) => [item.id, index] as const,
     ),
   );
@@ -314,7 +348,12 @@ export default async function EvaluatorApplicationReviewPage({
         title={application.applicant_number}
         backHref={
           jobId === application.job_id
-            ? reviewQueueHref(jobId, queuePage, selectedStatus)
+            ? reviewQueueHref(
+                jobId,
+                queuePage,
+                selectedStatus,
+                selectedPositionId,
+              )
             : "/evaluator/reviews"
         }
         backLabel={
@@ -335,7 +374,7 @@ export default async function EvaluatorApplicationReviewPage({
       {jobId === application.job_id && (
         <nav
           aria-label="Applicant review sequence"
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-panel p-4"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-4"
         >
           {queueApplicantsResult.error ||
           allAssignedApplicationsResult.error ? (
@@ -353,7 +392,13 @@ export default async function EvaluatorApplicationReviewPage({
                 {previousApplicant ? (
                   <Link
                     className="inline-flex min-h-11 items-center rounded-sm border border-line-strong px-3 text-sm font-semibold text-ink hover:bg-panel-muted"
-                    href={`/evaluator/applications/${previousApplicant.application_id}?jobId=${jobId}&page=${reviewPageFor(previousApplicant.application_id)}${selectedStatus ? `&status=${selectedStatus}` : ""}`}
+                    href={reviewApplicationHref(
+                      previousApplicant.application_id,
+                      jobId,
+                      reviewPageFor(previousApplicant.application_id),
+                      selectedStatus,
+                      selectedPositionId,
+                    )}
                   >
                     Previous
                   </Link>
@@ -361,7 +406,13 @@ export default async function EvaluatorApplicationReviewPage({
                 {nextApplicant ? (
                   <Link
                     className="inline-flex min-h-11 items-center rounded-sm bg-primary px-3 text-sm font-semibold text-on-primary hover:bg-primary-dark"
-                    href={`/evaluator/applications/${nextApplicant.application_id}?jobId=${jobId}&page=${reviewPageFor(nextApplicant.application_id)}${selectedStatus ? `&status=${selectedStatus}` : ""}`}
+                    href={reviewApplicationHref(
+                      nextApplicant.application_id,
+                      jobId,
+                      reviewPageFor(nextApplicant.application_id),
+                      selectedStatus,
+                      selectedPositionId,
+                    )}
                   >
                     Next applicant
                   </Link>
@@ -372,7 +423,7 @@ export default async function EvaluatorApplicationReviewPage({
         </nav>
       )}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.8fr)]">
-        <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+        <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
           <ApplicationCriteriaPoints
             description="Current applicant points out of the maximum for each criterion."
             rows={criterionRows}
@@ -380,7 +431,7 @@ export default async function EvaluatorApplicationReviewPage({
             unavailableMessage={criteriaUnavailableMessage}
           />
         </section>
-        <div className="rounded-sm border border-line bg-panel">
+        <div className="rounded-lg border border-line bg-panel">
           <ApplicationProvisionalTotal
             note="This total includes points currently available; unscored or unavailable criteria are excluded."
             rows={criterionRows}
@@ -419,7 +470,17 @@ export default async function EvaluatorApplicationReviewPage({
           <ApplicationCriterionScoresForm
             applicationId={id}
             applicationStatus={application.application_status}
-            returnHref={`/evaluator/applications/${id}${jobId ? `?jobId=${jobId}` : ""}`}
+            returnHref={
+              jobId === application.job_id
+                ? reviewApplicationHref(
+                    id,
+                    jobId,
+                    queuePage,
+                    selectedStatus,
+                    selectedPositionId,
+                  )
+                : `/evaluator/applications/${id}`
+            }
             criteria={manualCriteria}
             existingScores={existingScores}
             scoresUnavailable={criteriaUnavailable || Boolean(criterionScoresResult.error)}
@@ -441,7 +502,7 @@ export default async function EvaluatorApplicationReviewPage({
           />
         </div>
       ) : (
-        <p className="mt-5 rounded-sm border border-line bg-panel-muted p-4 text-sm text-muted">
+        <p className="mt-5 rounded-lg border border-line bg-panel-muted p-4 text-sm text-muted">
           The evaluator decision will appear after every configured criterion has points and all required documents are verified.
         </p>
       )}

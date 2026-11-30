@@ -1,6 +1,17 @@
 @import "tailwindcss";
 
 @theme inline {
+  --color-brand-crimson: var(--brand-crimson);
+  --color-brand-gold: var(--brand-gold);
+  --color-nav-active: var(--nav-active-bg);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-fg: var(--status-info-fg);
+  --color-status-warn-bg: var(--status-warn-bg);
+  --color-status-warn-fg: var(--status-warn-fg);
+  --color-status-ok-bg: var(--status-ok-bg);
+  --color-status-ok-fg: var(--status-ok-fg);
+  --color-status-bad-bg: var(--status-bad-bg);
+  --color-status-bad-fg: var(--status-bad-fg);
   --color-primary: var(--app-primary);
   --color-primary-dark: var(--app-primary-dark);
   --color-primary-light: var(--app-primary-light);
@@ -30,7 +41,7 @@
   --font-bricolage: var(--font-bricolage-grotesque), sans-serif;
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
-  --text-sm: 1rem;
+  --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
   --radius-sm: var(--app-radius-sm);
   --radius-md: var(--app-radius-md);
@@ -50,45 +61,56 @@
 }
 
 :root {
+  --brand-crimson: #B3141C;
+  --brand-gold: #F5B800;
+  --nav-active-bg: #FFF6D6;
+  --status-info-bg: #E8EEFB;
+  --status-info-fg: #173F94;
+  --status-warn-bg: #FFF3CC;
+  --status-warn-fg: #7A5600;
+  --status-ok-bg: #E4F2E6;
+  --status-ok-fg: #17601F;
+  --status-bad-bg: #FBE6E6;
+  --status-bad-fg: #8E1017;
   color-scheme: light;
-  --app-primary: #087808;
-  --app-primary-dark: #066006;
-  --app-primary-light: #e6f4e6;
+  --app-primary: #1F7A2E;
+  --app-primary-dark: #17601F;
+  --app-primary-light: #E4F2E6;
   --app-on-primary: #ffffff;
-  --app-danger: #b42318;
-  --app-success: #18794e;
-  --app-warning: #8a6100;
-  --app-info: #175cd3;
-  --app-ink: #14221a;
-  --app-muted: #475b4e;
-  --app-muted-strong: #596b60;
-  --app-disabled: #718175;
-  --app-canvas: #f6f8f6;
+  --app-danger: #8E1017;
+  --app-success: #17601F;
+  --app-warning: #7A5600;
+  --app-info: #1F4FB5;
+  --app-ink: #171717;
+  --app-muted: #5A5656;
+  --app-muted-strong: #6B6767;
+  --app-disabled: #6B6767;
+  --app-canvas: #FAFAF8;
   --app-panel: #ffffff;
-  --app-panel-muted: #f2f6f3;
-  --app-line: #dce5de;
-  --app-line-subtle: #eaf0eb;
-  --app-line-strong: #bbcabd;
-  --app-hero-start: #087808;
-  --app-hero-end: #066006;
+  --app-panel-muted: #F3F2EE;
+  --app-line: #E6E4DE;
+  --app-line-subtle: #EEECE6;
+  --app-line-strong: #E6E4DE;
+  --app-hero-start: #1F7A2E;
+  --app-hero-end: #17601F;
   --app-hero-text: #ffffff;
   --app-hero-line: rgb(255 255 255 / 40%);
   --app-hero-surface: rgb(255 255 255 / 10%);
-  --app-profile-canvas: #f6f8f6;
+  --app-profile-canvas: #FAFAF8;
   --app-profile-panel: #ffffff;
-  --app-profile-line: #eaf0eb;
-  --app-profile-muted: #596b60;
+  --app-profile-line: #EEECE6;
+  --app-profile-muted: #6B6767;
   --app-radius-sm: 6px;
-  --app-radius-md: 10px;
-  --app-radius-lg: 16px;
-  --app-sidebar-width: 17rem;
-  --app-header-height: 4.5rem;
-  --app-workspace-max: 90rem;
+  --app-radius-md: 8px;
+  --app-radius-lg: 10px;
+  --app-sidebar-width: 16.5rem;
+  --app-header-height: 4rem;
+  --app-workspace-max: 77.5rem;
   --app-font-sans:
     var(--font-public-sans), ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
   --app-font-display: var(--app-font-sans);
-  --app-shadow-card: 0 1px 3px rgb(15 23 42 / 7%), 0 1px 2px rgb(15 23 42 / 4%);
+  --app-shadow-card: none;
   --app-shadow-dropdown: 0 12px 28px rgb(15 23 42 / 12%);
   --app-shadow-modal: 0 24px 60px rgb(15 23 42 / 20%);
   --app-motion-fast: 150ms;
@@ -129,7 +151,7 @@
   --app-profile-panel: #0f172a;
   --app-profile-line: #1e293b;
   --app-profile-muted: #94a3b8;
-  --app-shadow-card: 0 1px 3px rgb(0 0 0 / 25%), 0 1px 2px rgb(0 0 0 / 18%);
+  --app-shadow-card: none;
   --app-shadow-dropdown: 0 12px 28px rgb(0 0 0 / 32%);
   --app-shadow-modal: 0 24px 60px rgb(0 0 0 / 48%);
   --background: var(--app-canvas);
@@ -166,7 +188,7 @@
     --app-profile-panel: #0f172a;
     --app-profile-line: #1e293b;
     --app-profile-muted: #94a3b8;
-    --app-shadow-card: 0 1px 3px rgb(0 0 0 / 25%), 0 1px 2px rgb(0 0 0 / 18%);
+    --app-shadow-card: none;
     --app-shadow-dropdown: 0 12px 28px rgb(0 0 0 / 32%);
     --app-shadow-modal: 0 24px 60px rgb(0 0 0 / 48%);
     --background: var(--app-canvas);
@@ -240,7 +262,7 @@ button:not(:disabled) {
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid var(--app-primary);
+  outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
 
@@ -320,7 +342,7 @@ select:autofill {
 
 .ant-picker:focus-within,
 .ant-select-selector:focus-within {
-  outline: 3px solid var(--app-primary);
+  outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
 

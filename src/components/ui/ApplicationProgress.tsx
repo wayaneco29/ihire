@@ -9,6 +9,7 @@ const APPLICATION_STAGES = [
 type ApplicationProgressProps = {
   status: string;
   variant?: "segments" | "milestones";
+  appearance?: "seal";
 };
 
 function getApplicationStage(status: string) {
@@ -64,7 +65,7 @@ export function ApplicationProgress({
         className="mt-3"
         role="group"
       >
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-5 gap-2">
           {stages.map((stage, index) => {
             const isCurrent = index === activeStage;
             const isComplete =
@@ -76,7 +77,9 @@ export function ApplicationProgress({
                 aria-hidden="true"
                 className={`h-1.5 rounded-full ${
                   isUnsuccessful && isCurrent
-                    ? "bg-danger"
+                    ? "bg-brand-crimson"
+                    : isCurrent && status !== "HIRED"
+                      ? "bg-brand-gold"
                     : isCurrent || isComplete
                       ? "bg-primary"
                       : "bg-line"
@@ -134,7 +137,7 @@ export function ApplicationProgress({
                 ? "border-danger bg-panel ring-2 ring-danger/20"
                 : status === "ASSESSMENT_SCHEDULED"
                   ? "border-warning bg-panel ring-2 ring-warning/20"
-                  : "border-primary bg-panel ring-2 ring-primary/20"
+                  : "border-brand-gold bg-brand-gold ring-2 ring-brand-gold/20"
               : "border-line-strong bg-panel";
 
           return (

@@ -199,7 +199,7 @@ export function AssignmentManager({
           <ul className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {evaluatorCounts.map((evaluator) => (
               <li
-                className="flex items-center justify-between gap-3 rounded-sm border border-line-subtle bg-panel-muted px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle bg-panel-muted px-3 py-2 text-sm"
                 key={evaluator.evaluator_id}
               >
                 <span className="break-all text-ink">

@@ -1,5 +1,6 @@
 "use client";
 
+import { XCircleIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/Button";
 
 export default function AppError({
@@ -11,9 +12,10 @@ export default function AppError({
   return (
     <section
       aria-labelledby="app-error-title"
-      className="mx-auto mt-8 max-w-xl rounded-sm border border-danger/20 bg-panel p-6 text-center sm:p-8"
+      className="mx-auto mt-8 max-w-xl rounded-lg border border-line bg-panel p-6 text-left sm:p-8"
       role="alert"
     >
+      <XCircleIcon aria-hidden="true" className="mb-4 size-6 text-danger" />
       <h1 className="text-xl font-semibold text-ink" id="app-error-title">
         This page could not be loaded
       </h1>

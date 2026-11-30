@@ -160,7 +160,7 @@ export function StaffJobPostingTable({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full divide-y divide-line-subtle text-left text-sm">
-            <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-panel-muted text-xs font-semibold text-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">Job posting</th>
                 <th className="px-5 py-3 font-medium">Positions</th>
@@ -393,7 +393,7 @@ export function StaffRankedApplicantTable({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full divide-y divide-line-subtle text-left text-sm">
-            <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-panel-muted text-xs font-semibold text-muted">
               <tr>
                 {showRankColumn && (
                   <th className="px-5 py-3 font-medium">Rank</th>
@@ -553,7 +553,7 @@ export function StaffDecisionHistoryTable({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full divide-y divide-line-subtle text-left text-sm">
-            <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-panel-muted text-xs font-semibold text-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">Date</th>
                 <th className="px-5 py-3 font-medium">Applicant</th>

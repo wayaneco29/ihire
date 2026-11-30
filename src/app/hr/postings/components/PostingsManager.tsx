@@ -123,7 +123,7 @@ export function PostingsManager({
 
         <div className="overflow-x-auto">
           <table className="w-full divide-y divide-line-subtle text-left text-sm">
-            <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-panel-muted text-xs font-semibold text-muted">
               <tr>
                 <th className="min-w-64 px-5 py-3 font-medium">Job posting</th>
                 <th className="px-5 py-3 font-medium">Status</th>

@@ -184,22 +184,24 @@ export default async function ApplicantDashboardPage() {
           : "Browse open positions and take the next step in your career.";
 
   return (
-    <>
+    <div className="mx-auto max-w-[1240px] [&_h1]:text-[28px] [&_h1]:font-bold [&_h1]:tracking-[-0.01em] sm:[&_h1]:text-[34px]">
       <PageHeader
+        divider={false}
         description="Track your applications, Personal Data Sheet, documents, and notifications."
         title="Applicant dashboard"
       />
 
       <section
         aria-label="Application result"
-        className="mt-6 rounded-sm border border-line bg-panel p-5 sm:p-6"
+        className="relative mt-5 overflow-hidden rounded-lg border border-line bg-panel p-6 sm:px-8 sm:py-7"
       >
-        <p className="text-xs font-medium text-muted">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-30 size-[520px] opacity-25 [background:repeating-conic-gradient(from_180deg_at_100%_0%,var(--brand-gold)_0_5deg,transparent_5deg_10deg)] [mask-image:radial-gradient(circle_at_100%_0%,black_0,transparent_70%)]" />
+        <p className="relative text-xs font-medium text-muted">
           {applicationResult ? "Application result" : "Your applications"}
         </p>
-        <div className="mt-2 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative mt-2 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-3xl">
-            <h2 className="text-xl font-semibold leading-snug text-ink sm:text-2xl">
+            <h2 className="text-[22px] font-bold leading-snug text-ink sm:text-[26px]">
               {applicationHeadline}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted">
@@ -207,7 +209,7 @@ export default async function ApplicantDashboardPage() {
             </p>
           </div>
           <Link
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-primary px-4 py-2 text-base font-semibold text-on-primary hover:bg-primary-dark"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-dark"
             href={
               latestApplication ? "/applicant/applications" : "/applicant/jobs"
             }
@@ -219,11 +221,11 @@ export default async function ApplicantDashboardPage() {
 
       <section
         aria-label="Personal data sheet status"
-        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line-subtle bg-panel px-4 py-3"
+        className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel px-6 py-2"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className="text-sm font-medium text-ink">Personal data sheet</p>
-          <WorkflowStatusTag status={pdsStatus} />
+          <WorkflowStatusTag appearance="seal" status={pdsStatus} />
           <p className="text-xs text-muted">
             {pdsResult.error
               ? "Status unavailable"
@@ -254,6 +256,6 @@ export default async function ApplicantDashboardPage() {
         notifications={notificationsResult.data ?? []}
         unreadCount={unreadCount}
       />
-    </>
+    </div>
   );
 }

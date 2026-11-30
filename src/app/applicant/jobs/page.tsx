@@ -45,8 +45,7 @@ export default async function ApplicantJobsPage() {
   return (
     <>
       <PageHeader
-        description="Explore current openings and review expired postings from the Division of Southern Leyte."
-        eyebrow="Applicant workspace"
+        description="Find hiring postings and apply to the positions you qualify for."
         title="Browse jobs"
       />
       {postingsResult.error ? (

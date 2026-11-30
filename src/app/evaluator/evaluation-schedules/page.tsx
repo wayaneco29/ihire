@@ -16,6 +16,7 @@ import {
   validIsoDate,
 } from "@/utils/philippine-time";
 import { ApplicationCriterionScoresForm } from "../applications/components/ApplicationCriterionScoresForm";
+import { ScheduleDateFilter } from "./components/ScheduleDateFilter";
 
 export default function EvaluationSchedulesPage(props: {
   searchParams: Promise<{
@@ -240,7 +241,7 @@ export async function TeachingAssessmentPage({
       {showSchedule && (
         <section
           aria-labelledby="schedule-heading"
-          className="overflow-hidden rounded-sm border border-line bg-panel"
+          className="overflow-hidden rounded-lg border border-line bg-panel"
         >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line-subtle p-5 sm:px-6">
             <div>
@@ -252,31 +253,11 @@ export async function TeachingAssessmentPage({
                 {assessmentSchedule.length === 1 ? "applicant" : "applicants"}
               </p>
             </div>
-            {/* <nav
-              aria-label="Assessment date"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <Link
-                className="inline-flex min-h-11 items-center rounded-sm border border-line px-3 text-sm font-semibold text-ink hover:bg-panel-muted"
-                href={`/evaluator/evaluation-schedules?date=${shiftIsoDate(date, -1)}`}
-              >
-                Previous day
-              </Link>
-              {date !== today && (
-                <Link
-                  className="inline-flex min-h-11 items-center rounded-sm border border-line px-3 text-sm font-semibold text-primary hover:bg-primary-light"
-                  href="/evaluator/evaluation-schedules"
-                >
-                  Today
-                </Link>
-              )}
-              <Link
-                className="inline-flex min-h-11 items-center rounded-sm border border-line px-3 text-sm font-semibold text-ink hover:bg-panel-muted"
-                href={`/evaluator/evaluation-schedules?date=${nextDate}`}
-              >
-                Next day
-              </Link>
-            </nav> */}
+            <ScheduleDateFilter
+              applicantNumber={applicantNumber || undefined}
+              applicationId={applicationId || undefined}
+              date={date}
+            />
           </div>
           {scheduleError ||
           scheduledApplicantsResult.error ||
@@ -376,7 +357,7 @@ export async function TeachingAssessmentPage({
       {validApplicantNumber &&
         !lookupUnavailable &&
         applications.length === 0 && (
-          <p className="mt-4 rounded-sm border border-line bg-panel p-4 text-sm text-muted">
+          <p className="mt-4 rounded-lg border border-line bg-panel p-4 text-sm text-muted">
             No applications found for {applicantNumber}.
           </p>
         )}
@@ -384,7 +365,7 @@ export async function TeachingAssessmentPage({
         !lookupUnavailable &&
         applications.length > 1 &&
         !selectedApplication && (
-          <section className="mt-5 rounded-sm border border-line bg-panel p-5">
+          <section className="mt-5 rounded-lg border border-line bg-panel p-5">
             <h2 className="font-semibold text-ink">
               Select an application for {applicantNumber}
             </h2>
@@ -447,7 +428,7 @@ export async function TeachingAssessmentPage({
 
             return (
               <article className="space-y-5" key={application.application_id}>
-                <header className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+                <header className="rounded-lg border border-line bg-panel p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-primary">

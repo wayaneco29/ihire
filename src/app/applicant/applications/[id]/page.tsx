@@ -336,7 +336,7 @@ export default async function ApplicantApplicationDetailPage({
       {(positionApplicationRows.length > 1 || postingApplicationsError) && (
         <section
           aria-labelledby="positions-applied-heading"
-          className="mt-5 overflow-hidden rounded-md border border-line bg-panel shadow-card"
+          className="mt-5 overflow-hidden rounded-md border border-line bg-panel shadow-none"
         >
           <div className="border-b border-line-subtle px-5 py-4 sm:px-6">
             <h2
@@ -464,14 +464,14 @@ export default async function ApplicantApplicationDetailPage({
       )}
 
       <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.8fr)] lg:gap-10">
-        <div className="rounded-md border border-line bg-panel p-6 shadow-card">
+        <div className="rounded-md border border-line bg-panel p-6 shadow-none">
           <ApplicationCriteriaPoints
             rows={criteriaRows}
             unavailable={criteriaUnavailable}
             unavailableMessage={criteriaUnavailableMessage}
           />
         </div>
-        <aside className="grid gap-6 rounded-md border border-line bg-panel shadow-card">
+        <aside className="grid gap-6 rounded-md border border-line bg-panel shadow-none">
           {application.status === "HIRED" && (
             <section className="px-6 pt-6">
               <h2 className="font-semibold text-ink">Special Order</h2>

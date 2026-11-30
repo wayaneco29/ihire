@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 - Shared DESIGN.md rollout
+
+- Promoted the dashboard palette into global CSS and Ant Design tokens: Public Sans, green actions, gold current states, crimson identity headers, quiet surfaces, and border-only cards.
+- Applied the shared shell to all role workspaces; standardized status chips with Heroicons, progress and PDS step indicators, required-field text, and form error icons.
+- Simplified auth screens into centered seal-branded cards and aligned loading states. Updated cards, table headings, empty/error states, and route-specific presentation throughout applicant, document reviewer, evaluator, HR, Admin, SDS, and ASDS screens.
+- Existing dark-mode preference remains supported with semantic dark surfaces; the reference palette defines light mode.
+- Scoped ESLint on shared components and directly checked pages passes. Full source ESLint reports two purity errors in untouched RegisterForm callbacks and existing warnings. TypeScript reports errors in untouched RequirementsEditor and AuthContext. Authenticated browser and viewport review remains outstanding.
+
+
 ## 2026-11-07 — UI/UX modernization
 
 - Added centralized light/dark palettes, layout and motion tokens, and System/Light/Dark theme selection. The preference is local to the browser and defaults to the OS theme.

@@ -40,7 +40,7 @@ function Panel({
   className?: string;
 }) {
   return (
-    <div className={`rounded-sm border border-line bg-panel shadow-card ${className}`}>
+    <div className={`rounded-lg border border-line bg-panel shadow-none ${className}`}>
       {children}
     </div>
   );
@@ -77,7 +77,7 @@ function RepeatedRows({ rows }: { rows: number }) {
 
 function AuthSkeleton({ fields }: { fields: number }) {
   return (
-    <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-line bg-panel shadow-card md:min-h-[600px] md:grid-cols-2">
+    <div className="w-full max-w-xl overflow-hidden rounded-lg border border-line border-t-4 border-t-brand-crimson bg-panel">
       <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 lg:px-14">
         <div className="mb-8 flex items-center gap-3">
           <Pulse className="size-11 shrink-0 rounded-full" />
@@ -99,12 +99,7 @@ function AuthSkeleton({ fields }: { fields: number }) {
           <Pulse className="mx-auto h-4 w-3/5" />
         </div>
       </div>
-      <aside className="relative flex min-h-64 flex-col justify-end gap-4 overflow-hidden bg-panel-muted p-6 md:min-h-full sm:p-8">
-        <Pulse className="h-3 w-2/5 bg-panel" />
-        <Pulse className="h-8 w-4/5 bg-panel" />
-        <Pulse className="h-4 w-full bg-panel" />
-        <Pulse className="h-4 w-3/4 bg-panel" />
-      </aside>
+
     </div>
   );
 }

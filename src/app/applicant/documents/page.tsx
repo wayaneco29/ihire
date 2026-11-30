@@ -251,7 +251,7 @@ export default async function ApplicantDocumentsPage() {
       />
       {documentTypes.length ? (
         <>
-          <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-panel p-4">
+          <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">
                 Overall required-document status
@@ -314,7 +314,7 @@ export default async function ApplicantDocumentsPage() {
           {requiredTypes.length > 0 && (
             <section
               aria-labelledby="required-documents-heading"
-              className="mt-7 rounded-sm border border-line bg-panel p-4 sm:p-5"
+              className="mt-7 rounded-lg border border-line bg-panel p-4 sm:p-5"
             >
               <div className="border-b border-line-subtle pb-3">
                 <h2
@@ -338,7 +338,7 @@ export default async function ApplicantDocumentsPage() {
           {optionalTypes.length > 0 && (
             <section
               aria-labelledby="optional-documents-heading"
-              className="mt-7 rounded-sm border border-line bg-panel p-4 sm:p-5"
+              className="mt-7 rounded-lg border border-line bg-panel p-4 sm:p-5"
             >
               <div className="border-b border-line-subtle pb-3">
                 <h2
@@ -363,7 +363,7 @@ export default async function ApplicantDocumentsPage() {
           )}
 
           {trainingCertificateType && (
-            <div className="mt-5 rounded-sm border border-line bg-panel p-4 sm:p-5">
+            <div className="mt-5 rounded-lg border border-line bg-panel p-4 sm:p-5">
               {renderDocumentType(trainingCertificateType)}
             </div>
           )}

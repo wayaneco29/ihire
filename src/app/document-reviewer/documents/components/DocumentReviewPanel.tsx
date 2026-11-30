@@ -117,7 +117,7 @@ export function DocumentReviewPanel({
   }
 
   return (
-    <section className="rounded-sm border border-line bg-panel p-5 sm:p-6">
+    <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-ink">Document review</h2>
         <WorkflowStatusTag status={documentStatus} />
@@ -173,7 +173,7 @@ export function DocumentReviewPanel({
             required
           />
           {(includesTrainingHours || includesTotalUnits) && (
-            <div className="rounded-sm border border-line-subtle bg-panel-muted p-3">
+            <div className="rounded-lg border border-line-subtle bg-panel-muted p-3">
               <p className="text-sm font-medium text-ink">
                 Reviewer-confirmed value
               </p>

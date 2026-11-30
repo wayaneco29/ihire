@@ -15,7 +15,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           <Header />
           <MobileDrawer />
           <main
-            className="mx-auto w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-10"
+            className="mx-auto w-full min-w-0 max-w-[1320px] px-4 py-6 sm:px-6 sm:py-9 lg:px-10"
             id="main-content"
             tabIndex={-1}
           >

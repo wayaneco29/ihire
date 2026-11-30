@@ -90,7 +90,6 @@ export async function issueApplicantOtp(input: {
     p_code_hash: hashCode(id, code),
   });
 
-  console.log(error);
   if (error) {
     if (error.message.includes("cooldown")) {
       return {

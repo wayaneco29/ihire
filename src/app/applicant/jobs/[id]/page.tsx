@@ -444,7 +444,7 @@ export default async function ApplicantJobDetailPage({
         eyebrow="Job posting"
         title={job.title}
       />
-      <article className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel shadow-card">
+      <article className="mt-6 overflow-hidden rounded-lg border border-line bg-panel shadow-none">
         <div className="flex flex-wrap items-center gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
           <WorkflowStatusTag status={postingDisplayStatus} />
           <span className="text-sm text-muted">
