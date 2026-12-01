@@ -32,12 +32,12 @@ export function ThemeSwitcher() {
     <Dropdown menu={menu} placement="bottomRight" trigger={["click"]}>
       <Button
         aria-label={`Color theme: ${activeOption.label}`}
-        className="text-muted"
+        className="px-2 text-muted sm:px-5"
         icon={activeOption.icon}
         title={`Color theme: ${activeOption.label}`}
         variant="ghost"
       >
-        Appearance
+        <span className="sr-only sm:not-sr-only">Appearance</span>
       </Button>
     </Dropdown>
   );

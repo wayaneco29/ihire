@@ -15,8 +15,9 @@ import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS } from "@/constants/roles";
 import { getNavigation } from "@/constants/navigation";
 import { useAccountSecurity } from "./AccountSecurityProvider";
+import { cn } from "@/utils/cn";
 
-export function Sidebar() {
+export function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const { setMobileNavOpen } = useAppShell();
   const { openChangePassword } = useAccountSecurity();
   const { user, role, loading, signOut } = useAuth();
@@ -43,15 +44,25 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="flex h-full w-full flex-col bg-panel px-3 py-4 text-ink sm:px-4 sm:py-5">
-      <div className="-mx-3 -mt-4 border-b-4 border-[var(--brand-gold)] bg-[var(--brand-crimson)] px-5 py-6 [--app-ink:#FFFFFF] [--app-muted:#FFFFFF] sm:-mx-4 sm:-mt-5">
-        <BrandMark />
-      </div>
+    <aside
+      className={cn(
+        "flex min-h-0 w-full flex-col bg-panel text-ink",
+        mobile ? "flex-1 px-3 py-2" : "h-full px-3 py-4 sm:px-4 sm:py-5",
+      )}
+    >
+      {!mobile && (
+        <div className="-mx-3 -mt-4 border-b-4 border-[var(--brand-gold)] bg-[var(--brand-crimson)] px-5 py-6 [--app-ink:#FFFFFF] [--app-muted:#FFFFFF] sm:-mx-4 sm:-mt-5">
+          <BrandMark />
+        </div>
+      )}
 
       <nav
         aria-label="Main navigation"
         aria-busy={loading}
-        className="flex-1 space-y-6 overflow-y-auto py-6"
+        className={cn(
+          "min-h-0 flex-1 space-y-6 overflow-y-auto",
+          mobile ? "py-4" : "py-6",
+        )}
       >
         {loading && (
           <div role="status" className="space-y-3 px-3">
@@ -132,7 +143,7 @@ export function Sidebar() {
         ))}
       </nav>
       {user && !loading && (
-        <div className="pt-2 pb-4">
+        <div className={cn("pt-2", mobile ? "pb-2" : "pb-4")}>
           <Button
             block
             className="flex min-h-11 w-full items-center gap-3 justify-start! rounded-sm px-3 py-2 text-left text-base! font-semibold text-muted transition-colors hover:bg-panel-muted hover:text-ink"

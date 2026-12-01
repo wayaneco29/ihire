@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ConfigProvider, Modal } from "antd";
 import { Button } from "@/components/ui/Button";
 import { FormUppercaseContext } from "@/components/form/FormUppercaseContext";
@@ -24,6 +24,7 @@ import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 
 import { PdsFormNavigationContext, PdsNextSectionContext, type PdsNavigationGuard } from "./PdsForm";
 import { useAuth } from "@/context/AuthContext";
+import { useAppShell } from "@/context/AppShellContext";
 
 const STEPS = PDS_STEP_TITLES;
 
@@ -32,6 +33,7 @@ type Props = {
   currentStep: number;
   draftData: Json;
   pdsVersionId: string | null;
+  versionNo: number;
   previousSubmittedVersion: number | null;
 };
 
@@ -40,10 +42,12 @@ export function PdsWizardShell({
   currentStep: initialStep,
   draftData,
   pdsVersionId,
+  versionNo,
   previousSubmittedVersion,
 }: Props) {
   const router = useRouter();
   const { refreshProfile } = useAuth();
+  const { setMobileHeaderContent } = useAppShell();
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [completedSteps, setCompletedSteps] = useState(initialCompletedSteps);
   const [currentDraftData, setCurrentDraftData] = useState(draftData);
@@ -63,6 +67,14 @@ export function PdsWizardShell({
   const nextAvailableStep = Math.min(11, Math.max(0, ...completedSteps) + 1);
   const isUpdate = previousSubmittedVersion !== null;
   const { steps: sectionSteps, visit } = usePdsSectionSteps(currentDraftData, completedSteps, currentStep);
+
+  useEffect(() => {
+    setMobileHeaderContent({
+      title: "Personal Data Sheet",
+      subtitle: `Version ${versionNo} draft`,
+    });
+    return () => setMobileHeaderContent(null);
+  }, [setMobileHeaderContent, versionNo]);
 
   function openStep(step: number) {
     if (
@@ -176,7 +188,7 @@ export function PdsWizardShell({
     <ConfigProvider componentSize="medium" componentDisabled={isPending}>
       <PdsFormNavigationContext.Provider value={registerNavigationGuard}>
         <PdsNextSectionContext.Provider value={STEPS[currentStep] ?? null}>
-        <section className="relative min-h-[calc(100vh-12rem)] pt-6 pb-36">
+        <section className="relative -mt-6 min-h-[calc(100vh-12rem)] pt-3 pb-28 sm:mt-0 sm:pt-6 sm:pb-36">
           <SectionStepper
             activeId={String(currentStep)}
             label="Personal Data Sheet sections"

@@ -116,7 +116,7 @@
   --app-motion-fast: 150ms;
   --app-motion-normal: 200ms;
   --app-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --app-drawer-width: min(88vw, 20rem);
+  --app-drawer-width: min(72vw, 20rem);
   --app-notification-width: min(21.25rem, calc(100vw - 2rem));
   --background: var(--app-canvas);
   --foreground: var(--app-ink);

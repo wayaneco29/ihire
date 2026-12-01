@@ -103,21 +103,25 @@ export function PersonalInformationStep({
   }
 
   return (
-    <form className="space-y-8" onSubmit={handleSubmit(submitStep)}>
+    <form className="space-y-6 sm:space-y-8" onSubmit={handleSubmit(submitStep)}>
       <PdsSectionCard title="Personal details">
-        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          <FormInput
-            control={control}
-            label="Surname"
-            name="personalInfo.surname"
-            required
-          />
-          <FormInput
-            control={control}
-            label="First name"
-            name="personalInfo.first_name"
-            required
-          />
+        <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 sm:gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="col-span-2 sm:col-span-1">
+            <FormInput
+              control={control}
+              label="Surname"
+              name="personalInfo.surname"
+              required
+            />
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <FormInput
+              control={control}
+              label="First name"
+              name="personalInfo.first_name"
+              required
+            />
+          </div>
           <FormInput
             control={control}
             label="Middle name"
@@ -129,44 +133,55 @@ export function PersonalInformationStep({
             options={[...NAME_EXTENSION_OPTIONS]}
             name="personalInfo.name_extension"
           />
-          <FormDatePicker
-            control={control}
-            format="MMMM D, YYYY"
-            label="Date of birth"
-            name="personalInfo.date_of_birth"
-            required
-          />
-          <FormInput
-            control={control}
-            label="Place of birth"
-            name="personalInfo.place_of_birth"
-            required
-          />
-          <FormRadio
-            control={control}
-            label="Sex at birth"
-            name="personalInfo.sex_at_birth"
-            options={[
-              { label: "Male", value: "MALE" },
-              { label: "Female", value: "FEMALE" },
-            ]}
-            required
-          />
-          <FormSelect
-            control={control}
-            label="Civil status"
-            name="personalInfo.civil_status"
-            options={[...CIVIL_STATUS_OPTIONS]}
-            placeholder="Choose civil status"
-            required
-          />
-          {civilStatus === "OTHER" && (
-            <FormInput
+          <div className="col-span-2 sm:col-span-1">
+            <FormDatePicker
               control={control}
-              label="Please specify civil status"
-              name="personalInfo.civil_status_other"
+              format="MMMM D, YYYY"
+              label="Date of birth"
+              name="personalInfo.date_of_birth"
               required
             />
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <FormInput
+              control={control}
+              label="Place of birth"
+              name="personalInfo.place_of_birth"
+              required
+            />
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <FormRadio
+              control={control}
+              label="Sex at birth"
+              layout="cards"
+              name="personalInfo.sex_at_birth"
+              options={[
+                { label: "Male", value: "MALE" },
+                { label: "Female", value: "FEMALE" },
+              ]}
+              required
+            />
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <FormSelect
+              control={control}
+              label="Civil status"
+              name="personalInfo.civil_status"
+              options={[...CIVIL_STATUS_OPTIONS]}
+              placeholder="Choose civil status"
+              required
+            />
+          </div>
+          {civilStatus === "OTHER" && (
+            <div className="col-span-2 sm:col-span-1">
+              <FormInput
+                control={control}
+                label="Please specify civil status"
+                name="personalInfo.civil_status_other"
+                required
+              />
+            </div>
           )}
           <FormInput
             control={control}
@@ -185,14 +200,16 @@ export function PersonalInformationStep({
             step="0.01"
             type="number"
           />
-          <FormSelect
-            allowClear
-            control={control}
-            label="Blood type"
-            name="personalInfo.blood_type"
-            options={[...BLOOD_TYPE_OPTIONS]}
-            placeholder="Choose blood type"
-          />
+          <div className="col-span-2 sm:col-span-1">
+            <FormSelect
+              allowClear
+              control={control}
+              label="Blood type"
+              name="personalInfo.blood_type"
+              options={[...BLOOD_TYPE_OPTIONS]}
+              placeholder="Choose blood type"
+            />
+          </div>
         </div>
       </PdsSectionCard>
 

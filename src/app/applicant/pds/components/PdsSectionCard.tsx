@@ -53,13 +53,13 @@ export function PdsSectionCard({
       ) : hasTitle ? (
         <header
           className={cn(
-            "border-b border-line-subtle px-4 py-3 sm:px-5 bg-primary-light",
+            "border-b border-line-subtle bg-primary-light px-3 py-2 sm:px-5 sm:py-3",
             headerClassName,
           )}
         >
           <Heading
             className={cn(
-              "text-base font-semibold text-primary-dark",
+              "text-sm font-semibold text-primary-dark sm:text-base",
               headingClassName,
             )}
             id={generatedHeadingId}
@@ -71,7 +71,7 @@ export function PdsSectionCard({
       {hasChildren && (
         <div
           className={cn(
-            contentPadding ? "p-4 sm:p-5" : undefined,
+            contentPadding ? "p-3 sm:p-5" : undefined,
             contentClassName,
           )}
           id={contentId}

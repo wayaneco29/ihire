@@ -4,6 +4,7 @@ import { useContext, useState } from "react";
 import { PdsNextSectionContext } from "./PdsForm";
 import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
+import { cn } from "@/utils/cn";
 
 type Props = {
   isFirstStep: boolean;
@@ -40,45 +41,59 @@ export function PdsStepFooter({
 
   return (
     <footer className="fixed inset-x-0 bottom-0 z-40 mt-0 border-t border-line bg-panel/95 shadow-none backdrop-blur lg:left-sidebar">
-      <div className="mx-auto flex w-full max-w-workspace flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
-        <div className={`flex min-w-0 flex-1 ${leading ? "flex-col items-start gap-1" : "items-center gap-4"}`}>
-          {leading}
-          {status && (
-            <p
-              aria-live="polite"
-              className="text-xs text-muted"
-            >
-              {status}
-              {nextSection && <> Next: {nextSection}</>}
-            </p>
+      <div className="mx-auto w-full max-w-workspace">
+        {submitMessage && (
+          <p className="px-3 pt-2 text-sm text-danger sm:px-6 lg:px-10" role="alert">
+            {submitMessage}
+          </p>
+        )}
+        <div
+          className={cn(
+            "flex w-full",
+            leading
+              ? "flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+              : "items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6",
+            "lg:px-10",
           )}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {submitMessage && (
-            <p className="mr-auto text-sm text-danger sm:mr-2" role="alert">
-              {submitMessage}
-            </p>
-          )}
-          {!isFirstStep && (
-            <Button
-              disabled={isSubmitting || isGoingBack}
-              loading={isGoingBack}
-              onClick={handleBack}
-              className="rounded-full! border-primary! px-5 text-primary!"
-              variant="bordered"
-            >
-              Back
-            </Button>
-          )}
-          <Button
-            className="rounded-full! px-6"
-            disabled={isSubmitting || submitDisabled}
-            type="submit"
-            loading={isSubmitting}
-            variant="filled"
+        >
+          <div
+            className={cn(
+              "min-w-0 flex-1",
+              leading
+                ? "flex flex-col items-start gap-1"
+                : "flex items-center",
+            )}
           >
-            {submitLabel}
-          </Button>
+            {leading}
+            {status && (
+              <p aria-live="polite" className="min-w-0 text-xs leading-tight text-muted">
+                {status}
+                {nextSection && <> Next: {nextSection}</>}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
+            {!isFirstStep && (
+              <Button
+                disabled={isSubmitting || isGoingBack}
+                loading={isGoingBack}
+                onClick={handleBack}
+                className="rounded-full! border-primary! px-3 text-primary! sm:px-5"
+                variant="bordered"
+              >
+                Back
+              </Button>
+            )}
+            <Button
+              className="whitespace-nowrap rounded-full! px-4 sm:px-6"
+              disabled={isSubmitting || submitDisabled}
+              type="submit"
+              loading={isSubmitting}
+              variant="filled"
+            >
+              {submitLabel}
+            </Button>
+          </div>
         </div>
       </div>
     </footer>

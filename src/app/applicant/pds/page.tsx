@@ -77,35 +77,45 @@ export default async function ApplicantPdsPage() {
     draftData = hydrated;
   }
 
+  const pageDescription = draft
+    ? submitted
+      ? `Version ${draft.version_no} draft. Version ${submitted.version_no} stays active for your applications until you submit this update.`
+      : `Version ${draft.version_no} draft. Complete your personal record section by section.`
+    : "Your Personal Data Sheet is submitted. Start an update whenever you are ready to make changes.";
+  const pageActions = submitted ? (
+    <Link
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      href={`/applicant/pds/${submitted.id}/download`}
+    >
+      <ArrowDownTrayIcon aria-hidden="true" className="size-4" />
+      Download PDS
+    </Link>
+  ) : undefined;
+
   return (
     <>
-      <PageHeader
-        actions={
-          submitted ? (
-            <Link
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              href={`/applicant/pds/${submitted.id}/download`}
-            >
-              <ArrowDownTrayIcon aria-hidden="true" className="size-4" />
-              Download PDS
-            </Link>
-          ) : undefined
-        }
-        title="Personal Data Sheet"
-        description={
-          draft
-            ? submitted
-              ? `Version ${draft.version_no} draft. Version ${submitted.version_no} stays active for your applications until you submit this update.`
-              : `Version ${draft.version_no} draft. Complete your personal record section by section.`
-            : "Your Personal Data Sheet is submitted. Start an update whenever you are ready to make changes."
-        }
-      />
+      {draft ? (
+        <div className="hidden sm:block">
+          <PageHeader
+            actions={pageActions}
+            title="Personal Data Sheet"
+            description={pageDescription}
+          />
+        </div>
+      ) : (
+        <PageHeader
+          actions={pageActions}
+          title="Personal Data Sheet"
+          description={pageDescription}
+        />
+      )}
       {draft ? (
         <PdsWizardShell
           completedSteps={draft.completed_steps}
           currentStep={draft.current_step}
           draftData={draftData}
           pdsVersionId={draft.id}
+          versionNo={draft.version_no}
           previousSubmittedVersion={submitted?.version_no ?? null}
         />
       ) : (

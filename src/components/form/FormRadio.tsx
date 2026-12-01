@@ -69,14 +69,16 @@ export function FormRadio<T extends FieldValues>(props: FormRadioProps<T>) {
           >
             <div
               className={
-                cardLayout ? "grid gap-2" : "flex flex-wrap gap-x-5 gap-y-2"
+                cardLayout
+                  ? "grid grid-cols-2 gap-2"
+                  : "flex flex-wrap gap-x-5 gap-y-2"
               }
             >
               {options.map((option) => (
                 <Radio
                   className={
                     cardLayout
-                      ? "m-0! flex min-h-11 w-full items-center! rounded-lg border border-line-subtle bg-panel-muted/40 px-3 py-2.5 transition-colors [&.ant-radio-wrapper-checked]:border-primary [&.ant-radio-wrapper-checked]:bg-primary-light"
+                      ? "m-0! flex min-h-11 w-full items-center! rounded-lg border border-line-subtle bg-panel-muted/40 px-3 py-2.5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary [&_.ant-radio]:hidden [&.ant-radio-wrapper-checked]:border-primary [&.ant-radio-wrapper-checked]:bg-primary-light"
                       : "min-h-11 items-center!"
                   }
                   disabled={option.disabled}

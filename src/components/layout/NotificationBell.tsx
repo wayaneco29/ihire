@@ -154,7 +154,7 @@ export function NotificationBell() {
       <Button
         aria-expanded={open}
         aria-label={`Notifications, ${unreadCount} unread`}
-        className="text-muted"
+        className="px-2 text-muted sm:px-5"
         type="button"
         variant="ghost"
       >
@@ -166,7 +166,7 @@ export function NotificationBell() {
         >
           <BellIcon className="size-5 text-primary" />
         </Badge>
-        Notifications
+        <span className="sr-only sm:not-sr-only">Notifications</span>
       </Button>
     </Popover>
   );
