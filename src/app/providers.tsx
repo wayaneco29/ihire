@@ -66,6 +66,8 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
           cellPaddingBlockSM: 12,
         },
         Select: {
+          selectorBg: palette.panel,
+          clearBg: palette.panel,
           optionHeight: 44,
           optionFontSize: 16,
           optionActiveBg: palette.panel,
@@ -73,6 +75,8 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
           optionSelectedColor: palette.ink,
         },
         DatePicker: {
+          hoverBg: palette.panel,
+          activeBg: palette.panel,
           // Keep popup dimensions independent of the 44px input height.
           cellWidth: 36,
           cellHeight: 28,
@@ -95,6 +99,21 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ConfigProvider
       theme={theme}
+      datePicker={{
+        classNames: {
+          root: "bg-panel! [&.ant-picker-disabled]:bg-panel-muted! [&_.ant-picker-clear]:text-muted-strong!",
+          suffix: "text-muted-strong!",
+        },
+      }}
+      select={{
+        classNames: {
+          root: "bg-panel! text-ink! [&.ant-select-disabled]:bg-panel-muted! [&.ant-select-disabled]:text-disabled!",
+          placeholder: "text-muted!",
+          suffix: "text-muted-strong!",
+          clear: "text-muted-strong!",
+          popup: { root: "bg-panel! text-ink!" },
+        },
+      }}
       modal={{
         classNames: { close: "min-h-11 min-w-11", title: "pr-10" },
         closeIcon: <XMarkIcon className="size-6" />,

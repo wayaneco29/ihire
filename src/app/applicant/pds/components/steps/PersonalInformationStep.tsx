@@ -103,7 +103,10 @@ export function PersonalInformationStep({
   }
 
   return (
-    <form className="space-y-6 sm:space-y-8" onSubmit={handleSubmit(submitStep)}>
+    <form
+      className="space-y-6 sm:space-y-8"
+      onSubmit={handleSubmit(submitStep)}
+    >
       <PdsSectionCard title="Personal details">
         <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 sm:gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="col-span-2 sm:col-span-1">
@@ -195,13 +198,11 @@ export function PersonalInformationStep({
             label="Weight (kilograms)"
             min={0}
             name="personalInfo.weight_kg"
-            placeholder="e.g. 60"
             step="0.01"
             type="number"
           />
           <div className="col-span-2 sm:col-span-1">
             <FormSelect
-              allowClear
               control={control}
               label="Blood type"
               name="personalInfo.blood_type"
