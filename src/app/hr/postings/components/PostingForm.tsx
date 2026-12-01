@@ -543,6 +543,7 @@ export function PostingForm({
               control={control}
               existingPdfUrl={posting?.requirementsPdfUrl ?? null}
               getValues={getValues}
+              setValue={setValue}
               onPdfChange={setRequirementsPdf}
               onRemoveExistingPdf={setRemoveRequirementsPdf}
               removeExistingPdf={removeRequirementsPdf}

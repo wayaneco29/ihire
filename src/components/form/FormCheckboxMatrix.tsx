@@ -73,13 +73,14 @@ export function FormCheckboxMatrix<T extends FieldValues>(
               aria-required={required}
               className="block w-full"
               disabled={disabled}
-              id={matrixId}
               name={field.name}
-              onBlur={field.onBlur}
               onChange={(values: string[]) => field.onChange(values)}
               value={[...selectedValues]}
             >
-              <div className="overflow-x-auto rounded-xl border border-line">
+              <div
+                className="overflow-x-auto rounded-xl border border-line"
+                onBlurCapture={field.onBlur}
+              >
                 <table
                   className={`w-full table-fixed text-left text-sm ${
                     columns.length > 1 ? "min-w-[42rem]" : "min-w-[28rem]"

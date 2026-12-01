@@ -18,7 +18,7 @@ import type { Tables } from "@/types/database";
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
-  profile: Tables<"profiles"> | null;
+  profile: AuthProfile | null;
   role: UserRole | null;
   hasSubmittedPds: boolean;
   loading: boolean;
@@ -26,9 +26,15 @@ type AuthContextValue = {
   signOut: () => Promise<{ error: AuthError | null }>;
 };
 
+type AuthProfile = Pick<
+  Tables<"profiles">,
+  "id" | "role" | "email" | "has_submitted_pds" | "created_at" | "phone_number" | "phone_verified_at"
+> & { role: UserRole };
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function asUserRole(value: unknown): UserRole | null {
+  if (value === "ADMIN") return "SUPER_ADMIN";
   return typeof value === "string" && USER_ROLES.includes(value as UserRole)
     ? (value as UserRole)
     : null;
@@ -39,7 +45,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const sessionRef = useRef<Session | null>(null);
   const requestIdRef = useRef(0);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Tables<"profiles"> | null>(null);
+  const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
   const [hasSubmittedPds, setHasSubmittedPds] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -65,17 +71,18 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       setHasSubmittedPds(false);
       setLoading(true);
 
-      let profileData: Tables<"profiles"> | null = null;
+      let profileData: AuthProfile | null = null;
       const profileAbortController = new AbortController();
       const profileTimeout = setTimeout(() => profileAbortController.abort(), 10_000);
       try {
         const { data } = await client
           .from("profiles")
-          .select("id, role, email, has_submitted_pds, created_at")
+          .select("id, role, email, has_submitted_pds, created_at, phone_number, phone_verified_at")
           .eq("id", user.id)
           .abortSignal(profileAbortController.signal)
           .maybeSingle();
-        profileData = data;
+        const profileRole = data ? asUserRole(data.role) : null;
+        profileData = data && profileRole ? { ...data, role: profileRole } : null;
       } catch {
         // Keep the trusted Auth role available if the profile lookup is offline.
       } finally {
@@ -93,6 +100,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
               email: user.email ?? "",
               has_submitted_pds: false,
               created_at: user.created_at,
+              phone_number: null,
+              phone_verified_at: null,
             }
           : null);
 

@@ -16,10 +16,11 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import {
-  useFieldArray,
+  useWatch,
   type Control,
   type FieldPath,
   type UseFormGetValues,
+  type UseFormSetValue,
   useFormState,
 } from "react-hook-form";
 import { FormTextArea } from "@/components/form";
@@ -30,6 +31,7 @@ import type { PostingValues } from "../schema";
 type RequirementsEditorProps = {
   control: Control<PostingValues>;
   getValues: UseFormGetValues<PostingValues>;
+  setValue: UseFormSetValue<PostingValues>;
   existingPdfUrl: string | null;
   removeExistingPdf: boolean;
   onPdfChange: (file: File | null) => void;
@@ -67,15 +69,22 @@ function RequirementDropPlaceholder({
 export function RequirementsEditor({
   control,
   getValues,
+  setValue,
   existingPdfUrl,
   removeExistingPdf,
   onPdfChange,
   onRemoveExistingPdf,
 }: Readonly<RequirementsEditorProps>) {
-  const { fields, append, move, remove, replace } = useFieldArray({
-    control,
-    name: "requirements",
-  });
+  const requirements = useWatch({ control, name: "requirements" }) ?? [];
+  function updateRequirements(next: string[]) {
+    setValue("requirements", next, { shouldDirty: true, shouldValidate: true });
+  }
+  function moveRequirement(from: number, to: number) {
+    const next = [...requirements];
+    const [item] = next.splice(from, 1);
+    if (item !== undefined) next.splice(to, 0, item);
+    updateRequirements(next);
+  }
   const { errors } = useFormState({ control, name: "requirements" });
   const requirementsError = errors.requirements?.message;
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -162,7 +171,7 @@ export function RequirementsEditor({
         .map((item) => item.trim())
         .filter(Boolean);
       if (!existing.length) {
-        replace(extracted);
+        updateRequirements(extracted);
         setNotice(
           `${extracted.length} draft ${extracted.length === 1 ? "requirement was" : "requirements were"} added. Review and edit them before saving.`,
         );
@@ -202,7 +211,7 @@ export function RequirementsEditor({
       const targetIndex =
         insertionIndex > draggedIndex ? insertionIndex - 1 : insertionIndex;
       if (targetIndex !== draggedIndex) {
-        move(draggedIndex, targetIndex);
+        moveRequirement(draggedIndex, targetIndex);
       }
     }
     clearDragState();
@@ -218,13 +227,13 @@ export function RequirementsEditor({
     );
     const additions = suggestions
       .filter((item) => !existing.has(item.trim().toLocaleLowerCase()))
-      .slice(0, Math.max(0, 50 - fields.length));
+      .slice(0, Math.max(0, 50 - requirements.length));
     if (additions.length) {
-      append(additions);
+      updateRequirements([...requirements, ...additions]);
       setNotice(`${additions.length} new AI suggestion${additions.length === 1 ? " was" : "s were"} added.`);
     } else {
       setNotice(
-        fields.length >= 50
+        requirements.length >= 50
           ? "The list already has the maximum of 50 requirements."
           : "These AI suggestions are already in the requirements list.",
       );
@@ -244,8 +253,8 @@ export function RequirementsEditor({
       </p>
 
       <div className="space-y-3">
-        {fields.map((field, index) => (
-          <div key={field.id} className="space-y-3">
+        {requirements.map((_, index) => (
+          <div key={index} className="space-y-3">
             {draggedIndex !== null &&
               !isDropPositionCurrent &&
               dropPosition === index && (
@@ -317,22 +326,22 @@ export function RequirementsEditor({
                   className="min-h-11 px-2 py-1"
                   disabled={index === 0}
                   icon={<ArrowUpIcon aria-hidden="true" className="h-4 w-4" />}
-                  onClick={() => move(index, index - 1)}
+                  onClick={() => moveRequirement(index, index - 1)}
                   variant="ghost"
                 />
                 <Button
                   aria-label={`Move requirement ${index + 1} down`}
                   className="min-h-11 px-2 py-1"
-                  disabled={index === fields.length - 1}
+                  disabled={index === requirements.length - 1}
                   icon={<ArrowDownIcon aria-hidden="true" className="h-4 w-4" />}
-                  onClick={() => move(index, index + 1)}
+                  onClick={() => moveRequirement(index, index + 1)}
                   variant="ghost"
                 />
                 <Button
                   aria-label={`Remove requirement ${index + 1}`}
                   className="min-h-11 px-2 py-1"
                   icon={<TrashIcon aria-hidden="true" className="h-4 w-4" />}
-                  onClick={() => remove(index)}
+                  onClick={() => updateRequirements(requirements.filter((_, itemIndex) => itemIndex !== index))}
                   variant="danger"
                 />
               </div>
@@ -341,12 +350,12 @@ export function RequirementsEditor({
         ))}
         {draggedIndex !== null &&
           !isDropPositionCurrent &&
-          dropPosition === fields.length && (
+          dropPosition === requirements.length && (
             <RequirementDropPlaceholder height={draggedHeight} />
           )}
       </div>
 
-      {fields.length === 0 && (
+      {requirements.length === 0 && (
         <EmptyState compact title="No requirements added yet" description="Add an item or upload a PDF to get started." />
       )}
       {requirementsError && (
@@ -357,9 +366,9 @@ export function RequirementsEditor({
 
       <div className="flex flex-wrap gap-3">
         <Button
-          disabled={fields.length >= 50}
+          disabled={requirements.length >= 50}
           icon={<PlusIcon aria-hidden="true" className="h-4 w-4" />}
-          onClick={() => append("")}
+          onClick={() => updateRequirements([...requirements, ""])}
           variant="bordered"
         >
           Add requirement
@@ -476,7 +485,7 @@ export function RequirementsEditor({
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                replace(suggestions);
+                updateRequirements(suggestions);
                 setSuggestions(null);
                 setNotice(`${suggestions.length} AI draft requirements replaced the current list.`);
               }}
