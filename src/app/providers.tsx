@@ -65,7 +65,13 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
           cellPaddingBlockMD: 16,
           cellPaddingBlockSM: 12,
         },
-        Select: { optionHeight: 44, optionFontSize: 16 },
+        Select: {
+          optionHeight: 44,
+          optionFontSize: 16,
+          optionActiveBg: palette.panel,
+          optionSelectedBg: palette.primaryLight,
+          optionSelectedColor: palette.ink,
+        },
         DatePicker: {
           // Keep popup dimensions independent of the 44px input height.
           cellWidth: 36,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   useFieldArray,
   useForm,
@@ -9,7 +9,7 @@ import {
   type Resolver,
 } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert, Modal } from "antd";
+import { Alert, Drawer } from "antd";
 import { FormInput, FormSelect } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import type { EducationLevel, ScoringRule } from "@/types/scoring";
@@ -185,6 +185,7 @@ export function ScoringProfileEditor({
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formId = useId();
   const form = useForm<ScoringFormValues>({
     resolver: yupResolver(scoringFormSchema) as Resolver<ScoringFormValues>,
     defaultValues: { rules },
@@ -194,6 +195,12 @@ export function ScoringProfileEditor({
     (sum, rule) => sum + (Number(rule.points) || 0),
     0,
   );
+  const totalHundredths = Math.round(total * 100);
+  const totalIsComplete = totalHundredths === 10_000;
+  const totalIsOverLimit = totalHundredths > 10_000;
+  const remainingPoints = Math.max(0, (10_000 - totalHundredths) / 100);
+  const excessPoints = Math.max(0, (totalHundredths - 10_000) / 100);
+  const progressValue = Math.min(100, Math.max(0, total));
 
   return (
     <>
@@ -208,18 +215,95 @@ export function ScoringProfileEditor({
       >
         {label}
       </Button>
-      <Modal
+      <Drawer
         destroyOnHidden
-        footer={null}
-        onCancel={() => {
+        onClose={() => {
           if (!form.formState.isSubmitting) setOpen(false);
         }}
         open={open}
+        placement="right"
         title={title}
-        className="pb-10!"
         width={850}
+        classNames={{ body: "overscroll-contain" }}
+        footer={
+          <div className="space-y-3">
+            {error && <Alert message={error} type="error" />}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line-subtle bg-panel-muted px-4 py-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Profile total
+                </p>
+                <p
+                  aria-live="polite"
+                  className="mt-0.5 text-lg font-bold tabular-nums text-ink"
+                >
+                  {total.toFixed(2)}{" "}
+                  <span className="text-sm font-medium text-muted">
+                    / 100 points
+                  </span>
+                </p>
+              </div>
+              <div className="min-w-40 flex-1 sm:max-w-64">
+                <div
+                  aria-label="Profile points allocated"
+                  aria-valuemax={100}
+                  aria-valuemin={0}
+                  aria-valuenow={progressValue}
+                  aria-valuetext={`${total.toFixed(2)} of 100 points`}
+                  className="h-2 overflow-hidden rounded-full bg-panel"
+                  role="progressbar"
+                >
+                  <div
+                    className={`h-full rounded-full transition-[width] ${
+                      totalIsOverLimit ? "bg-danger" : "bg-primary"
+                    }`}
+                    style={{ width: `${progressValue}%` }}
+                  />
+                </div>
+                <p
+                  aria-live="polite"
+                  className={`mt-1 text-xs font-medium ${
+                    totalIsComplete
+                      ? "text-status-ok-fg"
+                      : totalIsOverLimit
+                        ? "text-danger"
+                        : "text-muted"
+                  }`}
+                >
+                  {totalIsComplete
+                    ? "All points allocated"
+                    : totalIsOverLimit
+                      ? `${excessPoints.toFixed(2)} points over the limit`
+                      : `${remainingPoints.toFixed(2)} points remaining`}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3">
+              <Button
+                disabled={form.formState.isSubmitting}
+                onClick={() => setOpen(false)}
+                variant="bordered"
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={
+                  form.formState.isSubmitting ||
+                  (requireComplete && !totalIsComplete)
+                }
+                form={formId}
+                loading={form.formState.isSubmitting}
+                type="submit"
+                variant="filled"
+              >
+                Save scoring rules
+              </Button>
+            </div>
+          </div>
+        }
       >
         <form
+          id={formId}
           className="space-y-5"
           onSubmit={form.handleSubmit(
             async (values) => {
@@ -246,9 +330,6 @@ export function ScoringProfileEditor({
               ),
           )}
         >
-          <p aria-live="polite" className="font-semibold text-ink">
-            {total.toFixed(2)} / 100 maximum points
-          </p>
           {rules.map((rule, index) => (
             <RuleFields
               control={form.control}
@@ -257,25 +338,8 @@ export function ScoringProfileEditor({
               key={rule.criterion_id}
             />
           ))}
-          {error && <Alert message={error} type="error" />}
-          <div className="flex justify-end gap-3">
-            <Button
-              disabled={form.formState.isSubmitting}
-              onClick={() => setOpen(false)}
-              variant="bordered"
-            >
-              Cancel
-            </Button>
-            <Button
-              loading={form.formState.isSubmitting}
-              type="submit"
-              variant="filled"
-            >
-              Save scoring rules
-            </Button>
-          </div>
         </form>
-      </Modal>
+      </Drawer>
     </>
   );
 }
