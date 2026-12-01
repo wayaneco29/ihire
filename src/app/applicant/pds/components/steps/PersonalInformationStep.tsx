@@ -154,7 +154,6 @@ export function PersonalInformationStep({
             <FormRadio
               control={control}
               label="Sex at birth"
-              layout="cards"
               name="personalInfo.sex_at_birth"
               options={[
                 { label: "Male", value: "MALE" },

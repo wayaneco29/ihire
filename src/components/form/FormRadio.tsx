@@ -70,7 +70,7 @@ export function FormRadio<T extends FieldValues>(props: FormRadioProps<T>) {
             <div
               className={
                 cardLayout
-                  ? "grid grid-cols-2 gap-2"
+                  ? "grid gap-2"
                   : "flex flex-wrap gap-x-5 gap-y-2"
               }
             >
