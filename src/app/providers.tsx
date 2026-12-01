@@ -66,6 +66,16 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
           cellPaddingBlockSM: 12,
         },
         Select: { optionHeight: 44, optionFontSize: 16 },
+        DatePicker: {
+          // Keep popup dimensions independent of the 44px input height.
+          cellWidth: 36,
+          cellHeight: 28,
+          textHeight: 36,
+          withoutTimeCellHeight: 54,
+          timeColumnWidth: 56,
+          timeColumnHeight: 168,
+          timeCellHeight: 28,
+        },
         Dropdown: { paddingBlock: 12 },
         Pagination: { itemSize: 44, itemSizeSM: 44 },
         Modal: { titleFontSize: 20 },
