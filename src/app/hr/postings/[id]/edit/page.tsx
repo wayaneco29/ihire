@@ -11,6 +11,7 @@ import {
   getJobRequirementsPdfPath,
   JOB_REQUIREMENTS_BUCKET,
 } from "@/utils/job-requirements";
+import { sanitizeJobDescriptionHtml } from "@/utils/sanitize-job-description";
 
 export default async function EditPostingPage({
   params,
@@ -178,6 +179,7 @@ export default async function EditPostingPage({
         positions={positionsResult.data}
         posting={{
           ...posting,
+          description: sanitizeJobDescriptionHtml(posting.description),
           requirements: getJobRequirements(
             posting.requirements_items,
             posting.requirements,

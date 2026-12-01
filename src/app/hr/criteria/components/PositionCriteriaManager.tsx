@@ -17,13 +17,8 @@ import {
   formatExperienceStandard,
   formatTrainingStandard,
 } from "@/utils/format-position-standards";
-import {
-  positionSchema,
-  type PositionValues,
-} from "../schema";
-import {
-  createPosition,
-} from "../actions";
+import { positionSchema, type PositionValues } from "../schema";
+import { createPosition } from "../actions";
 
 type Criterion = {
   criterion_key: string;
@@ -54,7 +49,11 @@ type CriteriaTableRow = {
   title: string;
   count?: number;
   position?: Position;
-  profile?: { version: number; weights: Record<string, number>; rules: ScoringRule[] };
+  profile?: {
+    version: number;
+    weights: Record<string, number>;
+    rules: ScoringRule[];
+  };
   positionCriteria?: Criterion[];
 };
 
@@ -310,7 +309,7 @@ export function PositionCriteriaManager({
     {
       title: "Criteria profile",
       key: "profile",
-      width: 145,
+      width: 160,
       onCell: (row) => (row.kind === "group" ? { colSpan: 0 } : {}),
       render: (_, row) =>
         row.kind === "group" ? null : row.profile ? (
@@ -338,8 +337,25 @@ export function PositionCriteriaManager({
               title={`${row.position.title} scoring profile`}
               educationLevels={educationLevels}
               requireComplete
-              rules={row.profile?.rules ?? (row.positionCriteria ?? []).map((criterion) => ({ criterion_id: criterion.id, criterion_key: criterion.criterion_key, title: criterion.title, points: 0, minimum_level: null, bands: [{ threshold: 0, points: 0 }] }))}
-              onSave={async (rules) => { const result = await saveScoringProfile(row.position!.id, rules); if (result.success) router.refresh(); return result; }}
+              rules={
+                row.profile?.rules ??
+                (row.positionCriteria ?? []).map((criterion) => ({
+                  criterion_id: criterion.id,
+                  criterion_key: criterion.criterion_key,
+                  title: criterion.title,
+                  points: 0,
+                  minimum_level: null,
+                  bands: [{ threshold: 0, points: 0 }],
+                }))
+              }
+              onSave={async (rules) => {
+                const result = await saveScoringProfile(
+                  row.position!.id,
+                  rules,
+                );
+                if (result.success) router.refresh();
+                return result;
+              }}
               label={row.profile ? "Edit scoring profile" : "Set up profile"}
             />
           </div>

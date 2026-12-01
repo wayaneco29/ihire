@@ -11,8 +11,8 @@ import {
   FormCheckboxGroup,
   FormDatePicker,
   FormInput,
+  FormRichTextEditor,
   FormSelect,
-  FormTextArea,
 } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { createJobPosting, updateJobPosting } from "../actions";
@@ -260,14 +260,13 @@ export function PostingForm({
               name="title"
               required
             />
-            <FormTextArea
+            <FormRichTextEditor
               control={control}
               label="Description"
-              maxLength={10000}
+              hint="Use headings, emphasis, links, and lists to make the posting easier to scan. Preview it before saving."
+              maxLength={10_000}
               name="description"
               required
-              rows={5}
-              showCount
             />
           </div>
         </section>

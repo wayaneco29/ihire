@@ -1,5 +1,6 @@
 import * as yup from "yup";
 import { scoringRulesSchema } from "@/utils/scoring-schema";
+import { getJobDescriptionText } from "@/utils/job-description";
 
 export const JOB_STATUSES = ["DRAFT", "OPEN", "CLOSED"] as const;
 export const HIRING_TRACKS = ["TEACHING", "NON_TEACHING"] as const;
@@ -15,8 +16,17 @@ export const postingSchema = yup.object({
   description: yup
     .string()
     .trim()
-    .min(10, "Add a little more detail to the description.")
-    .max(10000)
+    .max(200_000, "The description formatting is too large.")
+    .test(
+      "description-minimum-text",
+      "Add a little more detail to the description.",
+      (value) => getJobDescriptionText(value).length >= 10,
+    )
+    .test(
+      "description-maximum-text",
+      "Keep the description to 10,000 characters or fewer.",
+      (value) => getJobDescriptionText(value).length <= 10_000,
+    )
     .required("Enter a job description."),
   requirements: yup
     .array()

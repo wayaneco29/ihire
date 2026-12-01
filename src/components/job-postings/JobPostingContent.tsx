@@ -1,3 +1,5 @@
+import { JobDescriptionHtml } from "./JobDescriptionHtml";
+
 type JobPostingContentProps = {
   description: string;
   requirements: string[];
@@ -13,9 +15,7 @@ export function JobPostingContent({
     <>
       <section className="py-6">
         <h2 className="text-base font-semibold text-ink">Position details</h2>
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted">
-          {description}
-        </p>
+        <JobDescriptionHtml className="mt-3" description={description} />
       </section>
 
       {requirements.length > 0 && (

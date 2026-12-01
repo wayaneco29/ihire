@@ -8,6 +8,7 @@ import { getHrContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { getPostingDisplayStatus } from "@/utils/job-posting-status";
+import { JobDescriptionHtml } from "@/components/job-postings/JobDescriptionHtml";
 import { PostingStatusPill } from "../components/PostingStatusPill";
 import { PostingApplicants } from "./components/PostingApplicants";
 import { CloseIntakeButton } from "./components/CloseIntakeButton";
@@ -372,7 +373,6 @@ export default async function HrPostingDetailPage({
       <PageHeader
         eyebrow="HR workspace · Job posting"
         title={posting.title}
-        description={posting.description ?? undefined}
         backHref="/hr/postings"
         backLabel="All job postings"
         actions={
@@ -426,6 +426,22 @@ export default async function HrPostingDetailPage({
             </p>
           )}
         </div>
+      </section>
+
+      <section
+        aria-labelledby="posting-description-heading"
+        className="mt-6 rounded-xl border border-line bg-panel p-5 sm:p-6"
+      >
+        <h2
+          className="text-base font-semibold text-ink"
+          id="posting-description-heading"
+        >
+          Job description preview
+        </h2>
+        <JobDescriptionHtml
+          className="mt-3"
+          description={posting.description ?? ""}
+        />
       </section>
 
       {applicantsError ? (

@@ -3,6 +3,7 @@ export { FormCheckboxGroup } from "./FormCheckboxGroup";
 export { FormCheckboxMatrix } from "./FormCheckboxMatrix";
 export { FormDatePicker } from "./FormDatePicker";
 export { FormInput } from "./FormInput";
+export { FormRichTextEditor } from "./FormRichTextEditor";
 export { FormOtp } from "./FormOtp";
 export { FormRadio } from "./FormRadio";
 export { FormRadioYesNo } from "./FormRadioYesNo";

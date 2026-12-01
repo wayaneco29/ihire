@@ -4,6 +4,7 @@ import { TableEmptyState } from "@/components/ui/TableEmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
 import { JobListClient } from "./components/JobListClient";
+import { getJobDescriptionText } from "@/utils/job-description";
 
 export default async function ApplicantJobsPage() {
   await connection();
@@ -38,6 +39,7 @@ export default async function ApplicantJobsPage() {
     const applicationCount = applicationCounts.get(posting.id) ?? 0;
     return {
       ...posting,
+      description: getJobDescriptionText(posting.description),
       applied: applicationCount > 0,
       applicationCount,
     };

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getHrContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
 import { getPostingDisplayStatus } from "@/utils/job-posting-status";
+import { getJobDescriptionText } from "@/utils/job-description";
 import { getPostingApplicantStatuses } from "./data";
 import { PostingsManager } from "./components/PostingsManager";
 
@@ -117,6 +118,7 @@ export default async function HrPostingsPage() {
 
     return {
       ...posting,
+      description: getJobDescriptionText(posting.description),
       ...postingStats,
       status: displayStatus,
       deadlineLabel: posting.deadline

@@ -6,6 +6,7 @@ import { getHrContext } from "@/lib/auth/server";
 import type { Json } from "@/types/database-json";
 import { scoringPublicationError } from "@/utils/scoring-schema";
 import { serializeRequirements } from "@/utils/job-requirements";
+import { sanitizeJobDescriptionHtml } from "@/utils/sanitize-job-description";
 import { postingSchema, type HiringTrack } from "./schema";
 
 type ActionResult = { success: boolean; message: string; jobId?: string };
@@ -48,8 +49,20 @@ async function validateCapacity(
 }
 
 async function parseInput(input: unknown) {
+  const record =
+    typeof input === "object" && input !== null && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : null;
+  const sanitizedInput =
+    record && typeof record.description === "string"
+      ? {
+          ...record,
+          description: sanitizeJobDescriptionHtml(record.description),
+        }
+      : input;
+
   try {
-    return await postingSchema.validate(input, {
+    return await postingSchema.validate(sanitizedInput, {
       abortEarly: false,
       stripUnknown: true,
     });
