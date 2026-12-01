@@ -42,7 +42,9 @@ export function SectionStepper({
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const active = useRef<HTMLSpanElement>(null);
-  const lastComplete = steps.findLastIndex((step) => step.status === "complete");
+  const lastComplete = steps.findLastIndex(
+    (step) => step.status === "complete",
+  );
   const activeStepIndex = Math.max(
     0,
     steps.findIndex((step) => step.id === activeId),
@@ -68,9 +70,13 @@ export function SectionStepper({
   useEffect(() => {
     const container = viewport.current;
     const pill = active.current;
-    if (!container || !pill || container.scrollWidth <= container.clientWidth) return;
-    const offset = pill.getBoundingClientRect().left - container.getBoundingClientRect().left;
-    container.scrollLeft += offset - (container.clientWidth - pill.offsetWidth) / 2;
+    if (!container || !pill || container.scrollWidth <= container.clientWidth)
+      return;
+    const offset =
+      pill.getBoundingClientRect().left -
+      container.getBoundingClientRect().left;
+    container.scrollLeft +=
+      offset - (container.clientWidth - pill.offsetWidth) / 2;
   }, [activeId]);
 
   return (
@@ -130,13 +136,16 @@ export function SectionStepper({
           {steps.map((step, index) => (
             <li
               key={step.id}
-              className={cn("flex items-center", index < steps.length - 1 && "flex-1")}
+              className={cn(
+                "flex items-center",
+                index < steps.length - 1 && "flex-1",
+              )}
             >
               {step.id === activeId ? (
                 <span
                   ref={active}
                   aria-current="step"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand-gold py-1 pr-4 pl-1 text-base font-semibold text-status-warn-fg"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-nav-active py-1 pr-4 pl-1 text-base font-semibold text-status-warn-fg"
                 >
                   <span className="grid size-8 place-items-center rounded-full bg-panel font-bold text-primary">
                     {index + 1}
