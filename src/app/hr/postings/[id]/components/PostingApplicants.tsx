@@ -302,7 +302,7 @@ export function PostingApplicants({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Link
-                        className="inline-flex min-h-10 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
+                        className="inline-flex min-h-11 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
                         href={`/hr/applications/${applicant.application_id}?returnStatus=${encodeURIComponent(statusFilter)}`}
                       >
                         Review

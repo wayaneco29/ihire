@@ -121,7 +121,7 @@ export function StaffApplicationList({
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link
-                      className="inline-flex min-h-10 items-center rounded-md border border-primary px-3 font-semibold text-primary hover:bg-primary-light"
+                      className="inline-flex min-h-11 items-center rounded-md border border-primary px-3 font-semibold text-primary hover:bg-primary-light"
                       href={`${basePath}/applications/${application.application_id}`}
                     >
                       View

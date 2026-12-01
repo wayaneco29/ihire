@@ -18,7 +18,7 @@ export function FormCheckbox<T extends FieldValues>(
       render={({ field, fieldState }) => (
         <div className="mb-4 min-w-0">
           <Checkbox
-            className="min-h-10 items-center!"
+            className="min-h-11 items-center!"
             aria-describedby={
               fieldState.error
                 ? `${checkboxId}-error`

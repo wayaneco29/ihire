@@ -268,7 +268,7 @@ export function RequirementsEditor({
               <div className="flex shrink-0 flex-col items-center gap-2 pt-1">
                 <button
                   aria-label={`Drag to reorder requirement ${index + 1}`}
-                  className="cursor-grab rounded-sm p-1 text-muted hover:bg-panel-muted hover:text-ink active:cursor-grabbing"
+                  className="inline-grid size-11 place-items-center cursor-grab rounded-sm text-muted hover:bg-panel-muted hover:text-ink active:cursor-grabbing"
                   draggable
                   onDragEnd={clearDragState}
                   onDragStart={(event) => {
@@ -312,7 +312,7 @@ export function RequirementsEditor({
               <div className="flex shrink-0 flex-col gap-1">
                 <Button
                   aria-label={`Move requirement ${index + 1} up`}
-                  className="min-h-9 px-2 py-1"
+                  className="min-h-11 px-2 py-1"
                   disabled={index === 0}
                   icon={<ArrowUpIcon aria-hidden="true" className="h-4 w-4" />}
                   onClick={() => move(index, index - 1)}
@@ -320,7 +320,7 @@ export function RequirementsEditor({
                 />
                 <Button
                   aria-label={`Move requirement ${index + 1} down`}
-                  className="min-h-9 px-2 py-1"
+                  className="min-h-11 px-2 py-1"
                   disabled={index === fields.length - 1}
                   icon={<ArrowDownIcon aria-hidden="true" className="h-4 w-4" />}
                   onClick={() => move(index, index + 1)}
@@ -328,7 +328,7 @@ export function RequirementsEditor({
                 />
                 <Button
                   aria-label={`Remove requirement ${index + 1}`}
-                  className="min-h-9 px-2 py-1"
+                  className="min-h-11 px-2 py-1"
                   icon={<TrashIcon aria-hidden="true" className="h-4 w-4" />}
                   onClick={() => remove(index)}
                   variant="danger"
@@ -399,7 +399,7 @@ export function RequirementsEditor({
               {existingPdfUrl ? " (will replace current attachment on save)" : ""}
             </p>
             <Button
-              className="min-h-9 px-2 py-1 text-sm"
+              className="min-h-11 px-2 py-1 text-sm"
               onClick={() => {
                 setPdfName(null);
                 onPdfChange(null);
@@ -421,7 +421,7 @@ export function RequirementsEditor({
               View attached requirements PDF
             </a>
             <Button
-              className="min-h-9 px-2 py-1 text-sm"
+              className="min-h-11 px-2 py-1 text-sm"
               onClick={() => onRemoveExistingPdf(true)}
               variant="danger"
             >
@@ -435,7 +435,7 @@ export function RequirementsEditor({
               The attached PDF will be removed when you save.
             </p>
             <Button
-              className="min-h-9 px-2 py-1 text-sm"
+              className="min-h-11 px-2 py-1 text-sm"
               onClick={() => onRemoveExistingPdf(false)}
               variant="bordered"
             >

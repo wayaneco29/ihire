@@ -57,7 +57,11 @@ export function Sidebar() {
           <div role="status" className="space-y-3 px-3">
             <span className="sr-only">Loading navigation</span>
             {[0, 1, 2, 3].map((item) => (
-              <div key={item} aria-hidden="true" className="h-11 animate-pulse rounded-sm bg-panel-muted motion-reduce:animate-none" />
+              <div
+                key={item}
+                aria-hidden="true"
+                className="h-11 animate-pulse rounded-sm bg-panel-muted motion-reduce:animate-none"
+              />
             ))}
           </div>
         )}
@@ -68,22 +72,24 @@ export function Sidebar() {
             </p>
             <ul className="mt-2 space-y-1">
               {section.items.map(
-                ({ label, href, icon: Icon, available, activePathPrefixes }) => {
+                ({
+                  label,
+                  href,
+                  icon: Icon,
+                  available,
+                  activePathPrefixes,
+                }) => {
                   const itemClasses =
                     "flex min-h-11 w-full items-center gap-3 rounded-sm border-l-4 px-3 py-2 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
                   const hrefPath = href.split("?")[0];
                   const isApplicantOverview =
                     hrefPath === "/applicant/dashboard";
-                  const activePaths = [
-                    hrefPath,
-                    ...(activePathPrefixes ?? []),
-                  ];
+                  const activePaths = [hrefPath, ...(activePathPrefixes ?? [])];
                   const isActive = isApplicantOverview
                     ? pathname === hrefPath || pathname === "/applicant"
                     : activePaths.some(
                         (path) =>
-                          pathname === path ||
-                          pathname.startsWith(`${path}/`),
+                          pathname === path || pathname.startsWith(`${path}/`),
                       );
 
                   return (
@@ -129,7 +135,7 @@ export function Sidebar() {
         <div className="pt-2 pb-4">
           <Button
             block
-            className="flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-base! font-semibold text-muted transition-colors hover:bg-panel-muted hover:text-ink"
+            className="flex min-h-11 w-full items-center gap-3 justify-start! rounded-sm px-3 py-2 text-left text-base! font-semibold text-muted transition-colors hover:bg-panel-muted hover:text-ink"
             disabled={loading}
             icon={<LockClosedIcon className="size-5" />}
             onClick={handleChangePassword}
@@ -144,7 +150,7 @@ export function Sidebar() {
           )}
           <Button
             block
-            className="flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-base! font-semibold text-danger transition-colors hover:bg-danger/10"
+            className="flex min-h-11 w-full items-center gap-3 justify-start! rounded-sm px-3 py-2 text-left text-base! font-semibold text-danger transition-colors hover:bg-danger/10"
             disabled={loading}
             icon={<ArrowRightStartOnRectangleIcon className="size-5" />}
             onClick={handleSignOut}
@@ -166,7 +172,11 @@ export function Sidebar() {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-ink">
-              {loading ? "Loading your account…" : role ? ROLE_LABELS[role] : "Recruitment portal"}
+              {loading
+                ? "Loading your account…"
+                : role
+                  ? ROLE_LABELS[role]
+                  : "Recruitment portal"}
             </p>
             <p className="truncate text-xs text-muted">
               {user?.email ??

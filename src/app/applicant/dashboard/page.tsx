@@ -209,7 +209,7 @@ export default async function ApplicantDashboardPage() {
             </p>
           </div>
           <Link
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-6 py-3 text-base font-semibold text-on-primary hover:bg-primary-dark"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-6 text-base font-semibold text-on-primary hover:bg-primary-dark"
             href={
               latestApplication ? "/applicant/applications" : "/applicant/jobs"
             }

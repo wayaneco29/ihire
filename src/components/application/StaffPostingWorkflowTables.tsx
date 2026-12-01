@@ -218,7 +218,7 @@ export function StaffJobPostingTable({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Link
-                        className="inline-flex min-h-10 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
+                        className="inline-flex min-h-11 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
                         href={`${basePath}/postings/${posting.id}`}
                       >
                         Open
@@ -485,7 +485,7 @@ export function StaffRankedApplicantTable({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Link
-                        className="inline-flex min-h-10 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
+                        className="inline-flex min-h-11 min-w-28 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
                         href={`${basePath}/applications/${applicant.application_id}`}
                       >
                         Review
@@ -616,7 +616,7 @@ export function StaffDecisionHistoryTable({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Link
-                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-primary px-3 text-sm font-semibold text-primary transition hover:bg-primary-light"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary px-3 text-sm font-semibold text-primary transition hover:bg-primary-light"
                         href={`${basePath}/applications/${decision.application_id}`}
                       >
                         View

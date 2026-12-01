@@ -500,7 +500,7 @@ export function DocumentUploadForm({
           onClick={onCancel}
           type="button"
           variant="ghost"
-          className="text-sm! h-10!"
+          className="text-sm!"
         >
           Cancel
         </Button>
@@ -510,7 +510,7 @@ export function DocumentUploadForm({
           }
           type="submit"
           variant="filled"
-          className="text-sm! h-10!"
+          className="text-sm!"
         >
           {pending
             ? "Uploading…"

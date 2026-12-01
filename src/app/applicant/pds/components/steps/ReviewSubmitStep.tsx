@@ -361,6 +361,7 @@ export function ReviewSubmitStep({
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <Checkbox
+            className="min-h-11 items-center!"
             checked={showEmpty}
             onChange={(event) => setShowEmpty(event.target.checked)}
           >
@@ -404,7 +405,7 @@ export function ReviewSubmitStep({
                 <Button
                   aria-controls={`${id}-body`}
                   aria-expanded={open}
-                  className="flex w-full items-center cursor-pointer gap-3 px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary sm:px-5"
+                  className="flex w-full min-h-11 items-center cursor-pointer gap-3 px-4 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary sm:px-5"
                   onClick={() => toggleSection(step)}
                   type="button"
                   variant="unstyled"

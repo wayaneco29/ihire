@@ -44,7 +44,7 @@ function ThemedAppProviders({ children }: Readonly<{ children: ReactNode }>) {
         borderRadius: DESIGN_TOKENS.radius.md,
         controlHeight: DESIGN_TOKENS.controlHeight,
         controlHeightSM: DESIGN_TOKENS.controlHeight,
-        controlHeightLG: 48,
+        controlHeightLG: DESIGN_TOKENS.controlHeight,
         fontSize: DESIGN_TOKENS.fontSize,
         fontSizeSM: DESIGN_TOKENS.fontSizeSmall,
         lineHeight: 1.5,

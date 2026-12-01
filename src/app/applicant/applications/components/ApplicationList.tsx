@@ -183,7 +183,7 @@ export function ApplicationList({
                             application.positionLabel +
                             " application details"
                           }
-                          className="inline-flex min-h-9 w-16 items-center justify-center rounded-sm px-2 text-sm font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          className="inline-flex min-h-11 w-16 items-center justify-center rounded-sm px-2 text-sm font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           href={`/applicant/applications/${application.id}`}
                         >
                           View

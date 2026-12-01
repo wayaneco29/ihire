@@ -197,14 +197,14 @@ export function PostingsManager({
                       <div className="flex justify-end gap-2">
                         <Link
                           aria-label={`Edit ${posting.title}`}
-                          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-primary px-3 text-sm font-semibold text-primary transition hover:bg-primary-light"
+                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary px-3 text-sm font-semibold text-primary transition hover:bg-primary-light"
                           href={`/hr/postings/${posting.id}/edit`}
                         >
                           Edit
                         </Link>
                         <Link
                           aria-label={`Open ${posting.title}`}
-                          className="inline-flex min-h-10 min-w-20 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
+                          className="inline-flex min-h-11 min-w-20 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary transition hover:bg-primary-dark"
                           href={`/hr/postings/${posting.id}`}
                         >
                           Open

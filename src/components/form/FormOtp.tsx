@@ -20,7 +20,7 @@ export function FormOtp<T extends FieldValues>({ control, name, label, id, hint,
           aria-labelledby={`${inputId}-label`} aria-describedby={fieldState.error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
           classNames={{
             root: "grid! w-full! grid-cols-6 gap-2 [&>.ant-otp-input-wrapper]:min-w-0 [&>.ant-otp-input-wrapper]:w-full",
-            input: "h-12 w-full! min-w-0 text-center text-xl",
+            input: "h-11 w-full! min-w-0 text-center text-xl",
           }}
         />
       </FieldFrame>

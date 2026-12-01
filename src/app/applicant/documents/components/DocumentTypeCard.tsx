@@ -193,7 +193,7 @@ export function DocumentTypeCard({
             onClick={() => setUploadOpen(!uploadOpen)}
             type="button"
             variant="filled"
-            className="text-sm! px-6 h-10!"
+            className="text-sm! px-6"
           >
             Add Certificate
           </Button>
@@ -307,7 +307,7 @@ export function DocumentTypeCard({
                         onClick={() => setReplacementTarget(document)}
                         type="button"
                         variant="filled"
-                        className="text-sm! h-9!"
+                        className="text-sm!"
                       >
                         Replace
                       </Button>
@@ -443,7 +443,7 @@ export function DocumentTypeCard({
             onClick={() => setUploadOpen(!uploadOpen)}
             type="button"
             variant="filled"
-            className="text-sm! h-9!"
+            className="text-sm!"
           >
             {!latest ? "Upload" : "Replace"}
           </Button>
