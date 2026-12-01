@@ -64,7 +64,11 @@ export function FormSelect<T extends FieldValues>(props: FormSelectProps<T>) {
               if (typeof value === "string") onValueChange?.(value);
             }}
             options={selectProps.options}
-            value={field.value as SelectProps["value"]}
+            value={
+              field.value === "" || field.value == null
+                ? undefined
+                : (field.value as SelectProps["value"])
+            }
           />
         </FieldFrame>
       )}

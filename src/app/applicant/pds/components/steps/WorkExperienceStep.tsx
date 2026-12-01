@@ -53,7 +53,7 @@ export function WorkExperienceStep({
     formState: { isSubmitting },
   } = useForm<PdsStepFiveValues>({
     defaultValues: createStepFiveDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepFiveSchema) as Resolver<PdsStepFiveValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);

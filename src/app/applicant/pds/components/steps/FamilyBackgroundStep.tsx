@@ -49,7 +49,7 @@ export function FamilyBackgroundStep({
     formState: { isSubmitting },
   } = useForm<PdsStepTwoValues>({
     defaultValues: createStepTwoDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepTwoSchema) as Resolver<PdsStepTwoValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
@@ -94,6 +94,7 @@ export function FamilyBackgroundStep({
             name="familyBackground.spouse_middle_name"
           />
           <FormSelect
+            allowClear
             control={control}
             label="Name extension"
             options={[...NAME_EXTENSION_OPTIONS]}
@@ -141,6 +142,7 @@ export function FamilyBackgroundStep({
             name="familyBackground.father_middle_name"
           />
           <FormSelect
+            allowClear
             control={control}
             label="Name extension"
             options={[...NAME_EXTENSION_OPTIONS]}

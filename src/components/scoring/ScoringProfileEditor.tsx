@@ -65,6 +65,7 @@ function RuleFields({
           max={100}
           min={0}
           name={`rules.${index}.points`}
+          onFocus={(event) => event.currentTarget.select()}
           required
           step="0.01"
           type="number"
@@ -120,6 +121,7 @@ function RuleFields({
                     max={100}
                     min={0}
                     name={`rules.${index}.bands.${bandIndex}.points`}
+                    onFocus={(event) => event.currentTarget.select()}
                     required
                     step="0.01"
                     type="number"

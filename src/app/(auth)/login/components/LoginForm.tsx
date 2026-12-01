@@ -263,9 +263,10 @@ export function LoginForm() {
               }
               inputMode="numeric"
               maxLength={10}
+              placeholder="9XXXXXXXXX"
               disabled={busy}
               required
-              hint="Enter the 10 digits after +63, starting with 9."
+              hint="Enter 9 followed by 9 digits after +63."
             />
             <Button
               block

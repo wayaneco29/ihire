@@ -52,7 +52,7 @@ export function QuestionnaireStep({
     formState: { isSubmitting },
   } = useForm<PdsStepNineValues>({
     defaultValues: createStepNineDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepNineSchema) as Resolver<PdsStepNineValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);

@@ -110,11 +110,13 @@ function EducationFields({
           maxYear={new Date().getFullYear()}
           minYear={1900}
           name={`education.${index}.period_from`}
-          onValueChange={(year) => setValue(
-            `education.${index}.period_to`,
-            predictEducationEndYear(level, year),
-            { shouldDirty: true, shouldValidate: true },
-          )}
+          onValueChange={(year) =>
+            setValue(
+              `education.${index}.period_to`,
+              predictEducationEndYear(level, year),
+              { shouldDirty: true, shouldValidate: true },
+            )
+          }
         />
         <FormYearPicker
           control={control}
@@ -163,7 +165,7 @@ export function EducationStep({
     formState: { isSubmitting },
   } = useForm<PdsStepThreeValues>({
     defaultValues: createStepThreeDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepThreeSchema) as Resolver<PdsStepThreeValues>,
   });
   const { fields, append, remove } = useFieldArray({
@@ -251,12 +253,8 @@ export function EducationStep({
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
-                    <span
-                      className="rounded-full border border-line bg-panel-muted px-2.5 py-1 text-xs font-medium text-muted"
-                    >
-                      {hasDetails
-                          ? "In progress"
-                          : "Not started"}
+                    <span className="rounded-full border border-line bg-panel-muted px-2.5 py-1 text-xs font-medium text-muted">
+                      {hasDetails ? "In progress" : "Not started"}
                     </span>
                     <ChevronDownIcon
                       aria-hidden="true"
@@ -272,7 +270,11 @@ export function EducationStep({
             >
               {openLevel === value ? (
                 <>
-                  <EducationFields control={control} index={index} setValue={setValue} />
+                  <EducationFields
+                    control={control}
+                    index={index}
+                    setValue={setValue}
+                  />
                 </>
               ) : null}
             </PdsSectionCard>

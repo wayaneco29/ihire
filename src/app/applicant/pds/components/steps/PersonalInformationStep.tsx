@@ -62,7 +62,7 @@ export function PersonalInformationStep({
     formState: { isSubmitting },
   } = useForm<PdsStepOneValues>({
     defaultValues: createStepOneDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepOneSchema) as Resolver<PdsStepOneValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
@@ -131,6 +131,7 @@ export function PersonalInformationStep({
             name="personalInfo.middle_name"
           />
           <FormSelect
+            allowClear
             control={control}
             label="Name extension"
             options={[...NAME_EXTENSION_OPTIONS]}
@@ -143,6 +144,7 @@ export function PersonalInformationStep({
               label="Date of birth"
               name="personalInfo.date_of_birth"
               required
+              disabledDate={(date) => dayjs().isBefore(date)}
             />
           </div>
           <div className="col-span-2 sm:col-span-1">
@@ -203,6 +205,7 @@ export function PersonalInformationStep({
           />
           <div className="col-span-2 sm:col-span-1">
             <FormSelect
+              allowClear
               control={control}
               label="Blood type"
               name="personalInfo.blood_type"

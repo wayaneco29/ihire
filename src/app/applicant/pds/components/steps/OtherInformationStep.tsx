@@ -36,7 +36,7 @@ export function OtherInformationStep({
     formState: { isSubmitting },
   } = useForm<PdsStepEightValues>({
     defaultValues: createStepEightDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepEightSchema) as Resolver<PdsStepEightValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
@@ -65,8 +65,8 @@ export function OtherInformationStep({
       <PdsSectionCard title="Other information">
         <p className="mb-4 text-sm leading-6 text-muted">
           Add special skills and hobbies, non-academic distinctions, or
-          memberships in associations.
-          Leave this section empty if it does not apply.
+          memberships in associations. Leave this section empty if it does not
+          apply.
         </p>
 
         <DynamicRows
@@ -118,7 +118,7 @@ export function OtherInformationStep({
             ? "Saving draft…"
             : autosave.status === "saved"
               ? "Saved just now."
-              : autosave.message ?? "Draft autosave is on."
+              : (autosave.message ?? "Draft autosave is on.")
         }
         submitMessage={submitMessage}
       />

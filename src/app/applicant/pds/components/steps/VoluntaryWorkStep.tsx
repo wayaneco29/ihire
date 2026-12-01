@@ -48,7 +48,7 @@ export function VoluntaryWorkStep({
     formState: { isSubmitting },
   } = useForm<PdsStepSixValues>({
     defaultValues: createStepSixDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepSixSchema) as Resolver<PdsStepSixValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);

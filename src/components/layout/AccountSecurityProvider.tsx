@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Alert, Modal } from "antd";
+import { CheckIcon } from "@heroicons/react/24/solid";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useForm } from "react-hook-form";
 import { FormInput } from "@/components/form";
@@ -170,12 +171,23 @@ function ChangePasswordDialog({
     >
       {passwordUpdated ? (
         <div className="space-y-5 pt-2">
-          <Alert
-            message="Your password has been updated."
-            description="Use your new password the next time you sign in."
-            showIcon
-            type="success"
-          />
+          <div
+            aria-live="polite"
+            className="flex items-start gap-4 rounded-xl border border-primary/20 bg-primary-light p-5"
+            role="status"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+              <CheckIcon aria-hidden="true" className="size-6" />
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <h3 className="font-semibold text-ink">
+                Password changed successfully
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                Use your new password the next time you sign in.
+              </p>
+            </div>
+          </div>
           <div className="flex justify-end">
             <Button onClick={() => handleOpenChange(false)} variant="filled">
               Done

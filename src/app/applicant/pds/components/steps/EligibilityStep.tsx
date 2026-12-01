@@ -50,7 +50,7 @@ export function EligibilityStep({
     formState: { isSubmitting },
   } = useForm<PdsStepFourValues>({
     defaultValues: createStepFourDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepFourSchema) as Resolver<PdsStepFourValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);

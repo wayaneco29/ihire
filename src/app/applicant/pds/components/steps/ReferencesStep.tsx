@@ -32,7 +32,7 @@ export function ReferencesStep({
     formState: { isSubmitting },
   } = useForm<PdsStepTenValues>({
     defaultValues: createStepTenDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepTenSchema) as Resolver<PdsStepTenValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);

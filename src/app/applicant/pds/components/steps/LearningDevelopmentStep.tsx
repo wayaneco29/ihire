@@ -49,7 +49,7 @@ export function LearningDevelopmentStep({
     formState: { isSubmitting },
   } = useForm<PdsStepSevenValues>({
     defaultValues: createStepSevenDefaults(draftData),
-    mode: "onBlur",
+    mode: "onChange",
     resolver: yupResolver(pdsStepSevenSchema) as Resolver<PdsStepSevenValues>,
   });
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
