@@ -20,7 +20,11 @@ import {
 } from "../schema";
 import { AuthPageFrame } from "../../components/AuthPageFrame";
 
-type ApplicantSession = { accessToken: string; refreshToken: string; userId: string };
+type ApplicantSession = {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+};
 type LoginStep = "LOGIN" | "ENROLL" | "OTP";
 
 export function LoginForm() {
@@ -30,7 +34,10 @@ export function LoginForm() {
   const [phoneHint, setPhoneHint] = useState<string | null>(null);
   const [phoneEnrollment, setPhoneEnrollment] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
-  const [timing, setTiming] = useState<{ expiresAt: number; resendAt: number } | null>(null);
+  const [timing, setTiming] = useState<{
+    expiresAt: number;
+    resendAt: number;
+  } | null>(null);
   const [now, setNow] = useState(0);
   const [isWorking, setIsWorking] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
@@ -59,8 +66,12 @@ export function LoginForm() {
     return () => window.clearInterval(interval);
   }, [step]);
 
-  const expiresIn = timing ? Math.max(0, Math.ceil((timing.expiresAt - now) / 1000)) : 0;
-  const resendIn = timing ? Math.max(0, Math.ceil((timing.resendAt - now) / 1000)) : 0;
+  const expiresIn = timing
+    ? Math.max(0, Math.ceil((timing.expiresAt - now) / 1000))
+    : 0;
+  const resendIn = timing
+    ? Math.max(0, Math.ceil((timing.resendAt - now) / 1000))
+    : 0;
   const busy = isWorking || isSubmitting || redirecting;
   const pendingLabel = redirecting ? "Opening dashboard…" : loadingMessage;
 
@@ -75,10 +86,13 @@ export function LoginForm() {
   }
 
   async function startLogin(email: string, password: string) {
-    setLoadingMessage(step === "OTP" ? "Sending verification code…" : "Logging you in…");
+    setLoadingMessage(
+      step === "OTP" ? "Sending verification code…" : "Logging you in…",
+    );
     setIsWorking(true);
     try {
       const result = await beginLogin(email, password);
+      console.log(result);
       if (!result.success) {
         showError(result.message);
         return;
@@ -108,7 +122,9 @@ export function LoginForm() {
     }
   }
 
-  const submitLogin = handleSubmit(async ({ email, password }) => startLogin(email, password));
+  const submitLogin = handleSubmit(async ({ email, password }) =>
+    startLogin(email, password),
+  );
 
   async function sendEnrollmentCode() {
     const valid = await phoneForm.trigger();
@@ -116,7 +132,10 @@ export function LoginForm() {
     setLoadingMessage("Sending verification code…");
     setIsWorking(true);
     try {
-      const result = await beginPhoneEnrollment({ ...session, phoneInput: phoneForm.getValues("phoneInput") });
+      const result = await beginPhoneEnrollment({
+        ...session,
+        phoneInput: phoneForm.getValues("phoneInput"),
+      });
       if (!result.success) {
         showError(result.message);
         return;
@@ -179,7 +198,11 @@ export function LoginForm() {
       {contextHolder}
       <section aria-busy={busy}>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          {step === "LOGIN" ? "Welcome back" : step === "ENROLL" ? "Verify your mobile number" : "Enter your verification code"}
+          {step === "LOGIN"
+            ? "Welcome back"
+            : step === "ENROLL"
+              ? "Verify your mobile number"
+              : "Enter your verification code"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           {step === "LOGIN"
@@ -189,13 +212,41 @@ export function LoginForm() {
               : `We sent a six-digit code to ${phoneHint ?? "your mobile number"}. The code expires in 10 minutes.`}
         </p>
 
-
         {step === "LOGIN" && (
           <form className="mt-7" onSubmit={submitLogin}>
             <div className="space-y-4">
-              <FormInput autoComplete="email" control={control} label="Email address" name="email" required type="email" size="small" className="rounded-sm!" disabled={busy} />
-              <FormInput autoComplete="current-password" control={control} label="Password" name="password" required type="password" size="small" className="rounded-sm!" disabled={busy} />
-              <Button block className="mt-2" type="submit" disabled={busy} aria-busy={busy} variant="filled">{busy ? pendingLabel : "Sign in"}</Button>
+              <FormInput
+                autoComplete="email"
+                control={control}
+                label="Email address"
+                name="email"
+                required
+                type="email"
+                size="small"
+                className="rounded-sm!"
+                disabled={busy}
+              />
+              <FormInput
+                autoComplete="current-password"
+                control={control}
+                label="Password"
+                name="password"
+                required
+                type="password"
+                size="small"
+                className="rounded-sm!"
+                disabled={busy}
+              />
+              <Button
+                block
+                className="mt-2"
+                type="submit"
+                disabled={busy}
+                aria-busy={busy}
+                variant="filled"
+              >
+                {busy ? pendingLabel : "Sign in"}
+              </Button>
             </div>
           </form>
         )}
@@ -207,25 +258,68 @@ export function LoginForm() {
               control={phoneForm.control}
               label="Mobile number"
               name="phoneInput"
-              addonBefore={<span aria-label="Philippines country code">+63</span>}
+              addonBefore={
+                <span aria-label="Philippines country code">+63</span>
+              }
               inputMode="numeric"
               maxLength={10}
               disabled={busy}
               required
               hint="Enter the 10 digits after +63, starting with 9."
             />
-            <Button block disabled={busy} aria-busy={busy} onClick={sendEnrollmentCode} variant="filled">{busy ? pendingLabel : "Send verification code"}</Button>
+            <Button
+              block
+              disabled={busy}
+              aria-busy={busy}
+              onClick={sendEnrollmentCode}
+              variant="filled"
+            >
+              {busy ? pendingLabel : "Send verification code"}
+            </Button>
           </div>
         )}
 
         {step === "OTP" && (
-          <form className="mt-7 space-y-4" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
-            <FormOtp key={challengeId} control={codeForm.control} label="Verification code" name="code" required disabled={busy || expiresIn === 0} />
-            <p className="text-center text-sm text-muted" role="timer" aria-live="off">
-              {expiresIn > 0 ? `Code expires in ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}` : "This code has expired. Request a new code below."}
+          <form
+            className="mt-7 space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitCode();
+            }}
+          >
+            <FormOtp
+              key={challengeId}
+              control={codeForm.control}
+              label="Verification code"
+              name="code"
+              required
+              disabled={busy || expiresIn === 0}
+            />
+            <p
+              className="text-center text-sm text-muted"
+              role="timer"
+              aria-live="off"
+            >
+              {expiresIn > 0
+                ? `Code expires in ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}`
+                : "This code has expired. Request a new code below."}
             </p>
-            <Button block type="submit" aria-busy={busy} disabled={busy || expiresIn === 0} variant="filled">{busy ? pendingLabel : "Verify and sign in"}</Button>
-            <Button block type="button" disabled={busy || resendIn > 0} onClick={resendCode} variant="bordered">
+            <Button
+              block
+              type="submit"
+              aria-busy={busy}
+              disabled={busy || expiresIn === 0}
+              variant="filled"
+            >
+              {busy ? pendingLabel : "Verify and sign in"}
+            </Button>
+            <Button
+              block
+              type="button"
+              disabled={busy || resendIn > 0}
+              onClick={resendCode}
+              variant="bordered"
+            >
               {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
             </Button>
           </form>
@@ -233,11 +327,25 @@ export function LoginForm() {
 
         {step === "LOGIN" && (
           <p className="mt-5 text-center text-sm text-muted">
-            New applicant? {busy ? <span className="inline-flex min-h-11 items-center px-2 text-sm text-muted">Create an account</span> : <Link className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark" href="/register">Create an account</Link>}
+            New applicant?{" "}
+            {busy ? (
+              <span className="inline-flex min-h-11 items-center px-2 text-sm text-muted">
+                Create an account
+              </span>
+            ) : (
+              <Link
+                className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
+                href="/register"
+              >
+                Create an account
+              </Link>
+            )}
           </p>
         )}
       </section>
-      <p className="sr-only" role="status">{busy ? pendingLabel : ""}</p>
+      <p className="sr-only" role="status">
+        {busy ? pendingLabel : ""}
+      </p>
     </AuthPageFrame>
   );
 }

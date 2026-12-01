@@ -38,11 +38,6 @@ const INVITATION_ROLES: {
   description: string;
 }[] = [
   {
-    value: "HR",
-    title: "HR",
-    description: "Posts job openings and criteria; views applicant records",
-  },
-  {
     value: "EVALUATOR",
     title: "Evaluator",
     description: "Scores applicants against criteria",
@@ -53,9 +48,9 @@ const INVITATION_ROLES: {
     description: "Checks submitted documents",
   },
   {
-    value: "SDS",
-    title: "School Division Superintendent",
-    description: "Reviews applicants and makes hiring decisions with remarks",
+    value: "HR",
+    title: "HR",
+    description: "Posts job openings and criteria; views applicant records",
   },
   {
     value: "ASDS",
@@ -63,9 +58,9 @@ const INVITATION_ROLES: {
     description: "Views applicant applications and PDS records",
   },
   {
-    value: "SUPER_ADMIN",
-    title: "Super Admin",
-    description: "Manages staff invitations and evaluator assignments",
+    value: "SDS",
+    title: "School Division Superintendent",
+    description: "Reviews applicants and makes hiring decisions with remarks",
   },
 ];
 

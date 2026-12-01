@@ -154,8 +154,18 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
     {
       title: "Hiring",
       items: [
-        { label: "Job postings", href: "/sds/postings", icon: BriefcaseIcon, available: true },
-        { label: "Decision history", href: "/sds/decisions", icon: ClockIcon, available: true },
+        {
+          label: "Job postings",
+          href: "/sds/postings",
+          icon: BriefcaseIcon,
+          available: true,
+        },
+        {
+          label: "Decision history",
+          href: "/sds/decisions",
+          icon: ClockIcon,
+          available: true,
+        },
       ],
     },
   ],
@@ -163,7 +173,12 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
     {
       title: "Hiring",
       items: [
-        { label: "Job postings", href: "/asds/postings", icon: BriefcaseIcon, available: true },
+        {
+          label: "Job postings",
+          href: "/asds/postings",
+          icon: BriefcaseIcon,
+          available: true,
+        },
       ],
     },
   ],
@@ -173,7 +188,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
       items: [
         {
           label: "Evaluator assignments",
-          href: "/admin/assignments",
+          href: "/admin/assignments?filter=unassigned",
           icon: ClipboardDocumentCheckIcon,
           available: true,
         },

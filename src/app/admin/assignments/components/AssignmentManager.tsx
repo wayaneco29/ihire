@@ -137,12 +137,13 @@ export function AssignmentManager({
   return (
     <div className="space-y-6">
       {evaluators.length === 0 && (
-        <Alert
-          description="New applications will remain unassigned until an account has the Evaluator role. Invite or enable evaluators, then assign the pending applications below."
-          message="No eligible evaluators"
-          showIcon
-          type="warning"
-        />
+        <div className="mb-4!">
+          <Alert
+            description="New applications will remain unassigned until an account has the Evaluator role. Invite or enable evaluators, then assign the pending applications below."
+            message="No eligible evaluators"
+            showIcon
+          />
+        </div>
       )}
       <section
         aria-label="Assignment overview"
