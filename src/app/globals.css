@@ -365,6 +365,13 @@ select:autofill {
   box-shadow: var(--app-shadow-dropdown);
 }
 
+.pds-step-dropdown-menu {
+  width: min(22rem, calc(100vw - 1rem)) !important;
+  max-height: calc(100dvh - 11rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .ant-select-dropdown .ant-select-dropdown-list-scrollbar-vertical {
   display: none;
 }

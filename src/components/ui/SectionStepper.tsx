@@ -52,12 +52,14 @@ export function SectionStepper({
     key: step.id,
     disabled: step.disabled,
     label: (
-      <span className="flex w-full items-center justify-between gap-4">
-        <span className="min-w-0">{`${index + 1}. ${step.label}`}</span>
+      <span className="flex w-full min-w-0 items-center justify-between gap-3">
+        <span className="min-w-0 flex-1 truncate">{`${index + 1}. ${step.label}`}</span>
         <span className="shrink-0 text-xs text-muted">
           {step.id === activeId
             ? "Current"
-            : (step.statusLabel ?? STATUS_LABELS[step.status])}
+            : step.disabled
+              ? "Locked"
+              : (step.statusLabel ?? STATUS_LABELS[step.status])}
         </span>
       </span>
     ),
@@ -84,6 +86,7 @@ export function SectionStepper({
             </p>
           </div>
           <Dropdown
+            classNames={{ menu: "pds-step-dropdown-menu" }}
             menu={{
               items: menuItems,
               selectedKeys: [activeId],
