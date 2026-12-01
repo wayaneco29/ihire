@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -122,18 +124,12 @@ export function HrDashboardView({
         </div>
 
         {!postings.length ? (
-          <div className="mt-4 rounded-md border border-line bg-panel p-6 text-center">
-            <h3 className="font-semibold text-ink">No job postings yet</h3>
-            <p className="mt-1 text-sm text-muted">
-              Create a posting to begin receiving applications.
-            </p>
-            <Link
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
+          <EmptyState compact className="mt-4" title="No job postings yet" description="Create a posting to begin receiving applications." action={<Link
+              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
               href="/hr/postings/new"
             >
               Create your first posting
-            </Link>
-          </div>
+            </Link>} />
         ) : visiblePostings.length ? (
           <ul
             aria-label="Job postings"
@@ -232,9 +228,7 @@ export function HrDashboardView({
             })}
           </ul>
         ) : (
-          <p className="mt-4 rounded-lg border border-line bg-panel p-6 text-center text-sm text-muted">
-            No {filter === "draft" ? "draft" : filter} postings.
-          </p>
+          <EmptyState compact title="No postings match this status" />
         )}
       </section>
     </div>

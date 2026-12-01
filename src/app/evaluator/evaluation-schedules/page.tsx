@@ -1,3 +1,5 @@
+
+import { EmptyState } from "@/components/ui/EmptyState";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDaysIcon } from "@heroicons/react/24/outline";
@@ -357,9 +359,7 @@ export async function TeachingAssessmentPage({
       {validApplicantNumber &&
         !lookupUnavailable &&
         applications.length === 0 && (
-          <p className="mt-4 rounded-lg border border-line bg-panel p-4 text-sm text-muted">
-            No applications found for {applicantNumber}.
-          </p>
+          <EmptyState compact title="No applications found" description={`No applications found for ${applicantNumber}.`} />
         )}
       {validApplicantNumber &&
         !lookupUnavailable &&

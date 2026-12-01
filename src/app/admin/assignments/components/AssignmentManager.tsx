@@ -315,9 +315,7 @@ export function AssignmentManager({
           Recent assignment history
         </h2>
         {history.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">
-            Assignment changes will be recorded here.
-          </p>
+          <EmptyState compact title="No assignment history yet" description="Assignment changes will be recorded here." />
         ) : (
           <ul className="mt-3 divide-y divide-line-subtle">
             {history.map((item) => (

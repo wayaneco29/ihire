@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import { useMemo, useState, useTransition } from "react";
 import { Input, message, Modal } from "antd";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
@@ -318,9 +320,7 @@ export function DocumentTypeCard({
             </li>
           ))}
           {!visibleDocuments.length && (
-            <li className="py-8 text-center text-sm text-muted">
-              No {recordLabel.toLowerCase()}s match this search or filter.
-            </li>
+            <li><EmptyState compact title={`No ${recordLabel.toLowerCase()}s match this search or filter`} /></li>
           )}
         </ul>
 

@@ -274,9 +274,7 @@ export default async function EvaluatorReviewsPage({
               Enter an applicant number such as APP-0001.
             </p>
           ) : matchingApplications.length === 0 ? (
-            <p className="text-sm text-muted">
-              No assigned applications found for {applicantNumber}.
-            </p>
+            <EmptyState compact title="No assigned applications found" description={`No assigned applications found for ${applicantNumber}.`} />
           ) : (
             <>
               <h2 className="font-semibold text-ink">

@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -158,10 +160,7 @@ export function NotificationList({
         value={activeFilter}
       />
       {notificationGroups.length === 0 ? (
-        <p className="mt-6 text-sm text-muted">
-          No {activeFilter === "applications" ? "application" : "document"}{" "}
-          notifications on this page.
-        </p>
+        <EmptyState compact title="No notifications on this page" description={`No ${activeFilter === "applications" ? "application" : "document"} notifications on this page.`} />
       ) : (
         <div className="mt-6">
           {notificationGroups.map((group) => (

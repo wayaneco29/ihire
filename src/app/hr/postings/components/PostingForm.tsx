@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -357,10 +359,7 @@ export function PostingForm({
                     positions.every(
                       (position) => position.track !== hiringTrack,
                     ) && (
-                      <p className="mt-2 text-sm text-muted">
-                        No configured positions are available for this hiring
-                        type.
-                      </p>
+                      <EmptyState compact title="No positions available for this hiring type" />
                     )}
                 </>
               )}

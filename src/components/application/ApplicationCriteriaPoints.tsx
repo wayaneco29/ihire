@@ -1,3 +1,5 @@
+
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { ApplicationCriterionPointsRow } from "@/types/application-criterion-points";
 
 export function ApplicationCriteriaPoints({
@@ -27,9 +29,7 @@ export function ApplicationCriteriaPoints({
           {unavailableMessage}
         </p>
       ) : rows.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">
-          No scoring criteria are configured for this position.
-        </p>
+        <EmptyState compact title="No scoring criteria configured" description="No scoring criteria are configured for this position." />
       ) : (
         <ul className="mt-4 divide-y divide-line-subtle">
           {rows.map((row) => (
@@ -117,9 +117,7 @@ export function ApplicationProvisionalTotal({
           <p className="mt-2 text-xs leading-5 text-muted">{note}</p>
         </>
       ) : (
-        <p className="mt-2 text-sm text-muted">
-          No criteria are available to score this application.
-        </p>
+        <EmptyState compact title="No criteria available" description="No criteria are available to score this application." />
       )}
     </section>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import { useState } from "react";
 import type { DragEvent } from "react";
 import { Alert, Upload } from "antd";
@@ -345,9 +347,7 @@ export function RequirementsEditor({
       </div>
 
       {fields.length === 0 && (
-        <p className="rounded-lg border border-dashed border-line-strong px-4 py-5 text-sm text-muted">
-          No requirements added yet. Add an item or upload a PDF to get started.
-        </p>
+        <EmptyState compact title="No requirements added yet" description="Add an item or upload a PDF to get started." />
       )}
       {requirementsError && (
         <p className="text-sm text-danger" role="alert">

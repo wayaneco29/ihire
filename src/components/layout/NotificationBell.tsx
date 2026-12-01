@@ -1,8 +1,10 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import { useState } from "react";
 import { BellIcon } from "@heroicons/react/24/outline";
-import { Badge, Empty, Popover } from "antd";
+import { Badge, Popover } from "antd";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useNotifications } from "@/context/NotificationContext";
@@ -94,12 +96,7 @@ export function NotificationBell() {
             </ul>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-5">
-            <Empty
-              description="You’re all caught up."
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-            />
-          </div>
+          <EmptyState compact title="No notifications" description="You’re all caught up." />
         ) : (
           <ul className="divide-y divide-line-subtle">
             {notifications.map((notification) => (

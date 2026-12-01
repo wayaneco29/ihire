@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+
 import { useMemo, useState, useTransition } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "next/navigation";
@@ -108,9 +110,7 @@ export function ApplicationCriterionScoresForm({
           again.
         </p>
       ) : !criteria.length ? (
-        <p className="mt-4 text-sm text-muted">
-          Manual criteria are not configured for this application.
-        </p>
+        <EmptyState compact title="No manual criteria configured" description="Manual criteria are not configured for this application." />
       ) : (
         <form
           className="mt-5 space-y-4 border-t border-line-subtle pt-5"

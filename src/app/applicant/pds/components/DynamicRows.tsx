@@ -80,12 +80,8 @@ export function DynamicRows<
                 {emptyNote && <p className="text-sm text-muted">{emptyNote}</p>}
               </div>
             }
-            className="py-0 rounded-lg border border-dashed border-line bg-panel-muted px-4 text-center shadow-none"
-            contentClassName="max-w-[30rem]"
             description={emptyDescription}
-            headingClassName="font-semibold text-ink"
             icon={emptyIcon}
-            iconClassName="mb-2 size-[5.5rem] rounded-full border-none bg-transparent text-primary size-11!"
             title={emptyTitle}
           />
         ) : (

@@ -599,10 +599,7 @@ export default async function ApplicantJobDetailPage({
                   posting.
                 </div>
               ) : positions.length === 0 ? (
-                <p className="text-sm text-muted">
-                  No positions are available for this posting. Contact HR for
-                  assistance.
-                </p>
+                <EmptyState compact title="No positions available" description="Contact HR for assistance." />
               ) : positionsAvailableToApply.length > 0 ? (
                 <ApplyButton
                   initialPositionIds={initialPositionIds}

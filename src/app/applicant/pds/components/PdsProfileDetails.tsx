@@ -131,9 +131,7 @@ function EmptyRecords({ title }: { title: string }) {
   return (
     <EmptyState
       compact
-      className="[&_h2]:text-muted bg-primary/5!"
       icon={<InboxIcon className="size-6" />}
-      iconClassName="mb-0! bg-transparent!"
       title={title}
     />
   );

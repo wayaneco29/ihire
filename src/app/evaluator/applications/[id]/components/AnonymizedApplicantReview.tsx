@@ -132,7 +132,7 @@ export function AnonymizedApplicantReview({
             ))}
           </ul>
         ) : (
-          <p className="mt-4 text-sm text-muted">No skills listed.</p>
+          <EmptyState compact title="No skills listed" />
         )}
       </section>
 
@@ -219,9 +219,7 @@ export function AnonymizedApplicantReview({
               ))}
             </ul>
           ) : (
-            <p className="mt-5 rounded-sm bg-panel-muted px-4 py-3 text-sm text-muted">
-              No education records listed.
-            </p>
+            <EmptyState compact title="No education records listed" />
           )}
         </section>
 
@@ -299,9 +297,7 @@ export function AnonymizedApplicantReview({
               ))}
             </ul>
           ) : (
-            <p className="mt-5 rounded-sm bg-panel-muted px-4 py-3 text-sm text-muted">
-              No work experience records listed.
-            </p>
+            <EmptyState compact title="No work experience records listed" />
           )}
         </section>
       </div>

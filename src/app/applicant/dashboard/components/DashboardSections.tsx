@@ -161,7 +161,7 @@ export function DashboardSections({
           </Link>
         </div>
         {notifications.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">You’re all caught up.</p>
+          <EmptyState compact title="No notifications" description="You’re all caught up." />
         ) : (
           <ul className="mt-1 divide-y divide-line-subtle">
             {notifications.slice(0, 3).map((notification) => (
