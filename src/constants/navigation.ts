@@ -22,6 +22,7 @@ type NavigationItem = {
   href: string;
   icon: NavigationIcon;
   available: boolean;
+  activePathPrefixes?: string[];
 };
 
 export type NavigationSection = {
@@ -102,6 +103,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           href: "/evaluator/reviews",
           icon: ClipboardDocumentCheckIcon,
           available: true,
+          activePathPrefixes: ["/evaluator/applications"],
         },
         {
           label: "Evaluation schedules",
@@ -121,6 +123,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           href: "/document-reviewer/documents",
           icon: ClipboardDocumentCheckIcon,
           available: true,
+          activePathPrefixes: ["/document-reviewer/applicants"],
         },
       ],
     },
@@ -140,6 +143,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           href: "/hr/postings",
           icon: ShieldCheckIcon,
           available: true,
+          activePathPrefixes: ["/hr/applications"],
         },
         {
           label: "Positions and criteria",
@@ -165,6 +169,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           href: "/sds/decisions",
           icon: ClockIcon,
           available: true,
+          activePathPrefixes: ["/sds/applications"],
         },
       ],
     },

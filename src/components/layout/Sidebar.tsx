@@ -67,43 +67,60 @@ export function Sidebar() {
               {section.title}
             </p>
             <ul className="mt-2 space-y-1">
-              {section.items.map(({ label, href, icon: Icon, available }) => {
-                const itemClasses =
-                  "flex min-h-11 w-full items-center gap-3 rounded-sm border-l-4 px-3 py-2 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-                const isApplicantOverview = href === "/applicant/dashboard";
-                const isActive = isApplicantOverview
-                  ? pathname === href || pathname === "/applicant"
-                  : pathname === href || pathname.startsWith(`${href}/`) ||
-                    (href === "/document-reviewer/documents" && pathname.startsWith("/document-reviewer/applicants/"));
+              {section.items.map(
+                ({ label, href, icon: Icon, available, activePathPrefixes }) => {
+                  const itemClasses =
+                    "flex min-h-11 w-full items-center gap-3 rounded-sm border-l-4 px-3 py-2 text-left text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+                  const hrefPath = href.split("?")[0];
+                  const isApplicantOverview =
+                    hrefPath === "/applicant/dashboard";
+                  const activePaths = [
+                    hrefPath,
+                    ...(activePathPrefixes ?? []),
+                  ];
+                  const isActive = isApplicantOverview
+                    ? pathname === hrefPath || pathname === "/applicant"
+                    : activePaths.some(
+                        (path) =>
+                          pathname === path ||
+                          pathname.startsWith(`${path}/`),
+                      );
 
-                return (
-                  <li key={label}>
-                    {available ? (
-                      <Link
-                        aria-current={isActive ? "page" : undefined}
-                        className={`${itemClasses} ${isActive ? "border-brand-gold bg-nav-active font-semibold text-status-warn-fg" : "border-transparent text-muted hover:bg-panel-muted hover:text-ink"}`}
-                        href={href}
-                        onClick={() => setMobileNavOpen(false)}
-                      >
-                        <Icon aria-hidden="true" className="size-5 shrink-0" />
-                        <span>{label}</span>
-                      </Link>
-                    ) : (
-                      <span
-                        aria-disabled="true"
-                        className={`${itemClasses} cursor-not-allowed border-transparent text-disabled`}
-                        title="This section will be available in a later build phase"
-                      >
-                        <Icon aria-hidden="true" className="size-5 shrink-0" />
-                        <span className="flex-1">{label}</span>
-                        <span className="rounded-full bg-panel-muted px-2 py-0.5 text-xs font-medium text-muted-strong">
-                          Soon
+                  return (
+                    <li key={label}>
+                      {available ? (
+                        <Link
+                          aria-current={isActive ? "page" : undefined}
+                          className={`${itemClasses} ${isActive ? "border-brand-gold bg-nav-active font-semibold text-status-warn-fg" : "border-transparent text-muted hover:bg-panel-muted hover:text-ink"}`}
+                          href={href}
+                          onClick={() => setMobileNavOpen(false)}
+                        >
+                          <Icon
+                            aria-hidden="true"
+                            className="size-5 shrink-0"
+                          />
+                          <span>{label}</span>
+                        </Link>
+                      ) : (
+                        <span
+                          aria-disabled="true"
+                          className={`${itemClasses} cursor-not-allowed border-transparent text-disabled`}
+                          title="This section will be available in a later build phase"
+                        >
+                          <Icon
+                            aria-hidden="true"
+                            className="size-5 shrink-0"
+                          />
+                          <span className="flex-1">{label}</span>
+                          <span className="rounded-full bg-panel-muted px-2 py-0.5 text-xs font-medium text-muted-strong">
+                            Soon
+                          </span>
                         </span>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
+                      )}
+                    </li>
+                  );
+                },
+              )}
             </ul>
           </div>
         ))}
