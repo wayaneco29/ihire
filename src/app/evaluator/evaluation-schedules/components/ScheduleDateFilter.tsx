@@ -41,7 +41,6 @@ export function ScheduleDateFilter({
         format="MMMM DD, YYYY"
         inputReadOnly
         onChange={updateDate}
-        readOnly
         value={dayjs(date)}
         disabledDate={(date) => dayjs().subtract(1, "day").isAfter(date)}
       />

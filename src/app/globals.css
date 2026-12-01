@@ -398,6 +398,26 @@ select:autofill {
   background-color: var(--app-panel) !important;
 }
 
+.ant-dropdown .ant-dropdown-menu-item-selected:not(.ant-dropdown-menu-item-disabled) {
+  color: var(--app-ink) !important;
+  background-color: var(--app-primary-light) !important;
+}
+
+.ant-dropdown
+  .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-selected):not(
+    .ant-dropdown-menu-item-disabled
+  ):hover {
+  color: var(--app-ink) !important;
+  background-color: var(--app-panel-muted) !important;
+}
+
+.ant-dropdown
+  .ant-dropdown-menu-item-active:not(.ant-dropdown-menu-item-selected):not(
+    .ant-dropdown-menu-item-disabled
+  ):not(:hover) {
+  background-color: var(--app-panel) !important;
+}
+
 .assessment-schedule-picker-dropdown
   .ant-picker-time-panel
   .ant-picker-content {

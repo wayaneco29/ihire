@@ -66,6 +66,7 @@ export function FormDatePicker<T extends FieldValues>(
         >
           <DatePicker
             {...pickerProps}
+            inputReadOnly
             aria-describedby={
               fieldState.error
                 ? `${pickerId}-error`

@@ -52,6 +52,7 @@ export function FormYearPicker<T extends FieldValues>(
           required={required}
         >
           <DatePicker
+            inputReadOnly
             aria-describedby={
               fieldState.error
                 ? `${pickerId}-error`
