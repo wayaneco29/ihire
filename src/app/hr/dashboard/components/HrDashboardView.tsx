@@ -7,7 +7,7 @@ import {
   UsersIcon,
   ClockIcon,
 } from "@heroicons/react/24/outline";
-import { Button } from "@/components/ui/Button";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import type { PostingDisplayStatus } from "@/utils/job-posting-status";
 import { PostingStatusPill } from "../../postings/components/PostingStatusPill";
 
@@ -107,30 +107,18 @@ export function HrDashboardView({
       </section>
       <section className="mt-10" aria-labelledby="job-postings-title">
         <div className="flex flex-col gap-3">
-          <nav
-            aria-label="Filter postings"
-            className="flex max-w-full flex-wrap items-center gap-x-6 border-b border-line"
-          >
-            {filters.map((option) => (
-              <Button
-                aria-pressed={filter === option.id}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  filter === option.id
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted hover:border-line-strong hover:text-ink"
-                }`}
-                key={option.id}
-                onClick={() => setFilter(option.id)}
-                type="button"
-                variant="unstyled"
-              >
-                {option.label}
-                <span className="text-xs text-muted tabular-nums">
-                  {option.count}
-                </span>
-              </Button>
-            ))}
-          </nav>
+          <FilterTabs
+            ariaLabel="Filter postings"
+            mode="buttons"
+            onChange={setFilter}
+            options={filters.map((option) => ({
+              key: option.id,
+              value: option.id,
+              label: option.label,
+              count: option.count,
+            }))}
+            value={filter}
+          />
         </div>
 
         {!postings.length ? (

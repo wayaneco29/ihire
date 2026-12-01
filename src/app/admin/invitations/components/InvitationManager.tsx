@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { FormInput, FormRadio } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import type { Tables } from "@/types/database";
 import {
@@ -266,24 +267,18 @@ export function InvitationManager({
               Staff invitation links and their current status
             </p>
           </div>
-          <div
-            aria-label="Filter invitation history"
-            className="flex max-w-full flex-wrap gap-1 rounded-lg border border-line-subtle bg-panel-muted p-1"
-            role="group"
-          >
-            {historyFilters.map((filter) => (
-              <button
-                aria-pressed={historyFilter === filter.key}
-                className={`inline-flex min-h-11 items-center justify-center rounded-sm px-4 text-sm font-semibold cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${historyFilter === filter.key ? "border-b-3 border-brand-gold bg-panel text-ink" : "text-muted hover:text-ink"}`}
-                key={filter.key}
-                onClick={() => setHistoryFilter(filter.key)}
-                type="button"
-              >
-                {filter.key}
-                <span className="ml-1 opacity-75">{filter.count}</span>
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            ariaLabel="Filter invitation history"
+            mode="buttons"
+            onChange={setHistoryFilter}
+            options={historyFilters.map((filter) => ({
+              key: filter.key,
+              value: filter.key,
+              label: filter.key,
+              count: filter.count,
+            }))}
+            value={historyFilter}
+          />
         </div>
 
         {visibleInvitations.length === 0 ? (

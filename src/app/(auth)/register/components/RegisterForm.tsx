@@ -10,9 +10,18 @@ import { Button } from "@/components/ui/Button";
 import { FormLoading } from "@/components/ui/FormLoading";
 import { AuthPageFrame } from "../../components/AuthPageFrame";
 import { createApplicantAccount, requestApplicantSignupOtp } from "../actions";
-import { registerSchema, signupCodeSchema, type RegisterValues } from "../schema";
+import {
+  registerSchema,
+  signupCodeSchema,
+  type RegisterValues,
+} from "../schema";
 
-type Challenge = { challengeId: string; phoneNumber: string; expiresAt: number; resendAt: number };
+type Challenge = {
+  challengeId: string;
+  phoneNumber: string;
+  expiresAt: number;
+  resendAt: number;
+};
 
 export function RegisterForm() {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
@@ -23,10 +32,16 @@ export function RegisterForm() {
   const [accountReady, setAccountReady] = useState<string | null>(null);
   const form = useForm<RegisterValues>({
     resolver: yupResolver(registerSchema),
-    defaultValues: { email: "", phoneNumber: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      email: "",
+      phoneNumber: "",
+      password: "",
+      confirmPassword: "",
+    },
   });
   const codeForm = useForm<{ code: string }>({
-    resolver: yupResolver(signupCodeSchema), defaultValues: { code: "" },
+    resolver: yupResolver(signupCodeSchema),
+    defaultValues: { code: "" },
   });
 
   useEffect(() => {
@@ -35,12 +50,20 @@ export function RegisterForm() {
     return () => window.clearInterval(timer);
   }, [challenge]);
 
-  const expiresIn = challenge ? Math.max(0, Math.ceil((challenge.expiresAt - now) / 1000)) : 0;
-  const resendIn = challenge ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000)) : 0;
-  const busy = form.formState.isSubmitting || codeForm.formState.isSubmitting || resending || redirecting;
+  const expiresIn = challenge
+    ? Math.max(0, Math.ceil((challenge.expiresAt - now) / 1000))
+    : 0;
+  const resendIn = challenge
+    ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000))
+    : 0;
+  const busy =
+    form.formState.isSubmitting ||
+    codeForm.formState.isSubmitting ||
+    resending ||
+    redirecting;
 
   function showError(content: string) {
-    void messageApi.error({ content, key: 'signup-error', duration: 5 });
+    void messageApi.error({ content, key: "signup-error", duration: 5 });
   }
 
   function showCodeScreen(next: Challenge) {
@@ -50,9 +73,10 @@ export function RegisterForm() {
   }
 
   const sendCode = form.handleSubmit(async (values) => {
-
     try {
       const result = await requestApplicantSignupOtp(values);
+
+      console.log(result);
       if (!result.success) return showError(result.message);
       showCodeScreen(result);
     } catch {
@@ -64,7 +88,11 @@ export function RegisterForm() {
     if (!challenge || resending || Date.now() >= challenge.expiresAt) return;
 
     try {
-      const result = await createApplicantAccount({ ...form.getValues(), challengeId: challenge.challengeId, code });
+      const result = await createApplicantAccount({
+        ...form.getValues(),
+        challengeId: challenge.challengeId,
+        code,
+      });
       if (!result.success) return showError(result.message);
       // Clear the password once account creation has succeeded.
       form.reset();
@@ -78,7 +106,9 @@ export function RegisterForm() {
       }
     } catch {
       setRedirecting(false);
-      showError("Verification could not finish. If your account was created, use Sign in below; otherwise request a new code.");
+      showError(
+        "Verification could not finish. If your account was created, use Sign in below; otherwise request a new code.",
+      );
     }
   });
 
@@ -100,45 +130,146 @@ export function RegisterForm() {
   return (
     <AuthPageFrame>
       {contextHolder}
-      {busy && <FormLoading message={redirecting ? "Opening your dashboard…" : codeForm.formState.isSubmitting ? "Signing you up…" : "Sending verification code…"} />}
+      {busy && (
+        <FormLoading
+          message={
+            redirecting
+              ? "Opening your dashboard…"
+              : codeForm.formState.isSubmitting
+                ? "Signing you up…"
+                : "Sending verification code…"
+          }
+        />
+      )}
       <section hidden={busy}>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          {accountReady ? "Your account is ready" : challenge ? "Verify your mobile number" : "Create your account"}
+          {accountReady
+            ? "Your account is ready"
+            : challenge
+              ? "Verify your mobile number"
+              : "Create your account"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          {accountReady ? accountReady : challenge
-            ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
-            : "Create your applicant account with a verified Philippine mobile number."}
+          {accountReady
+            ? accountReady
+            : challenge
+              ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
+              : "Create your applicant account with a verified Philippine mobile number."}
         </p>
 
-
-        {!accountReady && (!challenge ? (
-          <form className="mt-7 space-y-4" onSubmit={sendCode}>
-            <FormInput autoComplete="email" control={form.control} label="Email address" name="email" required type="email" disabled={busy} />
-            <FormInput autoComplete="tel-national" control={form.control} label="Mobile number" name="phoneNumber" required
-              addonBefore={<span aria-label="Philippines country code">+63</span>} inputMode="numeric" maxLength={10}
-              disabled={busy} hint="Enter the 10 digits after +63, starting with 9." />
-            <FormInput autoComplete="new-password" control={form.control} label="Password" name="password" required type="password" disabled={busy} />
-            <FormInput autoComplete="new-password" control={form.control} label="Confirm password" name="confirmPassword" required type="password" disabled={busy} />
-            <Button block type="submit" loading={form.formState.isSubmitting} variant="filled">Send verification code</Button>
-          </form>
-        ) : (
-          <form className="mt-7 space-y-4" onSubmit={verifyCode}>
-            <FormOtp key={challenge.challengeId} control={codeForm.control} name="code" label="Verification code" required disabled={busy || expiresIn === 0} />
-            <p className="text-center text-sm text-muted" role="timer" aria-live="off">
-              {expiresIn > 0 ? `Code expires in ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}` : "This code has expired. Request a new code below."}
-            </p>
-            <Button block type="submit" loading={codeForm.formState.isSubmitting} disabled={busy || expiresIn === 0} variant="filled">Verify and sign in</Button>
-            <Button block type="button" loading={resending} disabled={busy || resendIn > 0} onClick={resendCode} variant="bordered">
-              {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
-            </Button>
-            <Button block type="button" disabled={busy} variant="bordered" onClick={() => { setChallenge(null); codeForm.reset(); }}>
-              Change signup details
-            </Button>
-          </form>
-        ))}
+        {!accountReady &&
+          (!challenge ? (
+            <form className="mt-7 space-y-4" onSubmit={sendCode}>
+              <FormInput
+                autoComplete="email"
+                control={form.control}
+                label="Email address"
+                name="email"
+                required
+                type="email"
+                disabled={busy}
+              />
+              <FormInput
+                autoComplete="tel-national"
+                control={form.control}
+                label="Mobile number"
+                name="phoneNumber"
+                required
+                addonBefore={
+                  <span aria-label="Philippines country code">+63</span>
+                }
+                inputMode="numeric"
+                maxLength={10}
+                disabled={busy}
+                hint="Enter the 10 digits after +63, starting with 9."
+              />
+              <FormInput
+                autoComplete="new-password"
+                control={form.control}
+                label="Password"
+                name="password"
+                required
+                type="password"
+                disabled={busy}
+              />
+              <FormInput
+                autoComplete="new-password"
+                control={form.control}
+                label="Confirm password"
+                name="confirmPassword"
+                required
+                type="password"
+                disabled={busy}
+              />
+              <Button
+                block
+                type="submit"
+                loading={form.formState.isSubmitting}
+                variant="filled"
+              >
+                Send verification code
+              </Button>
+            </form>
+          ) : (
+            <form className="mt-7 space-y-4" onSubmit={verifyCode}>
+              <FormOtp
+                key={challenge.challengeId}
+                control={codeForm.control}
+                name="code"
+                label="Verification code"
+                required
+                disabled={busy || expiresIn === 0}
+              />
+              <p
+                className="text-center text-sm text-muted"
+                role="timer"
+                aria-live="off"
+              >
+                {expiresIn > 0
+                  ? `Code expires in ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}`
+                  : "This code has expired. Request a new code below."}
+              </p>
+              <Button
+                block
+                type="submit"
+                loading={codeForm.formState.isSubmitting}
+                disabled={busy || expiresIn === 0}
+                variant="filled"
+              >
+                Verify and sign in
+              </Button>
+              <Button
+                block
+                type="button"
+                loading={resending}
+                disabled={busy || resendIn > 0}
+                onClick={resendCode}
+                variant="bordered"
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+              </Button>
+              <Button
+                block
+                type="button"
+                disabled={busy}
+                variant="bordered"
+                onClick={() => {
+                  setChallenge(null);
+                  codeForm.reset();
+                }}
+              >
+                Change signup details
+              </Button>
+            </form>
+          ))}
         <p className="mt-5 text-center text-sm text-muted">
-          Already registered? <Link className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark" href="/">Sign in</Link>
+          Already registered?{" "}
+          <Link
+            className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
+            href="/"
+          >
+            Sign in
+          </Link>
         </p>
       </section>
     </AuthPageFrame>

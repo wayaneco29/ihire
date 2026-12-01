@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import dayjs from "dayjs";
 import { Button } from "@/components/ui/Button";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import { useNotifications } from "@/context/NotificationContext";
 import { formatDate } from "@/utils/format-date";
 import {
@@ -143,28 +144,19 @@ export function NotificationList({
           </Link>
         </section>
       )}
-      <nav aria-label="Filter notifications" className="mt-5">
-        <ul className="flex flex-wrap gap-2">
-          {filterOptions.map((option) => (
-            <li key={option.id}>
-              <Button
-                aria-pressed={activeFilter === option.id}
-                className={`inline-flex min-h-9! items-center gap-1.5 rounded-full border px-4 text-sm! font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  activeFilter === option.id
-                    ? "border-primary bg-primary text-on-primary"
-                    : "border-line bg-panel text-muted hover:bg-panel-muted"
-                }`}
-                onClick={() => setActiveFilter(option.id)}
-                type="button"
-                variant="unstyled"
-              >
-                <span>{option.label}</span>
-                <span>{option.count}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <FilterTabs
+        ariaLabel="Filter notifications"
+        className="mt-5"
+        mode="buttons"
+        onChange={setActiveFilter}
+        options={filterOptions.map((option) => ({
+          key: option.id,
+          value: option.id,
+          label: option.label,
+          count: option.count,
+        }))}
+        value={activeFilter}
+      />
       {notificationGroups.length === 0 ? (
         <p className="mt-6 text-sm text-muted">
           No {activeFilter === "applications" ? "application" : "document"}{" "}

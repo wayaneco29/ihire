@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type ApplicantOtpPurpose = "SIGNUP" | "LOGIN" | "ENROLLMENT";
@@ -35,6 +36,40 @@ export function normalizePhilippinePhone(value: string) {
   return `+63${national}`;
 }
 
+function isLocalSmsGatewayHost(hostname: string) {
+  const host = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
+
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "host.docker.internal" ||
+    host.endsWith(".local") ||
+    host.endsWith(".lan")
+  ) {
+    return true;
+  }
+
+  if (isIP(host) === 4) {
+    const [first, second] = host.split(".").map(Number);
+    return (
+      first === 10 ||
+      first === 127 ||
+      (first === 172 && second >= 16 && second <= 31) ||
+      (first === 192 && second === 168) ||
+      (first === 169 && second === 254)
+    );
+  }
+
+  if (isIP(host) === 6) {
+    return host === "::1" || /^(fc|fd)/.test(host) || /^fe[89ab]/.test(host);
+  }
+
+  return !host.includes(".") && !host.includes(":");
+}
+
 async function sendSms(phoneNumber: string, code: string) {
   const endpoint = process.env.SMS_GATEWAY_URL;
   const username = process.env.SMS_GATEWAY_USERNAME;
@@ -43,9 +78,13 @@ async function sendSms(phoneNumber: string, code: string) {
     throw new Error("The SMS gateway is not configured.");
   }
   const url = new URL(endpoint);
-  if (url.protocol !== "https:") {
+  const allowsLocalHttp =
+    process.env.NODE_ENV === "development" &&
+    url.protocol === "http:" &&
+    isLocalSmsGatewayHost(url.hostname);
+  if (url.protocol !== "https:" && !allowsLocalHttp) {
     throw new Error(
-      "The SMS gateway must use its public HTTPS /message endpoint.",
+      "The SMS gateway must use HTTPS, except for local HTTP URLs during development.",
     );
   }
 
@@ -55,7 +94,7 @@ async function sendSms(phoneNumber: string, code: string) {
     cache: "no-store",
     headers: {
       authorization: `Basic ${credentials}`,
-      "content-type": "application/json",
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       textMessage: {

@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Input, message, Modal } from "antd";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/Button";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatDate } from "@/utils/format-date";
@@ -235,43 +236,20 @@ export function DocumentTypeCard({
             type="search"
             value={search}
           />
-          <div
-            className="flex flex-wrap gap-2"
-            aria-label="Filter certificates by status"
-          >
-            {[
-              {
-                key: "ALL",
-                label: <span className="text-sm! px-2">All</span>,
-              },
-              {
-                key: "FOR_REVIEW",
-                label: <span className="text-sm! px-2">For review</span>,
-              },
-              {
-                key: "VERIFIED",
-                label: <span className="text-sm! px-2">Verified</span>,
-              },
-            ].map((filter) => (
-              <Button
-                aria-pressed={statusFilter === filter.key}
-                className={`inline-flex min-h-9! items-center justify-center px-4 rounded-full cursor-pointer border text-xs! font-semibold transition ${
-                  statusFilter === filter.key
-                    ? "border-primary bg-primary text-on-primary"
-                    : "border-line text-muted hover:border-primary/40 hover:text-primary"
-                }`}
-                key={filter.key}
-                onClick={() => {
-                  setStatusFilter(filter.key);
-                  setShowAll(false);
-                }}
-                type="button"
-                variant="unstyled"
-              >
-                {filter.label}
-              </Button>
-            ))}
-          </div>
+          <FilterTabs
+            ariaLabel="Filter certificates by status"
+            mode="buttons"
+            onChange={(value) => {
+              setStatusFilter(value);
+              setShowAll(false);
+            }}
+            options={[
+              { key: "ALL", value: "ALL", label: "All" },
+              { key: "FOR_REVIEW", value: "FOR_REVIEW", label: "For review" },
+              { key: "VERIFIED", value: "VERIFIED", label: "Verified" },
+            ]}
+            value={statusFilter}
+          />
         </div>
 
         <ul className="divide-y divide-line-subtle">

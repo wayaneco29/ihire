@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, BriefcaseIcon } from "@heroicons/react/24/outline";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import {
   TableEmptyRow,
   TableEmptyState,
@@ -129,39 +130,37 @@ export function ReviewQueueList({
   }
 
   const selectedJob = jobs.find((job) => job.job_id === selectedJobId);
+  const statusOptions = [
+    { value: undefined, label: "All statuses" },
+    ...REVIEW_QUEUE_STATUS_OPTIONS,
+  ]
+    .filter(
+      (item) =>
+        !["QUALIFIED", "NOT_QUALIFIED"].includes(
+          item.value as "QUALIFIED" | "NOT_QUALIFIED",
+        ),
+    )
+    .map((option) => ({
+      key: option.value ?? "ALL",
+      value: option.value,
+      label: option.label,
+      href: reviewQueueHref(
+        selectedJobId,
+        1,
+        option.value,
+        selectedPositionId,
+      ),
+    }));
   const statusFilter = (
-    <nav aria-label="Filter applications by status">
+    <div>
       <p className="mb-2 text-sm font-semibold text-ink">Application status</p>
-      <div className="flex flex-wrap gap-2">
-        {[
-          { value: undefined, label: "All statuses" },
-          ...REVIEW_QUEUE_STATUS_OPTIONS,
-        ]
-          .filter(
-            (item) =>
-              !["QUALIFIED", "NOT_QUALIFIED"].includes(
-                item.value as "QUALIFIED" | "NOT_QUALIFIED",
-              ),
-          )
-          .map((option) => (
-            <Link
-              aria-current={
-                selectedStatus === option.value ? "page" : undefined
-              }
-              className={`inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selectedStatus === option.value ? "border-primary bg-primary-light text-primary" : "border-line bg-panel text-muted hover:border-primary hover:text-primary"}`}
-              href={reviewQueueHref(
-                selectedJobId,
-                1,
-                option.value,
-                selectedPositionId,
-              )}
-              key={option.value ?? "ALL"}
-            >
-              {option.label}
-            </Link>
-          ))}
-      </div>
-    </nav>
+      <FilterTabs
+        ariaLabel="Filter applications by status"
+        mode="links"
+        options={statusOptions}
+        value={selectedStatus}
+      />
+    </div>
   );
   if (!selectedJob) {
     return (

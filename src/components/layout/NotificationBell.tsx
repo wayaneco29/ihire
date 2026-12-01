@@ -167,7 +167,7 @@ export function NotificationBell() {
           size="small"
           overflowCount={99}
         >
-          <BellIcon className="size-5 text-muted" />
+          <BellIcon className="size-5 text-primary" />
         </Badge>
         Notifications
       </Button>

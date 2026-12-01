@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { FormSelect } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatDate } from "@/utils/format-date";
@@ -179,22 +180,25 @@ export function AssignmentManager({
               here.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              aria-current={filter === "all" ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold ${filter === "all" ? "border-primary bg-primary-light text-primary" : "border-line-strong text-ink hover:bg-panel-muted"}`}
-              href={filterHref("all")}
-            >
-              All open
-            </Link>
-            <Link
-              aria-current={filter === "unassigned" ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold ${filter === "unassigned" ? "border-primary bg-primary-light text-primary" : "border-line-strong text-ink hover:bg-panel-muted"}`}
-              href={filterHref("unassigned")}
-            >
-              Unassigned
-            </Link>
-          </div>
+          <FilterTabs
+            ariaLabel="Filter current workload"
+            mode="links"
+            options={[
+              {
+                key: "all",
+                value: "all",
+                label: "All open",
+                href: filterHref("all"),
+              },
+              {
+                key: "unassigned",
+                value: "unassigned",
+                label: "Unassigned",
+                href: filterHref("unassigned"),
+              },
+            ]}
+            value={filter}
+          />
         </div>
         {evaluatorCounts.length > 0 && (
           <ul className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

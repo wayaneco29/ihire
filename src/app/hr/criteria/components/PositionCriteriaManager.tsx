@@ -11,6 +11,7 @@ import { useForm, type Resolver } from "react-hook-form";
 import { FormInput, FormSelect } from "@/components/form";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { Button } from "@/components/ui/Button";
+import { FilterTabs } from "@/components/ui/FilterTabs";
 import { TableEmptyState } from "@/components/ui/TableEmptyState";
 import {
   formatExperienceStandard,
@@ -405,20 +406,18 @@ export function PositionCriteriaManager({
         open={isAddingPosition}
       />
       <div className="rounded-sm bg-panel shadow px-5 py-4">
-        <nav aria-label="Filter positions" className="flex flex-wrap gap-2">
-          {filterOptions.map((option) => (
-            <button
-              aria-pressed={filter === option.key}
-              className={`inline-flex min-h-11 items-center justify-center rounded-full border px-6 text-sm font-semibold cursor-pointer transition-colors ${filter === option.key ? "border-primary/50 bg-primary-light text-ink" : "border-line bg-transparent text-muted hover:bg-panel"}`}
-              key={option.key}
-              onClick={() => setFilter(option.key)}
-              type="button"
-            >
-              <span className="text-sm!">{option.label} </span>
-              <span className="ml-2 font-semibold">{option.count}</span>
-            </button>
-          ))}
-        </nav>
+        <FilterTabs
+          ariaLabel="Filter positions"
+          mode="buttons"
+          onChange={setFilter}
+          options={filterOptions.map((option) => ({
+            key: option.key,
+            value: option.key,
+            label: option.label,
+            count: option.count,
+          }))}
+          value={filter}
+        />
       </div>
 
       <div className="overflow-hidden rounded-lg border border-line bg-panel shadow">

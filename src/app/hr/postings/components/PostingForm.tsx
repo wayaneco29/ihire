@@ -87,7 +87,9 @@ export function PostingForm({
       ? {
           title: posting.title,
           description: posting.description,
-          requirements: posting.requirements.length ? posting.requirements : [""],
+          requirements: posting.requirements.length
+            ? posting.requirements
+            : [""],
           slots: posting.slots,
           deadline: "",
           status: posting.status,
@@ -115,16 +117,29 @@ export function PostingForm({
   const minimumScores = useWatch({ control, name: "minimumScores" }) ?? [];
 
   useEffect(() => {
-    const byPosition = new Map(minimumScores.map((entry) => [entry.position_id, entry.minimum_total_points]));
+    const byPosition = new Map(
+      minimumScores.map((entry) => [
+        entry.position_id,
+        entry.minimum_total_points,
+      ]),
+    );
     const normalized = selectedPositionIds.map((positionId) => ({
       position_id: positionId,
       minimum_total_points: byPosition.get(positionId) ?? null,
     }));
-    if (normalized.length !== minimumScores.length || normalized.some((entry, index) =>
-      entry.position_id !== minimumScores[index]?.position_id ||
-      entry.minimum_total_points !== minimumScores[index]?.minimum_total_points
-    )) {
-      setValue("minimumScores", normalized, { shouldDirty: true, shouldValidate: true });
+    if (
+      normalized.length !== minimumScores.length ||
+      normalized.some(
+        (entry, index) =>
+          entry.position_id !== minimumScores[index]?.position_id ||
+          entry.minimum_total_points !==
+            minimumScores[index]?.minimum_total_points,
+      )
+    ) {
+      setValue("minimumScores", normalized, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     }
   }, [minimumScores, selectedPositionIds, setValue]);
 
@@ -152,12 +167,18 @@ export function PostingForm({
       deadline: values.deadline ? new Date(values.deadline).toISOString() : "",
       scoring: values.positionIds.map((positionId) => ({
         position_id: positionId,
-        rules: values.scoring.find((entry) => entry.position_id === positionId)?.rules ??
-          positions.find((position) => position.id === positionId)?.scoringRules ?? [],
+        rules:
+          values.scoring.find((entry) => entry.position_id === positionId)
+            ?.rules ??
+          positions.find((position) => position.id === positionId)
+            ?.scoringRules ??
+          [],
       })),
       minimumScores: values.positionIds.map((positionId) => ({
         position_id: positionId,
-        minimum_total_points: values.minimumScores.find((entry) => entry.position_id === positionId)?.minimum_total_points ?? null,
+        minimum_total_points:
+          values.minimumScores.find((entry) => entry.position_id === positionId)
+            ?.minimum_total_points ?? null,
       })),
     };
     const result = savedPostingId
@@ -267,12 +288,13 @@ export function PostingForm({
           </div>
           <div className="space-y-5">
             {positions.length === 0 && (
-              <Alert
-                description="Configure an active position and its scoring profile before adding it to a posting."
-                message="No positions are ready to select"
-                showIcon
-                type="warning"
-              />
+              <div className="mb-4!">
+                <Alert
+                  description="Configure an active position and its scoring profile before adding it to a posting."
+                  message="No positions are ready to select"
+                  showIcon
+                />
+              </div>
             )}
             <div className="space-y-4">
               <FormSelect
@@ -346,47 +368,138 @@ export function PostingForm({
           </div>
         </section>
 
-        <section aria-labelledby="posting-scoring-heading" className="grid gap-5 border-t border-line-subtle px-5 py-6 sm:px-7 sm:py-7 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8 lg:gap-10">
+        <section
+          aria-labelledby="posting-scoring-heading"
+          className="grid gap-5 border-t border-line-subtle px-5 py-6 sm:px-7 sm:py-7 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8 lg:gap-10"
+        >
           <div className="max-w-xs">
-            <h3 className="text-base font-semibold text-ink" id="posting-scoring-heading">Scoring rules</h3>
-            <p className="mt-1 text-sm leading-6 text-muted">Use the saved position profile or adjust the point bands for this posting. Publishing locks its scoring rules.</p>
+            <h3
+              className="text-base font-semibold text-ink"
+              id="posting-scoring-heading"
+            >
+              Scoring rules
+            </h3>
+            <p className="mt-1 text-sm leading-6 text-muted">
+              Use the saved position profile or adjust the point bands for this
+              posting. Publishing locks its scoring rules.
+            </p>
           </div>
           <div className="space-y-3">
             {selectedPositionIds.map((positionId) => {
               const position = positions.find((item) => item.id === positionId);
               if (!position) return null;
-              const saved = scoring.find((entry) => entry.position_id === positionId);
+              const saved = scoring.find(
+                (entry) => entry.position_id === positionId,
+              );
               const rules = saved?.rules ?? position.scoringRules;
-              return <div key={positionId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
-                <div><p className="font-semibold text-ink">{position.title}</p><p className="text-xs text-muted">Position profile v{position.scoringProfileVersion} | {saved ? "Saved posting rules" : "Adjust these defaults before publishing"} · {rules.filter((rule) => ["EDUCATION", "TRAINING", "EXPERIENCE"].includes(rule.criterion_key)).map((rule) => `${rule.title} ${rule.points} pts`).join(" · ")}</p></div>
-                <div className="flex flex-wrap gap-2">
-                <Button variant="bordered" disabled={Boolean(posting?.scoringLockedAt)} onClick={() => {
-                  const current = getValues("scoring");
-                  const next = current.filter((entry) => entry.position_id !== positionId);
-                  next.push({ position_id: positionId, rules: position.scoringRules });
-                  setValue("scoring", next, { shouldDirty: true, shouldValidate: true });
-                }}>Load latest defaults</Button>
-                <ScoringProfileEditor title={`${position.title} posting rules`} rules={rules} disabled={Boolean(posting?.scoringLockedAt)} requireComplete={true} label={posting?.scoringLockedAt ? "Rules locked" : "Edit posting rules"} onSave={async (nextRules) => {
-                  const current = getValues("scoring");
-                  const next = current.filter((entry) => entry.position_id !== positionId);
-                  next.push({ position_id: positionId, rules: nextRules });
-                  setValue("scoring", next, { shouldDirty: true, shouldValidate: true });
-                  return { success: true, message: "Posting rules updated." };
-                }} />
+              return (
+                <div
+                  key={positionId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4"
+                >
+                  <div>
+                    <p className="font-semibold text-ink">{position.title}</p>
+                    <p className="text-xs text-muted">
+                      Position profile v{position.scoringProfileVersion} |{" "}
+                      {saved
+                        ? "Saved posting rules"
+                        : "Adjust these defaults before publishing"}{" "}
+                      ·{" "}
+                      {rules
+                        .filter((rule) =>
+                          ["EDUCATION", "TRAINING", "EXPERIENCE"].includes(
+                            rule.criterion_key,
+                          ),
+                        )
+                        .map((rule) => `${rule.title} ${rule.points} pts`)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="bordered"
+                      disabled={Boolean(posting?.scoringLockedAt)}
+                      onClick={() => {
+                        const current = getValues("scoring");
+                        const next = current.filter(
+                          (entry) => entry.position_id !== positionId,
+                        );
+                        next.push({
+                          position_id: positionId,
+                          rules: position.scoringRules,
+                        });
+                        setValue("scoring", next, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }}
+                    >
+                      Load latest defaults
+                    </Button>
+                    <ScoringProfileEditor
+                      title={`${position.title} posting rules`}
+                      rules={rules}
+                      disabled={Boolean(posting?.scoringLockedAt)}
+                      requireComplete={true}
+                      label={
+                        posting?.scoringLockedAt
+                          ? "Rules locked"
+                          : "Edit posting rules"
+                      }
+                      onSave={async (nextRules) => {
+                        const current = getValues("scoring");
+                        const next = current.filter(
+                          (entry) => entry.position_id !== positionId,
+                        );
+                        next.push({
+                          position_id: positionId,
+                          rules: nextRules,
+                        });
+                        setValue("scoring", next, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                        return {
+                          success: true,
+                          message: "Posting rules updated.",
+                        };
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>;
+              );
             })}
-            {posting?.scoringLockedAt && <Alert className="mt-3" message="These scoring rules were locked when the posting was published." type="info" showIcon />}
+            {posting?.scoringLockedAt && (
+              <Alert
+                className="mt-3"
+                message="These scoring rules were locked when the posting was published."
+                type="info"
+                showIcon
+              />
+            )}
             <div className="mt-4 rounded-xl border border-line bg-panel-muted p-4">
-              <h4 className="font-semibold text-ink">Automatic disqualification cutoff</h4>
-              <p className="mt-1 text-sm leading-6 text-muted">Applications are disqualified only after every configured criterion has points. A total below this value is marked Not Qualified; a tie passes.</p>
+              <h4 className="font-semibold text-ink">
+                Automatic disqualification cutoff
+              </h4>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                Applications are disqualified only after every configured
+                criterion has points. A total below this value is marked Not
+                Qualified; a tie passes.
+              </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {selectedPositionIds.map((positionId, index) => {
-                  const position = positions.find((item) => item.id === positionId);
-                  const savedMinimum = posting?.minimumScores.find((entry) => entry.position_id === positionId)?.minimum_total_points;
-                  const grandfatheredWithoutMinimum = posting?.status === "OPEN" &&
-                    posting.positionIds.includes(positionId) && savedMinimum == null;
-                  const required = postingStatus === "OPEN" && !grandfatheredWithoutMinimum;
+                  const position = positions.find(
+                    (item) => item.id === positionId,
+                  );
+                  const savedMinimum = posting?.minimumScores.find(
+                    (entry) => entry.position_id === positionId,
+                  )?.minimum_total_points;
+                  const grandfatheredWithoutMinimum =
+                    posting?.status === "OPEN" &&
+                    posting.positionIds.includes(positionId) &&
+                    savedMinimum == null;
+                  const required =
+                    postingStatus === "OPEN" && !grandfatheredWithoutMinimum;
                   const hint = required
                     ? "Required before a new posting opens."
                     : grandfatheredWithoutMinimum && postingStatus === "OPEN"
@@ -488,9 +601,9 @@ export function PostingForm({
           <Button
             disabled={isSubmitting}
             onClick={() =>
-            router.push(
-              posting ? `/hr/postings/${posting.id}` : "/hr/postings",
-            )
+              router.push(
+                posting ? `/hr/postings/${posting.id}` : "/hr/postings",
+              )
             }
             variant="bordered"
           >
