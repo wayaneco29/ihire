@@ -18,7 +18,10 @@ import {
   FormSelect,
   FormYearPicker,
 } from "@/components/form";
-import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import {
+  EDUCATION_LEVEL_OPTIONS,
+  GRADUATE_DEGREE_TYPE_OPTIONS,
+} from "@/constants/pds-options";
 import type { Json } from "@/types/database";
 import { savePdsEducationStep } from "../../actions/steps-one-three";
 import { usePdsStepAutosave } from "../../hooks/usePdsStepAutosave";
@@ -64,10 +67,7 @@ function EducationFields({
             control={control}
             label="Graduate degree type"
             name={`education.${index}.graduate_degree_type`}
-            options={[
-              { label: "Master's", value: "MASTERS" },
-              { label: "Doctorate", value: "DOCTORATE" },
-            ]}
+            options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
             placeholder="Choose degree type"
             required
           />

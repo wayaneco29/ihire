@@ -1,3 +1,5 @@
+import type { TorEducationDetails } from "./tor-education-details";
+
 export type ReviewerDocument = {
   documentId: string;
   documentType: string;
@@ -14,6 +16,7 @@ export type ReviewerDocument = {
   totalUnits: number | null;
   isGraduated: boolean | null;
   currentHighestEducationLevel: string | null;
+  educationDetails: TorEducationDetails | null;
   ocrTrainingHours: number | null;
   ocrTotalUnits: number | null;
   ocrConfidence: number | null;

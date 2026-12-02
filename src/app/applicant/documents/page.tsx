@@ -83,23 +83,21 @@ export default async function ApplicantDocumentsPage() {
   const submittedPds = pdsVersionsResult.data?.find(
     (version) => version.status === "SUBMITTED",
   );
-  const activeTrainingPds =
+  const activePds =
     pdsVersionsResult.data?.find((version) => version.status === "DRAFT") ??
     submittedPds;
-  const [trainingResult, educationResult] = activeTrainingPds
+  const [trainingResult, educationResult] = activePds
     ? await Promise.all([
         applicant.supabase
           .from("pds_learning_development")
           .select("id, title, hours, sort_order")
-          .eq("pds_version_id", activeTrainingPds.id)
+          .eq("pds_version_id", activePds.id)
           .order("sort_order"),
-        submittedPds
-          ? applicant.supabase
-              .from("pds_education")
-              .select("id, level, school_name, degree_course")
-              .eq("pds_version_id", submittedPds.id)
-              .order("sort_order")
-          : Promise.resolve({ data: [], error: null }),
+        applicant.supabase
+          .from("pds_education")
+          .select("id, level, school_name, degree_course")
+          .eq("pds_version_id", activePds.id)
+          .order("sort_order"),
       ])
     : [
         { data: [], error: pdsVersionsResult.error },

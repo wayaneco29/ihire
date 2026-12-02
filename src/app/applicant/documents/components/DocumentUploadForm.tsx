@@ -7,11 +7,22 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import { FormCheckbox } from "@/components/form/FormCheckbox";
+import { FieldFrame } from "@/components/form/FieldFrame";
 import { FormDatePicker } from "@/components/form/FormDatePicker";
 import { FormInput } from "@/components/form/FormInput";
 import { FormSelect } from "@/components/form/FormSelect";
 import { FormUpload } from "@/components/form/FormUpload";
-import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import { FormYearPicker } from "@/components/form/FormYearPicker";
+import {
+  GRADUATE_DEGREE_TYPE_OPTIONS,
+  PDS_EDUCATION_NOT_LINKED_VALUE,
+  TOR_EDUCATION_LEVEL_OPTIONS,
+} from "@/constants/pds-options";
+import {
+  MAX_DOCUMENT_FILE_SIZE_BYTES,
+  MAX_DOCUMENT_FILE_SIZE_LABEL,
+} from "@/constants/documents";
+import { predictEducationEndYear } from "@/utils/predict-education-end-year";
 import type { DocumentOcrResult } from "../ocr";
 import { documentUploadSchema, type DocumentUploadValues } from "../schema";
 import { uploadApplicantDocument } from "../actions";
@@ -98,9 +109,24 @@ export function DocumentUploadForm({
         : "",
       pdsEducationId: "",
       currentHighestEducationLevel: "",
+      schoolName: "",
+      degreeCourse: "",
+      periodFrom: null,
+      periodTo: null,
+      highestLevelUnitsEarned: "",
+      honorsReceived: "",
+      graduateDegreeType: "",
     },
   });
-  const isGraduated = isTranscript && form.watch("isGraduated") === true;
+  const currentHighestEducationLevel = form.watch(
+    "currentHighestEducationLevel",
+  );
+  const isGraduateStudies =
+    isTranscript && currentHighestEducationLevel === "GRADUATE_STUDIES";
+  const isManualEducationEntry =
+    isTranscript &&
+    form.watch("pdsEducationId") === PDS_EDUCATION_NOT_LINKED_VALUE;
+  const isGraduated = isGraduateStudies && form.watch("isGraduated") === true;
 
   useEffect(() => {
     onProcessingChange?.(busy);
@@ -122,6 +148,7 @@ export function DocumentUploadForm({
 
   function onSelectedFileChange(file: File | undefined) {
     const requestId = ++ocrRequestId.current;
+    if (file) form.clearErrors("files");
     setSelectedFile(file ?? null);
     setPreviewUrl(
       file?.type.startsWith("image/") ? URL.createObjectURL(file) : null,
@@ -208,6 +235,8 @@ export function DocumentUploadForm({
         }
       } else if (
         isTranscript &&
+        form.getValues("currentHighestEducationLevel") === "GRADUATE_STUDIES" &&
+        !form.getValues("isGraduated") &&
         result.totalUnits != null &&
         form.getValues("totalUnits") == null
       ) {
@@ -236,15 +265,22 @@ export function DocumentUploadForm({
       setMessage("Choose a document file.");
       return;
     }
+    if (uploadFile.size > MAX_DOCUMENT_FILE_SIZE_BYTES) {
+      form.setError("files", {
+        type: "maxSize",
+        message: `Files must be ${MAX_DOCUMENT_FILE_SIZE_LABEL} or smaller.`,
+      });
+      return;
+    }
     if (isTrainingCertificate && values.trainingHours == null) {
       form.setError("trainingHours", {
         message: "Enter the hours rendered on the certificate.",
       });
       return;
     }
-    if (isTranscript && !values.isGraduated && values.totalUnits == null) {
+    if (isGraduateStudies && !values.isGraduated && values.totalUnits == null) {
       form.setError("totalUnits", {
-        message: "Enter the total units shown on the transcript.",
+        message: "Enter the total graduate units earned.",
       });
       return;
     }
@@ -267,15 +303,39 @@ export function DocumentUploadForm({
       );
     }
     if (isTranscript) {
-      formData.set("is_graduated", String(values.isGraduated));
+      const manualEducationEntry =
+        values.pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE;
+      formData.set(
+        "is_graduated",
+        isGraduateStudies && manualEducationEntry
+          ? String(values.isGraduated)
+          : "",
+      );
       formData.set(
         "total_units",
-        values.isGraduated ? "" : String(values.totalUnits),
+        isGraduateStudies && manualEducationEntry && !values.isGraduated
+          ? String(values.totalUnits)
+          : "",
       );
       formData.set("pds_education_id", values.pdsEducationId ?? "");
       formData.set(
         "current_highest_education_level",
         values.currentHighestEducationLevel ?? "",
+      );
+      formData.set("school_name", values.schoolName ?? "");
+      formData.set("degree_course", values.degreeCourse ?? "");
+      formData.set("period_from", String(values.periodFrom ?? ""));
+      formData.set("period_to", String(values.periodTo ?? ""));
+      formData.set(
+        "highest_level_units_earned",
+        values.highestLevelUnitsEarned ?? "",
+      );
+      formData.set("honors_received", values.honorsReceived ?? "");
+      formData.set(
+        "graduate_degree_type",
+        isGraduateStudies && manualEducationEntry
+          ? (values.graduateDegreeType ?? "")
+          : "",
       );
     }
     if (ocrResult) {
@@ -307,6 +367,13 @@ export function DocumentUploadForm({
         pdsLearningDevelopmentId: "",
         pdsEducationId: "",
         currentHighestEducationLevel: "",
+        schoolName: "",
+        degreeCourse: "",
+        periodFrom: null,
+        periodTo: null,
+        highestLevelUnitsEarned: "",
+        honorsReceived: "",
+        graduateDegreeType: "",
       });
       setSelectedFile(null);
       setPreviewUrl(null);
@@ -315,19 +382,20 @@ export function DocumentUploadForm({
       const pdsSyncMessage = result.pdsSynced
         ? " The linked PDS training entry was updated in your draft. Submit the updated PDS when ready."
         : "";
+      const pdsEducationSyncMessage = result.pdsEducationSynced
+        ? " The TOR education details were added to your PDS draft. Submit the PDS draft when ready to make the update active."
+        : "";
       const uploadSuccessMessage = replacementDocument
         ? `Certificate file updated with ${values.trainingHours} hours.`
         : isTrainingCertificate
           ? `Certificate uploaded with ${values.trainingHours} hours. Add another certificate or close this form.`
           : isTranscript
-            ? values.isGraduated
-              ? "Transcript uploaded with your graduation status and current highest educational attainment recorded."
-              : `Transcript uploaded with ${values.totalUnits} units and your current highest educational attainment recorded.`
+            ? `${values.currentHighestEducationLevel === "COLLEGE" ? "College" : "Graduate Studies"} TOR uploaded with its education details recorded.`
             : `Version ${result.version} uploaded.`;
       const submissionMessage = result.submittedForReview
         ? " Your corrected document was sent to the Document Reviewer immediately."
         : " It will be submitted automatically at midnight Philippine time, even if you close your browser. Use Submit all for review to send it sooner.";
-      const successMessage = `${uploadSuccessMessage}${submissionMessage}${pdsSyncMessage}`;
+      const successMessage = `${uploadSuccessMessage}${submissionMessage}${pdsSyncMessage}${pdsEducationSyncMessage}`;
       if (onSuccess) onSuccess(successMessage);
       else setMessage(successMessage);
       router.refresh();
@@ -359,9 +427,27 @@ export function DocumentUploadForm({
         }
         label={isTrainingCertificate ? "Certificate file" : "Document file"}
         maxCount={1}
+        maxFileSize={MAX_DOCUMENT_FILE_SIZE_BYTES}
         name="files"
         disabled={busy}
         onFileChange={onSelectedFileChange}
+        onFileRejected={(file) => {
+          ocrRequestId.current += 1;
+          setSelectedFile(null);
+          setPreviewUrl(null);
+          setOcrResult(null);
+          setOcrProgress(null);
+          setOcrError(null);
+          setProcessingFile(false);
+          form.setValue("files", [], {
+            shouldDirty: true,
+            shouldTouch: true,
+          });
+          form.setError("files", {
+            type: "maxSize",
+            message: `${file.name} exceeds the ${MAX_DOCUMENT_FILE_SIZE_LABEL} limit. Choose a smaller file.`,
+          });
+        }}
         previewAlt={
           selectedFile ? `Preview of ${selectedFile.name}` : undefined
         }
@@ -426,60 +512,201 @@ export function DocumentUploadForm({
         </div>
       )}
       {isTranscript && (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <FormCheckbox
-              control={form.control}
-              disabled={busy}
-              label="I have graduated from this education level"
-              name="isGraduated"
-            />
-          </div>
+        <div className="mt-3 space-y-4">
           <FormSelect
             control={form.control}
             disabled={busy}
-            label="Highest college or graduate studies attainment"
+            label="Education level for this TOR"
             name="currentHighestEducationLevel"
             options={[...TOR_EDUCATION_LEVEL_OPTIONS]}
             placeholder="Choose College or Graduate Studies"
             required
+            onValueChange={() => {
+              form.setValue("pdsEducationId", "");
+              form.setValue("schoolName", "");
+              form.setValue("degreeCourse", "");
+              form.setValue("periodFrom", null);
+              form.setValue("periodTo", null);
+              form.setValue("highestLevelUnitsEarned", "");
+              form.setValue("honorsReceived", "");
+              form.setValue("graduateDegreeType", "");
+              form.setValue("isGraduated", false);
+              form.setValue("totalUnits", null);
+            }}
           />
-          {!isGraduated && (
-            <div>
-              <FormInput
-                control={form.control}
-                disabled={busy}
-                placeholder="e.g. 120"
-                label="Total units"
-                min={0}
-                name="totalUnits"
-                required
-                step="0.01"
-                type="number"
-              />
-            </div>
-          )}
-          <div>
-            <FormSelect
-              control={form.control}
-              disabled={busy}
-              hint="Link the transcript to an education entry in your submitted PDS."
-              label="Matching PDS education (optional)"
-              name="pdsEducationId"
-              options={[
-                {
-                  label: "Not listed in my PDS",
-                  value: "",
-                },
-                ...educationEntries.map((entry) => ({
+          <FormSelect
+            control={form.control}
+            disabled={busy || !currentHighestEducationLevel}
+            hint="Choose an existing PDS entry, or select Not linked to add these details to your PDS."
+            label="Link to existing record"
+            name="pdsEducationId"
+            required
+            options={[
+              {
+                label: "Insert new record",
+                value: PDS_EDUCATION_NOT_LINKED_VALUE,
+              },
+              ...educationEntries
+                .filter((entry) => entry.level === currentHighestEducationLevel)
+                .map((entry) => ({
                   label: [entry.degreeCourse || entry.level, entry.schoolName]
                     .filter(Boolean)
                     .join(" · "),
                   value: entry.id,
                 })),
-              ]}
-            />
-          </div>
+            ]}
+          />
+          {currentHighestEducationLevel === "COLLEGE" &&
+            isManualEducationEntry && (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                  <FormInput
+                    control={form.control}
+                    disabled={busy}
+                    label="Name of school"
+                    maxLength={500}
+                    name="schoolName"
+                  />
+                  <FormInput
+                    control={form.control}
+                    disabled={busy}
+                    label="Degree or course"
+                    maxLength={500}
+                    name="degreeCourse"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                  <FormYearPicker
+                    control={form.control}
+                    disabled={busy}
+                    label="Period from (year)"
+                    maxYear={new Date().getFullYear()}
+                    minYear={1900}
+                    name="periodFrom"
+                    onValueChange={(year) =>
+                      form.setValue(
+                        "periodTo",
+                        predictEducationEndYear("COLLEGE", year),
+                        { shouldDirty: true, shouldValidate: true },
+                      )
+                    }
+                  />
+                  <FormYearPicker
+                    control={form.control}
+                    disabled={busy}
+                    label="Period to (year)"
+                    maxYear={new Date().getFullYear() + 6}
+                    minYear={1900}
+                    name="periodTo"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                  <FormInput
+                    control={form.control}
+                    disabled={busy}
+                    label="Highest level or units earned"
+                    maxLength={500}
+                    name="highestLevelUnitsEarned"
+                  />
+                  <FormInput
+                    control={form.control}
+                    disabled={busy}
+                    label="Scholarship or honors received"
+                    maxLength={500}
+                    name="honorsReceived"
+                  />
+                </div>
+              </div>
+            )}
+          {isGraduateStudies && isManualEducationEntry && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                <FormSelect
+                  control={form.control}
+                  disabled={busy}
+                  label="Graduate degree type"
+                  name="graduateDegreeType"
+                  options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
+                  placeholder="Choose degree type"
+                  required
+                />
+                <FieldFrame
+                  label="I completed this degree"
+                  id="tor-graduate-degree-completed"
+                >
+                  <FormCheckbox
+                    control={form.control}
+                    disabled={busy}
+                    label=""
+                    name="isGraduated"
+                  />
+                </FieldFrame>
+                {!isGraduated && (
+                  <div className="sm:col-span-2">
+                    <FormInput
+                      control={form.control}
+                      disabled={busy}
+                      hint="Enter the total graduate units earned."
+                      label="Current units earned"
+                      min={0}
+                      name="totalUnits"
+                      required
+                      step="1"
+                      type="number"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <FormInput
+                  control={form.control}
+                  disabled={busy}
+                  label="Name of school"
+                  maxLength={500}
+                  name="schoolName"
+                />
+                <FormInput
+                  control={form.control}
+                  disabled={busy}
+                  label="Degree or course"
+                  maxLength={500}
+                  name="degreeCourse"
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <FormYearPicker
+                  control={form.control}
+                  disabled={busy}
+                  label="Period from (year)"
+                  maxYear={new Date().getFullYear()}
+                  minYear={1900}
+                  name="periodFrom"
+                  onValueChange={(year) =>
+                    form.setValue(
+                      "periodTo",
+                      predictEducationEndYear("GRADUATE_STUDIES", year),
+                      { shouldDirty: true, shouldValidate: true },
+                    )
+                  }
+                />
+                <FormYearPicker
+                  control={form.control}
+                  disabled={busy}
+                  label="Period to (year)"
+                  maxYear={new Date().getFullYear() + 6}
+                  minYear={1900}
+                  name="periodTo"
+                />
+              </div>
+              <FormInput
+                control={form.control}
+                disabled={busy}
+                label="Scholarship or honors received"
+                maxLength={500}
+                name="honorsReceived"
+              />
+            </div>
+          )}
         </div>
       )}
       {trainingEntriesUnavailable && isTrainingCertificate && (
@@ -490,8 +717,8 @@ export function DocumentUploadForm({
       )}
       {educationEntriesUnavailable && isTranscript && (
         <p className="mb-3 text-sm text-danger" role="alert">
-          Your PDS education entries could not be loaded. You can still upload
-          the transcript without linking it.
+          Your PDS education entries could not be loaded. Refresh to link this
+          TOR to your PDS.
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2 mt-4">
@@ -506,7 +733,9 @@ export function DocumentUploadForm({
         </Button>
         <Button
           disabled={
-            busy || (isTrainingCertificate && trainingEntriesUnavailable)
+            busy ||
+            (isTrainingCertificate && trainingEntriesUnavailable) ||
+            (isTranscript && educationEntriesUnavailable)
           }
           type="submit"
           variant="filled"

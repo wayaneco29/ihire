@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getDocumentReviewerContext } from "@/lib/auth/server";
+import type { TorEducationDetails } from "@/types/tor-education-details";
 import { formatDate } from "@/utils/format-date";
 import { DocumentReviewPanel } from "../components/DocumentReviewPanel";
 
@@ -47,7 +48,7 @@ export default async function DocumentReviewerDetailPage({
     reviewer.supabase
       .from("v_anonymized_document_metrics")
       .select(
-        "training_hours, total_units, current_highest_education_level, is_graduated, ocr_training_hours, ocr_total_units, ocr_confidence",
+        "training_hours, total_units, current_highest_education_level, is_graduated, education_details, ocr_training_hours, ocr_total_units, ocr_confidence",
       )
       .eq("document_id", document.document_id)
       .limit(1)
@@ -92,6 +93,10 @@ export default async function DocumentReviewerDetailPage({
             metricsResult.data.current_highest_education_level
           }
           isGraduated={metricsResult.data.is_graduated}
+          educationDetails={
+            (metricsResult.data.education_details as unknown as TorEducationDetails | null) ??
+            null
+          }
           ocrTrainingHours={metricsResult.data.ocr_training_hours}
           ocrTotalUnits={metricsResult.data.ocr_total_units}
           ocrConfidence={metricsResult.data.ocr_confidence}

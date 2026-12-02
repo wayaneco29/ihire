@@ -3,14 +3,29 @@
 import { revalidatePath } from "next/cache";
 import {
   canReplaceVerifiedDocumentType,
+  MAX_DOCUMENT_FILE_SIZE_BYTES,
+  MAX_DOCUMENT_FILE_SIZE_LABEL,
   TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   TRANSCRIPT_DOCUMENT_TYPE,
 } from "@/constants/documents";
-import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import {
+  PDS_EDUCATION_NOT_LINKED_VALUE,
+  TOR_EDUCATION_LEVEL_OPTIONS,
+} from "@/constants/pds-options";
 import { getApplicantContext } from "@/lib/auth/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type {
+  Json,
+  Tables,
+  TablesInsert,
+  TablesUpdate,
+} from "@/types/database";
+import type {
+  GraduateDegreeType,
+  TorEducationDetails,
+  TorEducationLevel,
+} from "@/types/tor-education-details";
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   "application/pdf",
   "image/jpeg",
@@ -19,8 +34,110 @@ const ALLOWED_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
+type PdsEducationRow = Tables<"pds_education">;
+type PdsEducationDraftRow = Pick<
+  PdsEducationRow,
+  | "degree_course"
+  | "graduate_degree_completed"
+  | "graduate_degree_type"
+  | "graduate_units_earned"
+  | "highest_level_units_earned"
+  | "honors_received"
+  | "level"
+  | "period_from"
+  | "period_to"
+  | "school_name"
+  | "year_graduated"
+>;
+
+function asJsonRecord(value: Json | undefined): Record<string, Json> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, Json>)
+    : {};
+}
+
+function toTorEducationDetails(
+  row: PdsEducationRow,
+  level: TorEducationLevel,
+): TorEducationDetails {
+  const graduateDegreeType: GraduateDegreeType | null =
+    row.graduate_degree_type === "MASTERS" ||
+    row.graduate_degree_type === "DOCTORATE"
+      ? row.graduate_degree_type
+      : null;
+
+  return {
+    level,
+    school_name: row.school_name,
+    degree_course: row.degree_course,
+    period_from: row.period_from,
+    period_to: row.period_to,
+    highest_level_units_earned:
+      level === "COLLEGE" ? row.highest_level_units_earned : null,
+    honors_received: row.honors_received,
+    graduate_degree_type:
+      level === "GRADUATE_STUDIES" ? graduateDegreeType : null,
+    graduate_degree_completed:
+      level === "GRADUATE_STUDIES" ? row.graduate_degree_completed : null,
+    graduate_units_earned:
+      level === "GRADUATE_STUDIES" ? row.graduate_units_earned : null,
+  };
+}
+
+function toPdsEducationDraftRow(
+  row: PdsEducationDraftRow,
+): Record<string, Json> {
+  return {
+    level: row.level,
+    graduate_degree_type: row.graduate_degree_type,
+    graduate_degree_completed: row.graduate_degree_completed,
+    graduate_units_earned: row.graduate_units_earned,
+    school_name: row.school_name ?? "",
+    degree_course: row.degree_course ?? "",
+    period_from: row.period_from,
+    period_to: row.period_to,
+    highest_level_units_earned: row.highest_level_units_earned ?? "",
+    year_graduated: row.year_graduated,
+    honors_received: row.honors_received ?? "",
+  };
+}
+
+function mergePdsEducationDraftData(
+  draftData: Json,
+  educationRow: Record<string, Json>,
+  append = false,
+): Json {
+  const draft = asJsonRecord(draftData);
+  const stepThree = asJsonRecord(draft["3"]);
+  const savedEducation = Array.isArray(stepThree.education)
+    ? stepThree.education
+    : [];
+  let replaced = false;
+  const education = savedEducation.map((value) => {
+    const row = asJsonRecord(value);
+    if (!append && !replaced && row.level === educationRow.level) {
+      replaced = true;
+      return { ...row, ...educationRow };
+    }
+    return value;
+  });
+
+  if (append || !replaced) education.push(educationRow);
+
+  return {
+    ...draft,
+    "3": { ...stepThree, education },
+  };
+}
+
 export type DocumentUploadResult =
-  | { success: true; version: number; pdsSynced: boolean; submittedForReview: boolean }
+  | {
+      success: true;
+      version: number;
+      pdsSynced: boolean;
+      pdsEducationSynced: boolean;
+      submittedForReview: boolean;
+    }
   | { success: false; message: string };
 
 export type SubmitDocumentsResult =
@@ -42,7 +159,8 @@ export async function submitApplicantDocumentsForReview(): Promise<SubmitDocumen
   if (error || submittedCount === null) {
     return {
       success: false,
-      message: "Your documents could not be submitted for review. Please try again.",
+      message:
+        "Your documents could not be submitted for review. Please try again.",
     };
   }
 
@@ -85,9 +203,10 @@ function parseMetric(
   return { value: parsed, error: null };
 }
 
-function parseCertificateDate(
-  raw: FormDataEntryValue | null,
-): { value: string | null; error: string | null } {
+function parseCertificateDate(raw: FormDataEntryValue | null): {
+  value: string | null;
+  error: string | null;
+} {
   if (raw === null || (typeof raw === "string" && !raw.trim())) {
     return { value: null, error: null };
   }
@@ -170,6 +289,38 @@ function parseCertificateText(
   return { value: raw.trim(), error: null };
 }
 
+function parseEducationText(
+  raw: FormDataEntryValue | null,
+  label: string,
+  maxLength = 500,
+): { value: string | null; error: string | null } {
+  if (raw === null || (typeof raw === "string" && !raw.trim())) {
+    return { value: null, error: null };
+  }
+  if (typeof raw !== "string" || raw.trim().length > maxLength) {
+    return {
+      value: null,
+      error: `${label} must be ${maxLength} characters or fewer.`,
+    };
+  }
+  return { value: raw.trim(), error: null };
+}
+
+function parseEducationYear(
+  raw: FormDataEntryValue | null,
+  label: string,
+  maxYear: number,
+): { value: number | null; error: string | null } {
+  if (raw === null || (typeof raw === "string" && !raw.trim())) {
+    return { value: null, error: null };
+  }
+  const parsed = typeof raw === "string" ? Number(raw) : Number.NaN;
+  if (!Number.isInteger(parsed) || parsed < 1900 || parsed > maxYear) {
+    return { value: null, error: `Enter a valid ${label} year.` };
+  }
+  return { value: parsed, error: null };
+}
+
 export async function uploadApplicantDocument(
   formData: FormData,
 ): Promise<DocumentUploadResult> {
@@ -180,6 +331,7 @@ export async function uploadApplicantDocument(
       message: "Sign in as an applicant to upload documents.",
     };
   }
+  const applicantSupabase = applicant.supabase;
 
   const documentTypeId = formData.get("document_type_id");
   const file = formData.get("file");
@@ -192,8 +344,11 @@ export async function uploadApplicantDocument(
   if (!(file instanceof File) || file.size === 0) {
     return { success: false, message: "Choose a file to upload." };
   }
-  if (file.size > MAX_FILE_SIZE) {
-    return { success: false, message: "Files must be 50 MB or smaller." };
+  if (file.size > MAX_DOCUMENT_FILE_SIZE_BYTES) {
+    return {
+      success: false,
+      message: `Files must be ${MAX_DOCUMENT_FILE_SIZE_LABEL} or smaller.`,
+    };
   }
   if (!ALLOWED_TYPES.has(file.type)) {
     return {
@@ -294,8 +449,7 @@ export async function uploadApplicantDocument(
     if (existingDocument.status === "VERIFIED") {
       return {
         success: false,
-        message:
-          "This document is verified and locked. It cannot be replaced.",
+        message: "This document is verified and locked. It cannot be replaced.",
       };
     }
     const { data: existingReplacement, error: replacementError } =
@@ -336,6 +490,13 @@ export async function uploadApplicantDocument(
     "is_graduated",
     "pds_education_id",
     "current_highest_education_level",
+    "school_name",
+    "degree_course",
+    "period_from",
+    "period_to",
+    "highest_level_units_earned",
+    "honors_received",
+    "graduate_degree_type",
   ].some((key) => formData.has(key));
   if (
     (isTrainingCertificate &&
@@ -343,6 +504,13 @@ export async function uploadApplicantDocument(
         formData.has("is_graduated") ||
         formData.has("pds_education_id") ||
         formData.has("current_highest_education_level") ||
+        formData.has("school_name") ||
+        formData.has("degree_course") ||
+        formData.has("period_from") ||
+        formData.has("period_to") ||
+        formData.has("highest_level_units_earned") ||
+        formData.has("honors_received") ||
+        formData.has("graduate_degree_type") ||
         formData.has("ocr_total_units"))) ||
     (isTranscript &&
       (formData.has("certificate_title") ||
@@ -351,6 +519,13 @@ export async function uploadApplicantDocument(
         formData.has("certificate_date") ||
         formData.has("training_hours") ||
         formData.has("pds_learning_development_id") ||
+        formData.has("school_name") ||
+        formData.has("degree_course") ||
+        formData.has("period_from") ||
+        formData.has("period_to") ||
+        formData.has("highest_level_units_earned") ||
+        formData.has("honors_received") ||
+        formData.has("graduate_degree_type") ||
         formData.has("ocr_training_hours"))) ||
     (!isTrainingCertificate &&
       !isTranscript &&
@@ -393,26 +568,6 @@ export async function uploadApplicantDocument(
       message: "Enter a certificate title of 200 characters or fewer.",
     };
   }
-  const rawIsGraduated = isTranscript ? formData.get("is_graduated") : null;
-  const isGraduated = rawIsGraduated === "true";
-  if (
-    isTranscript &&
-    rawIsGraduated !== "true" &&
-    rawIsGraduated !== "false"
-  ) {
-    return {
-      success: false,
-      message: "Indicate whether you have graduated from this education level.",
-    };
-  }
-  const unitsResult = isTranscript
-    ? parseMetric(
-        formData.get("total_units"),
-        99999999.99,
-        "total transcript units",
-        !isGraduated,
-      )
-    : { value: null, error: null };
   const rawHighestEducationLevel = isTranscript
     ? formData.get("current_highest_education_level")
     : null;
@@ -422,12 +577,151 @@ export async function uploadApplicantDocument(
           ({ value }) => value === rawHighestEducationLevel,
         )?.value ?? null)
       : null;
+  const rawPdsEntryId = isTrainingCertificate
+    ? (formData.get("pds_learning_development_id") ?? "")
+    : isTranscript
+      ? (formData.get("pds_education_id") ?? "")
+      : null;
+  if (
+    (isTrainingCertificate || isTranscript) &&
+    typeof rawPdsEntryId !== "string"
+  ) {
+    return {
+      success: false,
+      message: "Choose a valid PDS entry.",
+    };
+  }
+  const pdsEntryId = typeof rawPdsEntryId === "string" ? rawPdsEntryId : null;
+  const isManualEducationEntry =
+    isTranscript && pdsEntryId === PDS_EDUCATION_NOT_LINKED_VALUE;
+  if (isTranscript && pdsEntryId === "") {
+    return {
+      success: false,
+      message: "Choose to link to existing or add new.",
+    };
+  }
+  if (
+    isTranscript &&
+    !isManualEducationEntry &&
+    pdsEntryId !== null &&
+    !/^[0-9a-f-]{36}$/i.test(pdsEntryId)
+  ) {
+    return {
+      success: false,
+      message: "Choose a valid PDS education entry or select Not linked.",
+    };
+  }
+  if (
+    isTrainingCertificate &&
+    pdsEntryId !== null &&
+    pdsEntryId !== "" &&
+    !/^[0-9a-f-]{36}$/i.test(pdsEntryId)
+  ) {
+    return {
+      success: false,
+      message: "Choose a valid PDS training entry or leave it unlinked.",
+    };
+  }
+  const isManualGraduateStudies =
+    isManualEducationEntry &&
+    currentHighestEducationLevel === "GRADUATE_STUDIES";
+  const isGraduateStudies = currentHighestEducationLevel === "GRADUATE_STUDIES";
+  const rawIsGraduated = isManualGraduateStudies
+    ? formData.get("is_graduated")
+    : null;
+  const isGraduated = isManualGraduateStudies
+    ? rawIsGraduated === "true"
+      ? true
+      : rawIsGraduated === "false"
+        ? false
+        : null
+    : null;
+  if (
+    isManualGraduateStudies &&
+    rawIsGraduated !== "true" &&
+    rawIsGraduated !== "false"
+  ) {
+    return {
+      success: false,
+      message: "Indicate whether you completed the graduate degree.",
+    };
+  }
+  const unitsResult = isManualEducationEntry
+    ? parseMetric(
+        formData.get("total_units"),
+        99999999.99,
+        "total graduate units earned",
+        isManualGraduateStudies && !isGraduated,
+      )
+    : { value: null, error: null };
+  const schoolNameResult = isManualEducationEntry
+    ? parseEducationText(formData.get("school_name"), "School name")
+    : { value: null, error: null };
+  const degreeCourseResult = isManualEducationEntry
+    ? parseEducationText(formData.get("degree_course"), "Degree or course")
+    : { value: null, error: null };
+  const periodFromResult = isManualEducationEntry
+    ? parseEducationYear(
+        formData.get("period_from"),
+        "start",
+        new Date().getFullYear(),
+      )
+    : { value: null, error: null };
+  const periodToResult = isManualEducationEntry
+    ? parseEducationYear(
+        formData.get("period_to"),
+        "end",
+        new Date().getFullYear() + 6,
+      )
+    : { value: null, error: null };
+  const highestLevelUnitsResult = isManualEducationEntry
+    ? parseEducationText(
+        formData.get("highest_level_units_earned"),
+        "Highest level or units earned",
+      )
+    : { value: null, error: null };
+  const honorsReceivedResult = isManualEducationEntry
+    ? parseEducationText(
+        formData.get("honors_received"),
+        "Scholarship or honors received",
+      )
+    : { value: null, error: null };
+  const rawGraduateDegreeType = isManualGraduateStudies
+    ? formData.get("graduate_degree_type")
+    : null;
+  const graduateDegreeType =
+    isManualGraduateStudies &&
+    (rawGraduateDegreeType === "MASTERS" ||
+      rawGraduateDegreeType === "DOCTORATE")
+      ? rawGraduateDegreeType
+      : null;
+  const educationYearError =
+    isManualEducationEntry &&
+    periodToResult.value != null &&
+    periodFromResult.value != null &&
+    periodToResult.value < periodFromResult.value
+      ? "End year must be the same as or later than the start year."
+      : null;
+  const graduateUnitsMustBeWholeNumber =
+    isManualGraduateStudies &&
+    !isGraduated &&
+    unitsResult.value != null &&
+    !Number.isInteger(unitsResult.value);
   if (
     trainingResult.error ||
     unitsResult.error ||
     certificateTypeResult.error ||
     certificateIssuerResult.error ||
-    certificateDateResult.error
+    certificateDateResult.error ||
+    schoolNameResult.error ||
+    degreeCourseResult.error ||
+    periodFromResult.error ||
+    periodToResult.error ||
+    highestLevelUnitsResult.error ||
+    honorsReceivedResult.error ||
+    educationYearError ||
+    (isManualGraduateStudies && !graduateDegreeType) ||
+    graduateUnitsMustBeWholeNumber
   ) {
     return {
       success: false,
@@ -437,16 +731,47 @@ export async function uploadApplicantDocument(
         certificateTypeResult.error ??
         certificateIssuerResult.error ??
         certificateDateResult.error ??
+        schoolNameResult.error ??
+        degreeCourseResult.error ??
+        periodFromResult.error ??
+        periodToResult.error ??
+        highestLevelUnitsResult.error ??
+        honorsReceivedResult.error ??
+        educationYearError ??
+        (isManualGraduateStudies && !graduateDegreeType
+          ? "Choose a graduate degree type."
+          : null) ??
+        (graduateUnitsMustBeWholeNumber
+          ? "Graduate units must be a whole number."
+          : null) ??
         "Enter a valid document value.",
     };
   }
   if (isTranscript && !currentHighestEducationLevel) {
     return {
       success: false,
-      message:
-        "Choose College or Graduate Studies as your current highest educational attainment.",
+      message: "Choose whether this TOR is for College or Graduate Studies.",
     };
   }
+  let educationDetails: TorEducationDetails | null =
+    isManualEducationEntry && currentHighestEducationLevel
+      ? {
+          level: currentHighestEducationLevel,
+          school_name: schoolNameResult.value,
+          degree_course: degreeCourseResult.value,
+          period_from: periodFromResult.value,
+          period_to: periodToResult.value,
+          highest_level_units_earned:
+            currentHighestEducationLevel === "COLLEGE"
+              ? highestLevelUnitsResult.value
+              : null,
+          honors_received: honorsReceivedResult.value,
+          graduate_degree_type: isGraduateStudies ? graduateDegreeType : null,
+          graduate_degree_completed: isGraduateStudies ? isGraduated : null,
+          graduate_units_earned:
+            isGraduateStudies && !isGraduated ? unitsResult.value : null,
+        }
+      : null;
 
   let ocrTrainingHours: number | null = null;
   let ocrTotalUnits: number | null = null;
@@ -485,60 +810,47 @@ export async function uploadApplicantDocument(
     }
   }
 
-  const rawPdsEntryId = isTrainingCertificate
-    ? (formData.get("pds_learning_development_id") ?? "")
-    : isTranscript
-      ? (formData.get("pds_education_id") ?? "")
-      : null;
   let pdsLearningDevelopmentId: string | null = null;
   let pdsLearningDevelopmentSortOrder: number | null = null;
   let pdsLearningDevelopmentNeedsClone = false;
   let pdsDraftVersionId: string | null = null;
   let pdsEducationId: string | null = null;
+  let pdsEducationNeedsSync = false;
+  let activePds: Pick<
+    Tables<"pds_versions">,
+    "id" | "status" | "version_no"
+  > | null = null;
   if (isTrainingCertificate || isTranscript) {
-    if (typeof rawPdsEntryId !== "string") {
-      return {
-        success: false,
-        message: "Choose a valid PDS entry or leave it unlinked.",
-      };
-    }
-    if (rawPdsEntryId !== "") {
-      if (!/^[0-9a-f-]{36}$/i.test(rawPdsEntryId)) {
-        return {
-          success: false,
-          message: "Choose a valid PDS entry or leave it unlinked.",
-        };
-      }
-
+    if (isTranscript || pdsEntryId) {
       const { data: pdsVersions, error: pdsError } = await applicant.supabase
         .from("pds_versions")
         .select("id, status, version_no")
         .eq("applicant_id", applicant.applicant.id)
-        .in("status", isTrainingCertificate ? ["DRAFT", "SUBMITTED"] : ["SUBMITTED"])
+        .in("status", ["DRAFT", "SUBMITTED"])
         .order("version_no", { ascending: false });
       if (pdsError) {
         return {
           success: false,
-          message:
-            "We could not verify your PDS. Refresh and try again.",
+          message: "We could not verify your PDS. Refresh and try again.",
         };
       }
-      const activePds =
+      const selectedPds =
         pdsVersions?.find((pds) => pds.status === "DRAFT") ??
         pdsVersions?.find((pds) => pds.status === "SUBMITTED");
-      if (!activePds) {
+      activePds = selectedPds ?? null;
+      if (!selectedPds && !isManualEducationEntry) {
         return {
           success: false,
           message: "Complete a PDS before linking this document to an entry.",
         };
       }
 
-      if (isTrainingCertificate) {
+      if (isTrainingCertificate && pdsEntryId) {
         const { data: entry, error: entryError } = await applicant.supabase
           .from("pds_learning_development")
           .select("id, sort_order")
-          .eq("id", rawPdsEntryId)
-          .eq("pds_version_id", activePds.id)
+          .eq("id", pdsEntryId)
+          .eq("pds_version_id", activePds!.id)
           .maybeSingle();
         if (entryError) {
           return {
@@ -556,26 +868,19 @@ export async function uploadApplicantDocument(
         }
         pdsLearningDevelopmentId = entry.id;
         pdsLearningDevelopmentSortOrder = entry.sort_order;
-        if (activePds.status === "DRAFT") {
-          pdsDraftVersionId = activePds.id;
+        if (activePds!.status === "DRAFT") {
+          pdsDraftVersionId = activePds!.id;
         } else {
           pdsLearningDevelopmentNeedsClone = true;
         }
-      } else {
-        const submittedPds = pdsVersions?.find(
-          (pds) => pds.status === "SUBMITTED",
-        );
-        if (!submittedPds) {
-          return {
-            success: false,
-            message: "Submit a PDS before linking this document to an entry.",
-          };
-        }
+      } else if (isTranscript && isManualEducationEntry) {
+        pdsEducationNeedsSync = true;
+      } else if (isTranscript && pdsEntryId && activePds) {
         const { data: entry, error: entryError } = await applicant.supabase
           .from("pds_education")
-          .select("id")
-          .eq("id", rawPdsEntryId)
-          .eq("pds_version_id", submittedPds.id)
+          .select("*")
+          .eq("id", pdsEntryId)
+          .eq("pds_version_id", activePds.id)
           .maybeSingle();
         if (entryError) {
           return {
@@ -584,14 +889,18 @@ export async function uploadApplicantDocument(
               "We could not verify that PDS education entry. Refresh and try again.",
           };
         }
-        if (!entry) {
+        if (!entry || entry.level !== currentHighestEducationLevel) {
           return {
             success: false,
             message:
-              "That PDS education entry is no longer available. Refresh and choose again.",
+              "Choose a PDS education entry that matches this TOR's level.",
           };
         }
         pdsEducationId = entry.id;
+        educationDetails = toTorEducationDetails(
+          entry,
+          currentHighestEducationLevel!,
+        );
       }
     }
   }
@@ -611,17 +920,16 @@ export async function uploadApplicantDocument(
   }
 
   let pdsSynced = false;
-  let pdsSyncSnapshot:
-    | {
-        id: string;
-        pds_version_id: string;
-        title: string;
-        date_from: string | null;
-        date_to: string | null;
-        hours: number | null;
-        conducted_by: string | null;
-      }
-    | null = null;
+  let pdsEducationSynced = false;
+  let pdsSyncSnapshot: {
+    id: string;
+    pds_version_id: string;
+    title: string;
+    date_from: string | null;
+    date_to: string | null;
+    hours: number | null;
+    conducted_by: string | null;
+  } | null = null;
   if (
     isTrainingCertificate &&
     pdsLearningDevelopmentId &&
@@ -668,7 +976,9 @@ export async function uploadApplicantDocument(
     const { data: existingDraftEntry, error: existingDraftEntryError } =
       await applicant.supabase
         .from("pds_learning_development")
-        .select("id, pds_version_id, title, date_from, date_to, hours, conducted_by")
+        .select(
+          "id, pds_version_id, title, date_from, date_to, hours, conducted_by",
+        )
         .eq("id", pdsLearningDevelopmentId)
         .eq("pds_version_id", pdsDraftVersionId)
         .maybeSingle();
@@ -709,40 +1019,290 @@ export async function uploadApplicantDocument(
     pdsSynced = true;
   }
 
-  const { data: insertedDocument, error: insertError } = await admin.from("documents").insert({
-    applicant_id: applicant.applicant.id,
-    document_type_id: documentTypeId,
-    file_path: filePath,
-    version,
-    replaces_document_id: replacementDocumentId,
-    status: "PENDING",
-    ...(isTrainingCertificate
-      ? {
-          certificate_title: certificateTitle,
-          certificate_type: certificateTypeResult.value,
-          certificate_issuer: certificateIssuerResult.value,
-          certificate_date: certificateDateResult.value,
-          training_hours: trainingResult.value,
-          pds_learning_development_id: pdsLearningDevelopmentId,
-        }
-      : {}),
-    ...(isTranscript
-      ? {
-          is_graduated: isGraduated,
-          total_units: unitsResult.value,
-          pds_education_id: pdsEducationId,
-          current_highest_education_level: currentHighestEducationLevel,
-        }
-      : {}),
-    ...(hasOcrInput
-      ? {
-          ocr_training_hours: ocrTrainingHours,
-          ocr_total_units: ocrTotalUnits,
-          ocr_confidence: ocrConfidence,
-          ocr_processed_at: new Date().toISOString(),
-        }
-      : {}),
-  }).select("status").single();
+  let pdsEducationDraftVersionId: string | null = null;
+  let pdsEducationRowSnapshot: PdsEducationRow | null = null;
+  let pdsEducationCreatedId: string | null = null;
+  let pdsEducationDraftDataSnapshot: Json | undefined;
+  let pdsEducationDraftDataUpdated = false;
+
+  async function rollbackPdsEducationSync() {
+    let rollbackSucceeded = true;
+
+    if (
+      pdsEducationDraftDataUpdated &&
+      pdsEducationDraftVersionId &&
+      pdsEducationDraftDataSnapshot !== undefined
+    ) {
+      const { data, error } = await applicantSupabase
+        .from("pds_versions")
+        .update({ draft_data: pdsEducationDraftDataSnapshot })
+        .eq("id", pdsEducationDraftVersionId)
+        .eq("status", "DRAFT")
+        .select("id")
+        .maybeSingle();
+      if (error || !data) rollbackSucceeded = false;
+    }
+
+    if (pdsEducationRowSnapshot && pdsEducationDraftVersionId) {
+      const restoreEducation: TablesUpdate<"pds_education"> = {
+        level: pdsEducationRowSnapshot.level,
+        school_name: pdsEducationRowSnapshot.school_name,
+        degree_course: pdsEducationRowSnapshot.degree_course,
+        period_from: pdsEducationRowSnapshot.period_from,
+        period_to: pdsEducationRowSnapshot.period_to,
+        highest_level_units_earned:
+          pdsEducationRowSnapshot.highest_level_units_earned,
+        year_graduated: pdsEducationRowSnapshot.year_graduated,
+        honors_received: pdsEducationRowSnapshot.honors_received,
+        graduate_degree_type: pdsEducationRowSnapshot.graduate_degree_type,
+        graduate_degree_completed:
+          pdsEducationRowSnapshot.graduate_degree_completed,
+        graduate_units_earned: pdsEducationRowSnapshot.graduate_units_earned,
+        sort_order: pdsEducationRowSnapshot.sort_order,
+        qualification_level: pdsEducationRowSnapshot.qualification_level,
+      };
+      const { data, error } = await applicantSupabase
+        .from("pds_education")
+        .update(restoreEducation)
+        .eq("id", pdsEducationRowSnapshot.id)
+        .eq("pds_version_id", pdsEducationDraftVersionId)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) rollbackSucceeded = false;
+    } else if (pdsEducationCreatedId && pdsEducationDraftVersionId) {
+      const { data, error } = await applicantSupabase
+        .from("pds_education")
+        .delete()
+        .eq("id", pdsEducationCreatedId)
+        .eq("pds_version_id", pdsEducationDraftVersionId)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) rollbackSucceeded = false;
+    }
+
+    return rollbackSucceeded;
+  }
+
+  if (
+    pdsEducationNeedsSync &&
+    currentHighestEducationLevel &&
+    educationDetails
+  ) {
+    let draftVersionId = activePds?.status === "DRAFT" ? activePds.id : null;
+    if (activePds?.status === "SUBMITTED") {
+      const { data: clonedDraftId, error: cloneError } =
+        await applicant.supabase.rpc("clone_pds_version");
+      if (cloneError || !clonedDraftId) {
+        await admin.storage.from("applicant-documents").remove([filePath]);
+        return {
+          success: false,
+          message:
+            "A PDS update draft could not be prepared. Refresh and try again.",
+        };
+      }
+      draftVersionId = clonedDraftId;
+    } else if (!activePds) {
+      const { data: initialDraftId, error: initialDraftError } =
+        await applicant.supabase.rpc("create_initial_pds_draft");
+      if (initialDraftError || !initialDraftId) {
+        await admin.storage.from("applicant-documents").remove([filePath]);
+        return {
+          success: false,
+          message: "A PDS draft could not be prepared. Refresh and try again.",
+        };
+      }
+      draftVersionId = initialDraftId;
+    }
+
+    if (!draftVersionId) {
+      await admin.storage.from("applicant-documents").remove([filePath]);
+      return {
+        success: false,
+        message: "Your PDS does not have an editable draft.",
+      };
+    }
+    pdsEducationDraftVersionId = draftVersionId;
+
+    const { data: draftPds, error: draftPdsError } = await applicant.supabase
+      .from("pds_versions")
+      .select("id, draft_data")
+      .eq("id", draftVersionId)
+      .eq("status", "DRAFT")
+      .maybeSingle();
+    if (draftPdsError || !draftPds) {
+      await admin.storage.from("applicant-documents").remove([filePath]);
+      return {
+        success: false,
+        message:
+          "The editable PDS draft could not be loaded. Refresh and try again.",
+      };
+    }
+    pdsEducationDraftDataSnapshot = draftPds.draft_data;
+
+    const { data: draftEducationRows, error: draftEducationError } =
+      await applicant.supabase
+        .from("pds_education")
+        .select("*")
+        .eq("pds_version_id", draftVersionId)
+        .order("sort_order");
+    if (draftEducationError) {
+      await admin.storage.from("applicant-documents").remove([filePath]);
+      return {
+        success: false,
+        message:
+          "PDS education details could not be loaded. Refresh and try again.",
+      };
+    }
+
+    const existingEducation =
+      currentHighestEducationLevel === "COLLEGE"
+        ? (draftEducationRows?.find((row) => row.level === "COLLEGE") ?? null)
+        : null;
+    pdsEducationRowSnapshot = existingEducation;
+    const educationValues = {
+      level: currentHighestEducationLevel,
+      school_name: educationDetails.school_name,
+      degree_course: educationDetails.degree_course,
+      period_from: educationDetails.period_from,
+      period_to: educationDetails.period_to,
+      highest_level_units_earned:
+        currentHighestEducationLevel === "COLLEGE"
+          ? educationDetails.highest_level_units_earned
+          : null,
+      honors_received: educationDetails.honors_received,
+      graduate_degree_type: educationDetails.graduate_degree_type,
+      graduate_degree_completed: educationDetails.graduate_degree_completed,
+      graduate_units_earned: educationDetails.graduate_units_earned,
+    };
+
+    let savedEducation: PdsEducationRow | null = null;
+    if (existingEducation) {
+      const { data, error } = await applicant.supabase
+        .from("pds_education")
+        .update(educationValues)
+        .eq("id", existingEducation.id)
+        .eq("pds_version_id", draftVersionId)
+        .select("*")
+        .single();
+      if (error || !data) {
+        const rolledBack = await rollbackPdsEducationSync();
+        await admin.storage.from("applicant-documents").remove([filePath]);
+        return {
+          success: false,
+          message: rolledBack
+            ? "TOR education details could not be saved to your PDS draft."
+            : "The PDS draft could not be updated or reverted. Review its education details before retrying.",
+        };
+      }
+      savedEducation = data;
+    } else {
+      const nextSortOrder =
+        (draftEducationRows ?? []).reduce(
+          (currentMax, row) => Math.max(currentMax, row.sort_order),
+          0,
+        ) + 1;
+      const insertEducation: TablesInsert<"pds_education"> = {
+        ...educationValues,
+        pds_version_id: draftVersionId,
+        sort_order: nextSortOrder,
+      };
+      const { data, error } = await applicant.supabase
+        .from("pds_education")
+        .insert(insertEducation)
+        .select("*")
+        .single();
+      if (error || !data) {
+        await admin.storage.from("applicant-documents").remove([filePath]);
+        return {
+          success: false,
+          message:
+            "TOR education details could not be saved to your PDS draft.",
+        };
+      }
+      savedEducation = data;
+      pdsEducationCreatedId = data.id;
+    }
+
+    if (!savedEducation) {
+      await admin.storage.from("applicant-documents").remove([filePath]);
+      return {
+        success: false,
+        message: "TOR education details could not be saved to your PDS draft.",
+      };
+    }
+    pdsEducationId = savedEducation.id;
+
+    const updatedDraftData = mergePdsEducationDraftData(
+      draftPds.draft_data,
+      toPdsEducationDraftRow(savedEducation),
+      currentHighestEducationLevel === "GRADUATE_STUDIES",
+    );
+    const { data: updatedPds, error: draftDataError } = await applicant.supabase
+      .from("pds_versions")
+      .update({ draft_data: updatedDraftData })
+      .eq("id", draftVersionId)
+      .eq("status", "DRAFT")
+      .select("id")
+      .maybeSingle();
+    if (draftDataError || !updatedPds) {
+      const rolledBack = await rollbackPdsEducationSync();
+      await admin.storage.from("applicant-documents").remove([filePath]);
+      return {
+        success: false,
+        message: rolledBack
+          ? "TOR education details could not be saved to your PDS draft. Refresh and try again."
+          : "The PDS draft could not be updated or reverted. Review its education details before retrying.",
+      };
+    }
+    pdsEducationDraftDataUpdated = true;
+    pdsEducationSynced = true;
+  }
+
+  const { data: insertedDocument, error: insertError } = await admin
+    .from("documents")
+    .insert({
+      applicant_id: applicant.applicant.id,
+      document_type_id: documentTypeId,
+      file_path: filePath,
+      version,
+      replaces_document_id: replacementDocumentId,
+      status: "PENDING",
+      ...(isTrainingCertificate
+        ? {
+            certificate_title: certificateTitle,
+            certificate_type: certificateTypeResult.value,
+            certificate_issuer: certificateIssuerResult.value,
+            certificate_date: certificateDateResult.value,
+            training_hours: trainingResult.value,
+            pds_learning_development_id: pdsLearningDevelopmentId,
+          }
+        : {}),
+      ...(isTranscript
+        ? {
+            is_graduated: isManualEducationEntry
+              ? isGraduated
+              : (educationDetails?.graduate_degree_completed ?? null),
+            total_units: isManualEducationEntry
+              ? unitsResult.value
+              : educationDetails?.graduate_degree_completed === false
+                ? educationDetails.graduate_units_earned
+                : null,
+            pds_education_id: pdsEducationId,
+            current_highest_education_level: currentHighestEducationLevel,
+            education_details: educationDetails,
+          }
+        : {}),
+      ...(hasOcrInput
+        ? {
+            ocr_training_hours: ocrTrainingHours,
+            ocr_total_units: ocrTotalUnits,
+            ocr_confidence: ocrConfidence,
+            ocr_processed_at: new Date().toISOString(),
+          }
+        : {}),
+    })
+    .select("status")
+    .single();
 
   if (insertError) {
     if (pdsSyncSnapshot) {
@@ -766,7 +1326,17 @@ export async function uploadApplicantDocument(
         };
       }
     }
+    const educationRollbackSucceeded = pdsEducationSynced
+      ? await rollbackPdsEducationSync()
+      : true;
     await admin.storage.from("applicant-documents").remove([filePath]);
+    if (!educationRollbackSucceeded) {
+      return {
+        success: false,
+        message:
+          "The document could not be saved, and the PDS education update could not be reverted. Review your PDS draft before retrying.",
+      };
+    }
     return {
       success: false,
       message:
@@ -782,6 +1352,7 @@ export async function uploadApplicantDocument(
     success: true,
     version,
     pdsSynced,
+    pdsEducationSynced,
     submittedForReview: insertedDocument?.status === "FOR_REVIEW",
   };
 }

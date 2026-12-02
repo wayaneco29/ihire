@@ -8,13 +8,17 @@ import {
   TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   TRANSCRIPT_DOCUMENT_TYPE,
 } from "@/constants/documents";
-import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import {
+  EDUCATION_LEVEL_OPTIONS,
+  GRADUATE_DEGREE_TYPE_OPTIONS,
+} from "@/constants/pds-options";
 import { FormInput } from "@/components/form/FormInput";
 import { FormSelect } from "@/components/form/FormSelect";
 import { FormTextArea } from "@/components/form/FormTextArea";
 import { Button } from "@/components/ui/Button";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { DocumentPreviewModal } from "@/components/ui/DocumentPreviewModal";
+import type { TorEducationDetails } from "@/types/tor-education-details";
 import { createDocumentReviewerPreviewUrl, submitDocumentReview } from "../../actions";
 import {
   createDocumentReviewSchema,
@@ -35,6 +39,7 @@ export function DocumentReviewPanel({
   totalUnits,
   currentHighestEducationLevel,
   isGraduated,
+  educationDetails,
   ocrTrainingHours,
   ocrTotalUnits,
   ocrConfidence,
@@ -49,6 +54,7 @@ export function DocumentReviewPanel({
   totalUnits: number | null;
   currentHighestEducationLevel: string | null;
   isGraduated: boolean | null;
+  educationDetails: TorEducationDetails | null;
   ocrTrainingHours: number | null;
   ocrTotalUnits: number | null;
   ocrConfidence: number | null;
@@ -70,13 +76,82 @@ export function DocumentReviewPanel({
   const includesTrainingHours =
     documentType === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
   const includesTotalUnits = documentType === TRANSCRIPT_DOCUMENT_TYPE;
-  const graduationConfirmed = includesTotalUnits && isGraduated === true;
+  const graduationConfirmed =
+    includesTotalUnits &&
+    (educationDetails
+      ? educationDetails.level === "GRADUATE_STUDIES" &&
+        educationDetails.graduate_degree_completed === true
+      : isGraduated === true);
+  const requiresTotalUnits =
+    includesTotalUnits &&
+    (educationDetails
+      ? educationDetails.level === "GRADUATE_STUDIES" &&
+        educationDetails.graduate_degree_completed === false
+      : isGraduated !== true);
+  const educationDetailsRows = educationDetails
+    ? [
+        {
+          label: "Education level",
+          value:
+            educationDetails.level === "COLLEGE"
+              ? "College"
+              : "Graduate Studies",
+        },
+        ...(educationDetails.level === "GRADUATE_STUDIES"
+          ? [
+              {
+                label: "Graduate degree type",
+                value:
+                  GRADUATE_DEGREE_TYPE_OPTIONS.find(
+                    ({ value }) =>
+                      value === educationDetails.graduate_degree_type,
+                  )?.label ?? educationDetails.graduate_degree_type,
+              },
+              {
+                label: "Degree completed",
+                value: educationDetails.graduate_degree_completed
+                  ? "Yes"
+                  : "No",
+              },
+              ...(educationDetails.graduate_degree_completed === false
+                ? [
+                    {
+                      label: "Current units earned",
+                      value: String(
+                        educationDetails.graduate_units_earned ?? 0,
+                      ),
+                    },
+                  ]
+                : []),
+            ]
+          : [
+              {
+                label: "Highest level or units earned",
+                value: educationDetails.highest_level_units_earned,
+              },
+            ]),
+        { label: "Name of school", value: educationDetails.school_name },
+        { label: "Degree or course", value: educationDetails.degree_course },
+        {
+          label: "Period attended",
+          value:
+            educationDetails.period_from || educationDetails.period_to
+              ? `${educationDetails.period_from ?? "?"}–${educationDetails.period_to ?? "?"}`
+              : null,
+        },
+        {
+          label: "Scholarship or honors received",
+          value: educationDetails.honors_received,
+        },
+      ].filter((field) => field.value != null && field.value !== "")
+    : [];
   const form = useForm<DocumentReviewValues>({
     resolver: yupResolver(
       createDocumentReviewSchema(
         includesTrainingHours,
         includesTotalUnits,
-        graduationConfirmed,
+        requiresTotalUnits,
+        educationDetails?.level === "GRADUATE_STUDIES",
       ),
     ),
     defaultValues: {
@@ -86,9 +161,9 @@ export function DocumentReviewPanel({
         previousReview?.confirmed_training_hours ??
         trainingHours ??
         ocrTrainingHours,
-      confirmedTotalUnits: graduationConfirmed
-        ? null
-        : previousReview?.confirmed_total_units ?? totalUnits ?? ocrTotalUnits,
+      confirmedTotalUnits: requiresTotalUnits
+        ? previousReview?.confirmed_total_units ?? totalUnits ?? ocrTotalUnits
+        : null,
     },
   });
 
@@ -137,6 +212,24 @@ export function DocumentReviewPanel({
         />
       )}
 
+      {educationDetailsRows.length > 0 && (
+        <section className="mt-4 rounded-lg border border-line-subtle bg-panel-muted p-4">
+          <h3 className="text-sm font-semibold text-ink">
+            Education details from the TOR upload
+          </h3>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {educationDetailsRows.map(({ label, value }) => (
+              <div key={label}>
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="mt-0.5 break-words text-sm text-ink">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {previousReview && (
         <div className="mt-5 rounded-sm bg-panel-muted p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -181,8 +274,10 @@ export function DocumentReviewPanel({
                 {includesTrainingHours
                   ? `Applicant entered ${trainingHours ?? "no"} hours.`
                   : graduationConfirmed
-                    ? "Applicant indicated they graduated from this education level."
-                    : `Applicant entered ${totalUnits ?? "no"} units.`}
+                    ? "Applicant indicated the graduate degree is completed."
+                    : requiresTotalUnits
+                      ? `Applicant entered ${educationDetails?.graduate_units_earned ?? totalUnits ?? "no"} units.`
+                      : "College attainment details are shown above."}
                 {includesTotalUnits &&
                   currentHighestEducationLevel &&
                   ` Applicant indicated ${EDUCATION_LEVEL_OPTIONS.find(({ value }) => value === currentHighestEducationLevel)?.label ?? currentHighestEducationLevel} as their current highest educational attainment.`}
@@ -203,14 +298,18 @@ export function DocumentReviewPanel({
                   type="number"
                 />
               )}
-              {includesTotalUnits && !graduationConfirmed && (
+              {includesTotalUnits && requiresTotalUnits && (
                 <FormInput
                   control={form.control}
                   label="Confirmed transcript units"
                   min={0}
                   name="confirmedTotalUnits"
                   required
-                  step="0.01"
+                  step={
+                    educationDetails?.level === "GRADUATE_STUDIES"
+                      ? "1"
+                      : "0.01"
+                  }
                   type="number"
                 />
               )}

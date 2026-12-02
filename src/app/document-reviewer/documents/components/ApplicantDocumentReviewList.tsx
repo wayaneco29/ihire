@@ -231,6 +231,7 @@ export function ApplicantDocumentReviewList({
             totalUnits={selectedDocument.totalUnits}
             currentHighestEducationLevel={selectedDocument.currentHighestEducationLevel}
             isGraduated={selectedDocument.isGraduated}
+            educationDetails={selectedDocument.educationDetails}
             ocrTrainingHours={selectedDocument.ocrTrainingHours}
             ocrTotalUnits={selectedDocument.ocrTotalUnits}
             ocrConfidence={selectedDocument.ocrConfidence}

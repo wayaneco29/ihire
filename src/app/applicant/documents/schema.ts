@@ -1,6 +1,9 @@
 import * as yup from "yup";
 import type { UploadFile } from "antd";
-import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import {
+  PDS_EDUCATION_NOT_LINKED_VALUE,
+  TOR_EDUCATION_LEVEL_OPTIONS,
+} from "@/constants/pds-options";
 
 const totalUnitsSchema = () =>
   yup
@@ -14,6 +17,34 @@ const totalUnitsSchema = () =>
       "two-decimal-places",
       "Enter up to two decimal places.",
       (value) => value == null || Math.abs(value * 100 - Math.round(value * 100)) < 1e-8,
+    );
+
+const educationTextSchema = (label: string, maxLength = 500) =>
+  yup
+    .string()
+    .transform((value, originalValue) =>
+      typeof originalValue === "string" && !originalValue.trim()
+        ? null
+        : value?.trim(),
+    )
+    .nullable()
+    .max(maxLength, `${label} must be ${maxLength} characters or fewer.`);
+
+const educationYearSchema = (futureYears = 0) =>
+  yup
+    .number()
+    .transform((value, originalValue) =>
+      originalValue === "" || originalValue == null ? null : value,
+    )
+    .nullable()
+    .optional()
+    .integer("Enter a whole year.")
+    .min(1900, "Enter a year from 1900 onward.")
+    .max(
+      new Date().getFullYear() + futureYears,
+      futureYears
+        ? `Enter a year no more than ${futureYears} years ahead.`
+        : "A year cannot be in the future.",
     );
 
 const documentUploadSchemaBase = yup.object({
@@ -59,6 +90,25 @@ const documentUploadSchemaBase = yup.object({
   pdsLearningDevelopmentId: yup.string().optional(),
   pdsEducationId: yup.string().optional(),
   currentHighestEducationLevel: yup.string().optional(),
+  schoolName: educationTextSchema("School name"),
+  degreeCourse: educationTextSchema("Degree or course"),
+  periodFrom: educationYearSchema(),
+  periodTo: educationYearSchema(6).test(
+    "period-order",
+    "End year must be the same as or later than the start year.",
+    function (value) {
+      return (
+        value == null ||
+        this.parent.periodFrom == null ||
+        value >= this.parent.periodFrom
+      );
+    },
+  ),
+  highestLevelUnitsEarned: educationTextSchema(
+    "Highest level or units earned",
+  ),
+  honorsReceived: educationTextSchema("Scholarship or honors received"),
+  graduateDegreeType: yup.string().optional(),
 });
 
 export const documentUploadSchema = (
@@ -74,11 +124,27 @@ export const documentUploadSchema = (
           .max(200, "Certificate titles must be 200 characters or fewer.")
       : yup.string().optional(),
     totalUnits: isTranscript
-      ? totalUnitsSchema().when("isGraduated", {
-          is: true,
-          otherwise: (schema) =>
-            schema.required("Enter the total transcript units."),
-        })
+      ? totalUnitsSchema().when(
+          [
+            "currentHighestEducationLevel",
+            "isGraduated",
+            "pdsEducationId",
+          ],
+          {
+            is: (
+              level: string,
+              graduated: boolean,
+              pdsEducationId: string,
+            ) =>
+              level === "GRADUATE_STUDIES" &&
+              pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE &&
+              !graduated,
+            then: (schema) =>
+              schema
+                .required("Enter the total graduate units earned.")
+                .integer("Graduate units must be a whole number."),
+          },
+        )
       : totalUnitsSchema(),
     currentHighestEducationLevel: isTranscript
       ? yup
@@ -88,6 +154,26 @@ export const documentUploadSchema = (
             "Choose College or Graduate Studies.",
           )
           .required("Choose College or Graduate Studies.")
+      : yup.string().optional(),
+    pdsEducationId: isTranscript
+      ? yup
+          .string()
+          .trim()
+          .required("Choose a matching PDS entry or select Not linked.")
+      : yup.string().optional(),
+    graduateDegreeType: isTranscript
+      ? yup
+          .string()
+          .when(["currentHighestEducationLevel", "pdsEducationId"], {
+            is: (level: string, pdsEducationId: string) =>
+              level === "GRADUATE_STUDIES" &&
+              pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE,
+            then: (schema) =>
+              schema
+                .oneOf(["MASTERS", "DOCTORATE"], "Choose a graduate degree type.")
+                .required("Choose a graduate degree type."),
+            otherwise: (schema) => schema.optional(),
+          })
       : yup.string().optional(),
   });
 

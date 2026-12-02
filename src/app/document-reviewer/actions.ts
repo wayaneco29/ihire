@@ -6,6 +6,7 @@ import {
   TRANSCRIPT_DOCUMENT_TYPE,
 } from "@/constants/documents";
 import { getDocumentReviewerContext } from "@/lib/auth/server";
+import type { TorEducationDetails } from "@/types/tor-education-details";
 import { getApplicantReviewDocuments } from "@/lib/document-reviewer/documents";
 import { DOCUMENT_REVIEW_STATUSES } from "./documents/schema";
 
@@ -143,11 +144,12 @@ export async function submitDocumentReview(input: {
   const includesTrainingHours =
     document.document_type === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
   const includesTotalUnits = document.document_type === TRANSCRIPT_DOCUMENT_TYPE;
-  let applicantMarkedGraduated = false;
+  let requiresConfirmedTotalUnits = false;
+  let requiresWholeConfirmedTotalUnits = false;
   if (includesTotalUnits) {
     const { data: transcriptMetrics, error: metricsError } = await reviewer.supabase
       .from("v_anonymized_document_metrics")
-      .select("is_graduated")
+      .select("is_graduated, education_details")
       .eq("document_id", input.documentId)
       .maybeSingle();
     if (metricsError || !transcriptMetrics) {
@@ -156,7 +158,15 @@ export async function submitDocumentReview(input: {
         message: "Transcript values could not be loaded. Refresh and try again.",
       };
     }
-    applicantMarkedGraduated = transcriptMetrics.is_graduated === true;
+    const educationDetails =
+      (transcriptMetrics.education_details as unknown as TorEducationDetails | null) ??
+      null;
+    requiresConfirmedTotalUnits = educationDetails
+      ? educationDetails.level === "GRADUATE_STUDIES" &&
+        educationDetails.graduate_degree_completed === false
+      : transcriptMetrics.is_graduated !== true;
+    requiresWholeConfirmedTotalUnits =
+      educationDetails?.level === "GRADUATE_STUDIES";
   }
   const isValidMetric = (value: number | null, max: number) =>
     value === null ||
@@ -167,15 +177,17 @@ export async function submitDocumentReview(input: {
   if (
     !isValidMetric(input.confirmedTrainingHours, 999999.99) ||
     !isValidMetric(input.confirmedTotalUnits, 99999999.99) ||
+    (requiresWholeConfirmedTotalUnits &&
+      input.confirmedTotalUnits !== null &&
+      !Number.isInteger(input.confirmedTotalUnits)) ||
     (includesTrainingHours &&
       input.status === "VERIFIED" &&
       input.confirmedTrainingHours === null) ||
-    (includesTotalUnits &&
-      !applicantMarkedGraduated &&
+    (requiresConfirmedTotalUnits &&
       input.status === "VERIFIED" &&
       input.confirmedTotalUnits === null) ||
     (includesTotalUnits &&
-      applicantMarkedGraduated &&
+      !requiresConfirmedTotalUnits &&
       input.confirmedTotalUnits !== null) ||
     (!includesTrainingHours && input.confirmedTrainingHours !== null) ||
     (!includesTotalUnits && input.confirmedTotalUnits !== null)

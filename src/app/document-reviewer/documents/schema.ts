@@ -23,10 +23,13 @@ const confirmedMetric = () =>
 export function createDocumentReviewSchema(
   includesTrainingHours: boolean,
   includesTotalUnits: boolean,
-  isGraduated = false,
+  requiresTotalUnits = true,
+  requiresWholeTotalUnits = false,
 ) {
   const trainingHours = confirmedMetric();
-  const totalUnits = confirmedMetric();
+  const totalUnits = requiresWholeTotalUnits
+    ? confirmedMetric().integer("Graduate units must be a whole number.")
+    : confirmedMetric();
 
   return yup.object({
     status: yup
@@ -41,7 +44,7 @@ export function createDocumentReviewSchema(
             schema.required("Confirm the training hours from the document."),
         })
       : trainingHours,
-    confirmedTotalUnits: includesTotalUnits && !isGraduated
+    confirmedTotalUnits: includesTotalUnits && requiresTotalUnits
       ? totalUnits.when("status", {
           is: "VERIFIED",
           then: (schema) =>

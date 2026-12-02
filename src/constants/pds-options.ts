@@ -88,9 +88,16 @@ export const EDUCATION_LEVEL_OPTIONS = [
   { label: "Graduate Studies", value: "GRADUATE_STUDIES" },
 ] as const;
 
-export const TOR_EDUCATION_LEVEL_OPTIONS = EDUCATION_LEVEL_OPTIONS.filter(
-  ({ value }) => value === "COLLEGE" || value === "GRADUATE_STUDIES",
-);
+export const TOR_EDUCATION_LEVEL_OPTIONS = [
+  { label: "College", value: "COLLEGE" },
+  { label: "Graduate Studies", value: "GRADUATE_STUDIES" },
+] as const;
+export const PDS_EDUCATION_NOT_LINKED_VALUE = "NOT_LINKED";
+
+export const GRADUATE_DEGREE_TYPE_OPTIONS = [
+  { label: "Master's", value: "MASTERS" },
+  { label: "Doctorate", value: "DOCTORATE" },
+] as const;
 
 export const LEARNING_DEVELOPMENT_TYPE_OPTIONS = [
   { label: "Managerial", value: "Managerial" },

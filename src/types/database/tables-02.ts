@@ -10,6 +10,7 @@ export type DocumentsTable = {
         "certificate_type": string | null;
         "current_highest_education_level": PublicEnums["education_level"] | null;
         "document_type_id": string;
+        "education_details": Json | null;
         "file_path": string;
         "id": string;
         "is_graduated": boolean | null;
@@ -35,6 +36,7 @@ export type DocumentsTable = {
         "certificate_type"?: string | null;
         "current_highest_education_level"?: PublicEnums["education_level"] | null;
         "document_type_id": string;
+        "education_details"?: Json | null;
         "file_path"?: string;
         "id"?: string;
         "is_graduated"?: boolean | null;
@@ -59,6 +61,7 @@ export type DocumentsTable = {
         "certificate_type"?: string | null;
         "current_highest_education_level"?: PublicEnums["education_level"] | null;
         "document_type_id"?: string;
+        "education_details"?: Json | null;
         "file_path"?: string;
         "id"?: string;
         "is_graduated"?: boolean | null;

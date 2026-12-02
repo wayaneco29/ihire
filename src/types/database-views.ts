@@ -1,4 +1,5 @@
 import type { PublicEnums } from './database-enums';
+import type { Json } from './database-json';
 
 export type PublicViews = {
     v_application_scoring: { Row: { application_id: string; criterion_key: string; applicant_level: number | null; minimum_level: number | null; maximum_points: number; points: number | null; matched_threshold: number | null }; Relationships: [] };
@@ -189,6 +190,7 @@ export type PublicViews = {
         Row: {
             "document_id": string;
             "current_highest_education_level": PublicEnums["education_level"] | null;
+            "education_details": Json | null;
             "is_graduated": boolean | null;
             "ocr_confidence": number | null;
             "ocr_processed_at": string | null;

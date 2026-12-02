@@ -1,5 +1,6 @@
 import "server-only";
 import { getDocumentReviewerContext } from "@/lib/auth/server";
+import type { TorEducationDetails } from "@/types/tor-education-details";
 
 export async function getApplicantReviewDocuments(applicantNumber: string) {
   const reviewer = await getDocumentReviewerContext();
@@ -35,7 +36,7 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
     reviewer.supabase
       .from("v_anonymized_document_metrics")
       .select(
-        "document_id, training_hours, total_units, current_highest_education_level, is_graduated, ocr_training_hours, ocr_total_units, ocr_confidence",
+        "document_id, training_hours, total_units, current_highest_education_level, is_graduated, education_details, ocr_training_hours, ocr_total_units, ocr_confidence",
       )
       .in("document_id", documentIds),
     reviewer.supabase
@@ -102,6 +103,9 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
         totalUnits: metrics.total_units,
         isGraduated: metrics.is_graduated,
         currentHighestEducationLevel: metrics.current_highest_education_level,
+        educationDetails:
+          (metrics.education_details as unknown as TorEducationDetails | null) ??
+          null,
         ocrTrainingHours: metrics.ocr_training_hours,
         ocrTotalUnits: metrics.ocr_total_units,
         ocrConfidence: metrics.ocr_confidence,

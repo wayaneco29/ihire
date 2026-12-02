@@ -18,9 +18,11 @@ type FormUploadProps<T extends FieldValues> = FormControlProps<T> & {
   accept?: string;
   disabled?: boolean;
   drag?: boolean;
+  maxFileSize?: number;
   maxCount?: number;
   multiple?: boolean;
   onFileChange?: (file: File | undefined) => void;
+  onFileRejected?: (file: File) => void;
   previewAlt?: string;
   previewFile?: boolean;
   previewName?: string;
@@ -50,7 +52,9 @@ export function FormUpload<T extends FieldValues>(props: FormUploadProps<T>) {
     required,
     rules,
     drag,
+    maxFileSize,
     onFileChange,
+    onFileRejected,
     previewAlt,
     previewFile,
     previewName,
@@ -58,6 +62,13 @@ export function FormUpload<T extends FieldValues>(props: FormUploadProps<T>) {
     ...uploadProps
   } = props;
   const uploadId = fieldId(name, id);
+  const beforeUpload = (file: File) => {
+    if (maxFileSize !== undefined && file.size > maxFileSize) {
+      onFileRejected?.(file);
+      return Upload.LIST_IGNORE;
+    }
+    return false;
+  };
 
   return (
     <Controller
@@ -76,7 +87,7 @@ export function FormUpload<T extends FieldValues>(props: FormUploadProps<T>) {
             {drag ? (
               <Upload.Dragger
                 {...uploadProps}
-                beforeUpload={() => false}
+                beforeUpload={beforeUpload}
                 className="rounded-sm"
                 fileList={(field.value ?? []) as UploadFile[]}
                 onChange={({ fileList }) => {
@@ -141,7 +152,7 @@ export function FormUpload<T extends FieldValues>(props: FormUploadProps<T>) {
             ) : (
               <Upload
                 {...uploadProps}
-                beforeUpload={() => false}
+                beforeUpload={beforeUpload}
                 fileList={(field.value ?? []) as UploadFile[]}
                 onChange={({ fileList }) => {
                   field.onChange(fileList);
