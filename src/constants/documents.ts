@@ -1,6 +1,13 @@
 export const TRAINING_CERTIFICATE_DOCUMENT_TYPE = "Training and Seminar Certificates";
 export const TRANSCRIPT_DOCUMENT_TYPE = "Transcript of Records";
 export const DIPLOMA_DOCUMENT_TYPE = "Diploma or Certificate of Graduation";
+export const ALLOWED_DOCUMENT_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+] as const;
 export const MAX_DOCUMENT_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_DOCUMENT_FILE_SIZE_LABEL = "50 MB";
 

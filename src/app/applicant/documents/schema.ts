@@ -47,6 +47,19 @@ const educationYearSchema = (futureYears = 0) =>
         : "A year cannot be in the future.",
     );
 
+const educationPeriodToSchema = () =>
+  educationYearSchema(6).test(
+    "period-order",
+    "End year must be the same as or later than the start year.",
+    function (value) {
+      return (
+        value == null ||
+        this.parent.periodFrom == null ||
+        value >= this.parent.periodFrom
+      );
+    },
+  );
+
 const documentUploadSchemaBase = yup.object({
   files: yup
     .array()
@@ -94,17 +107,7 @@ const documentUploadSchemaBase = yup.object({
   schoolName: educationTextSchema("School name"),
   degreeCourse: educationTextSchema("Degree or course"),
   periodFrom: educationYearSchema(),
-  periodTo: educationYearSchema(6).test(
-    "period-order",
-    "End year must be the same as or later than the start year.",
-    function (value) {
-      return (
-        value == null ||
-        this.parent.periodFrom == null ||
-        value >= this.parent.periodFrom
-      );
-    },
-  ),
+  periodTo: educationPeriodToSchema(),
   highestLevelUnitsEarned: educationTextSchema(
     "Highest level or units earned",
   ),
@@ -174,6 +177,47 @@ export const documentUploadSchema = (
             otherwise: (schema) => schema.optional(),
           })
       : yup.boolean().optional(),
+    schoolName: isTranscript
+      ? educationTextSchema("School name").when("pdsEducationId", {
+          is: PDS_EDUCATION_NOT_LINKED_VALUE,
+          then: (schema) => schema.required("Enter the name of the school."),
+        })
+      : educationTextSchema("School name"),
+    degreeCourse: isTranscript
+      ? educationTextSchema("Degree or course").when("pdsEducationId", {
+          is: PDS_EDUCATION_NOT_LINKED_VALUE,
+          then: (schema) => schema.required("Enter the degree or course."),
+        })
+      : educationTextSchema("Degree or course"),
+    periodFrom: isTranscript
+      ? educationYearSchema().when("pdsEducationId", {
+          is: PDS_EDUCATION_NOT_LINKED_VALUE,
+          then: (schema) => schema.required("Enter the start year."),
+        })
+      : educationYearSchema(),
+    periodTo: isTranscript
+      ? educationPeriodToSchema().when("pdsEducationId", {
+          is: PDS_EDUCATION_NOT_LINKED_VALUE,
+          then: (schema) => schema.required("Enter the end year."),
+        })
+      : educationPeriodToSchema(),
+    highestLevelUnitsEarned: isTranscript
+      ? educationTextSchema("Highest level or units earned").when(
+          [
+            "currentHighestEducationLevel",
+            "pdsEducationId",
+            "collegeDegreeCompleted",
+          ],
+          {
+            is: (level: string, pdsEducationId: string, completed: boolean) =>
+              level === "COLLEGE" &&
+              pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE &&
+              completed !== true,
+            then: (schema) =>
+              schema.required("Enter your highest level or units earned."),
+          },
+        )
+      : educationTextSchema("Highest level or units earned"),
     graduateDegreeType: isTranscript
       ? yup
           .string()

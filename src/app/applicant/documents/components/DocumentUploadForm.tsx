@@ -19,6 +19,7 @@ import {
   TOR_EDUCATION_LEVEL_OPTIONS,
 } from "@/constants/pds-options";
 import {
+  ALLOWED_DOCUMENT_MIME_TYPES,
   MAX_DOCUMENT_FILE_SIZE_BYTES,
   MAX_DOCUMENT_FILE_SIZE_LABEL,
 } from "@/constants/documents";
@@ -128,6 +129,9 @@ export function DocumentUploadForm({
     isTranscript &&
     form.watch("pdsEducationId") === PDS_EDUCATION_NOT_LINKED_VALUE;
   const isGraduated = isGraduateStudies && form.watch("isGraduated") === true;
+  const collegeDegreeCompleted =
+    currentHighestEducationLevel === "COLLEGE" &&
+    form.watch("collegeDegreeCompleted") === true;
 
   useEffect(() => {
     onProcessingChange?.(busy);
@@ -149,6 +153,28 @@ export function DocumentUploadForm({
 
   function onSelectedFileChange(file: File | undefined) {
     const requestId = ++ocrRequestId.current;
+    if (
+      file &&
+      !ALLOWED_DOCUMENT_MIME_TYPES.includes(
+        file.type as (typeof ALLOWED_DOCUMENT_MIME_TYPES)[number],
+      )
+    ) {
+      form.setValue("files", [], {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+      form.setError("files", {
+        type: "fileType",
+        message: "Use a PDF, JPG, PNG, DOC, or DOCX file.",
+      });
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setOcrResult(null);
+      setOcrProgress(null);
+      setOcrError(null);
+      setProcessingFile(false);
+      return;
+    }
     if (file) form.clearErrors("files");
     setSelectedFile(file ?? null);
     setPreviewUrl(
@@ -440,6 +466,7 @@ export function DocumentUploadForm({
         maxCount={1}
         maxFileSize={MAX_DOCUMENT_FILE_SIZE_BYTES}
         name="files"
+        required
         disabled={busy}
         onFileChange={onSelectedFileChange}
         onFileRejected={(file) => {
@@ -584,6 +611,7 @@ export function DocumentUploadForm({
                     label="Name of school"
                     maxLength={500}
                     name="schoolName"
+                    required
                   />
                   <FormInput
                     control={form.control}
@@ -591,6 +619,7 @@ export function DocumentUploadForm({
                     label="Degree or course"
                     maxLength={500}
                     name="degreeCourse"
+                    required
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -601,6 +630,7 @@ export function DocumentUploadForm({
                     maxYear={new Date().getFullYear()}
                     minYear={1900}
                     name="periodFrom"
+                    required
                     onValueChange={(year) =>
                       form.setValue(
                         "periodTo",
@@ -616,6 +646,7 @@ export function DocumentUploadForm({
                     maxYear={new Date().getFullYear() + 6}
                     minYear={1900}
                     name="periodTo"
+                    required
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -625,6 +656,7 @@ export function DocumentUploadForm({
                     label="Highest level or units earned"
                     maxLength={500}
                     name="highestLevelUnitsEarned"
+                    required={!collegeDegreeCompleted}
                   />
                   <FormInput
                     control={form.control}
@@ -677,6 +709,7 @@ export function DocumentUploadForm({
                   label="Name of school"
                   maxLength={500}
                   name="schoolName"
+                  required
                 />
                 <FormInput
                   control={form.control}
@@ -684,6 +717,7 @@ export function DocumentUploadForm({
                   label="Degree or course"
                   maxLength={500}
                   name="degreeCourse"
+                  required
                 />
               </div>
               <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -694,6 +728,7 @@ export function DocumentUploadForm({
                   maxYear={new Date().getFullYear()}
                   minYear={1900}
                   name="periodFrom"
+                  required
                   onValueChange={(year) =>
                     form.setValue(
                       "periodTo",
@@ -709,6 +744,7 @@ export function DocumentUploadForm({
                   maxYear={new Date().getFullYear() + 6}
                   minYear={1900}
                   name="periodTo"
+                  required
                 />
               </div>
               <FormInput

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  ALLOWED_DOCUMENT_MIME_TYPES,
   canReplaceVerifiedDocumentType,
   MAX_DOCUMENT_FILE_SIZE_BYTES,
   MAX_DOCUMENT_FILE_SIZE_LABEL,
@@ -26,13 +27,7 @@ import type {
   TorEducationLevel,
 } from "@/types/tor-education-details";
 
-const ALLOWED_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-]);
+const ALLOWED_TYPES = new Set<string>(ALLOWED_DOCUMENT_MIME_TYPES);
 
 type PdsEducationRow = Tables<"pds_education">;
 type PdsEducationDraftRow = Pick<
@@ -299,9 +294,13 @@ function parseEducationText(
   raw: FormDataEntryValue | null,
   label: string,
   maxLength = 500,
+  requiredMessage: string | null = null,
 ): { value: string | null; error: string | null } {
   if (raw === null || (typeof raw === "string" && !raw.trim())) {
-    return { value: null, error: null };
+    return {
+      value: null,
+      error: requiredMessage,
+    };
   }
   if (typeof raw !== "string" || raw.trim().length > maxLength) {
     return {
@@ -316,9 +315,13 @@ function parseEducationYear(
   raw: FormDataEntryValue | null,
   label: string,
   maxYear: number,
+  required = false,
 ): { value: number | null; error: string | null } {
   if (raw === null || (typeof raw === "string" && !raw.trim())) {
-    return { value: null, error: null };
+    return {
+      value: null,
+      error: required ? `Enter the ${label} year.` : null,
+    };
   }
   const parsed = typeof raw === "string" ? Number(raw) : Number.NaN;
   if (!Number.isInteger(parsed) || parsed < 1900 || parsed > maxYear) {
@@ -683,16 +686,27 @@ export async function uploadApplicantDocument(
       )
     : { value: null, error: null };
   const schoolNameResult = isManualEducationEntry
-    ? parseEducationText(formData.get("school_name"), "School name")
+    ? parseEducationText(
+        formData.get("school_name"),
+        "School name",
+        500,
+        "Enter the school name.",
+      )
     : { value: null, error: null };
   const degreeCourseResult = isManualEducationEntry
-    ? parseEducationText(formData.get("degree_course"), "Degree or course")
+    ? parseEducationText(
+        formData.get("degree_course"),
+        "Degree or course",
+        500,
+        "Enter the degree or course.",
+      )
     : { value: null, error: null };
   const periodFromResult = isManualEducationEntry
     ? parseEducationYear(
         formData.get("period_from"),
         "start",
         new Date().getFullYear(),
+        true,
       )
     : { value: null, error: null };
   const periodToResult = isManualEducationEntry
@@ -700,13 +714,18 @@ export async function uploadApplicantDocument(
         formData.get("period_to"),
         "end",
         new Date().getFullYear() + 6,
+        true,
       )
     : { value: null, error: null };
   const highestLevelUnitsResult = isManualEducationEntry
     ? parseEducationText(
         formData.get("highest_level_units_earned"),
         "Highest level or units earned",
-      )
+      500,
+      isManualCollegeEntry && !collegeDegreeCompleted
+        ? "Enter your highest level or units earned."
+        : null,
+    )
     : { value: null, error: null };
   const honorsReceivedResult = isManualEducationEntry
     ? parseEducationText(
