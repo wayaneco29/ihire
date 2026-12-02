@@ -101,6 +101,7 @@ export function DocumentUploadForm({
       certificateDate: replacementDocument?.certificate_date ?? null,
       totalUnits: null,
       isGraduated: false,
+      collegeDegreeCompleted: false,
       pdsLearningDevelopmentId: trainingEntries.some(
         (entry) =>
           entry.id === replacementDocument?.pds_learning_development_id,
@@ -337,6 +338,15 @@ export function DocumentUploadForm({
           ? (values.graduateDegreeType ?? "")
           : "",
       );
+      if (
+        currentHighestEducationLevel === "COLLEGE" &&
+        manualEducationEntry
+      ) {
+        formData.set(
+          "college_degree_completed",
+          String(values.collegeDegreeCompleted),
+        );
+      }
     }
     if (ocrResult) {
       formData.set("ocr_confidence", String(ocrResult.confidence));
@@ -364,6 +374,7 @@ export function DocumentUploadForm({
         certificateDate: null,
         totalUnits: null,
         isGraduated: false,
+        collegeDegreeCompleted: false,
         pdsLearningDevelopmentId: "",
         pdsEducationId: "",
         currentHighestEducationLevel: "",
@@ -531,6 +542,7 @@ export function DocumentUploadForm({
               form.setValue("honorsReceived", "");
               form.setValue("graduateDegreeType", "");
               form.setValue("isGraduated", false);
+              form.setValue("collegeDegreeCompleted", false);
               form.setValue("totalUnits", null);
             }}
           />
@@ -559,6 +571,12 @@ export function DocumentUploadForm({
           {currentHighestEducationLevel === "COLLEGE" &&
             isManualEducationEntry && (
               <div className="space-y-2.5">
+                <FormCheckbox
+                  control={form.control}
+                  disabled={busy}
+                  label="I completed this degree"
+                  name="collegeDegreeCompleted"
+                />
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                   <FormInput
                     control={form.control}
@@ -630,17 +648,12 @@ export function DocumentUploadForm({
                   placeholder="Choose degree type"
                   required
                 />
-                <FieldFrame
+                <FormCheckbox
+                  control={form.control}
+                  disabled={busy}
                   label="I completed this degree"
-                  id="tor-graduate-degree-completed"
-                >
-                  <FormCheckbox
-                    control={form.control}
-                    disabled={busy}
-                    label=""
-                    name="isGraduated"
-                  />
-                </FieldFrame>
+                  name="isGraduated"
+                />
                 {!isGraduated && (
                   <div className="sm:col-span-2">
                     <FormInput

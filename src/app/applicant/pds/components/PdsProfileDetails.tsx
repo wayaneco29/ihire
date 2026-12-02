@@ -429,6 +429,18 @@ export function PdsProfileDetails({
                       label="Year graduated"
                       value={item.year_graduated}
                     />
+                    {item.level === "COLLEGE" && (
+                      <InfoValue
+                        label="College degree completed"
+                        value={
+                          item.college_degree_completed == null
+                            ? null
+                            : item.college_degree_completed
+                              ? "Yes"
+                              : "No"
+                        }
+                      />
+                    )}
                     <InfoValue
                       label="Scholarship or honors"
                       value={item.honors_received}

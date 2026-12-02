@@ -127,7 +127,7 @@ export default async function EvaluatorApplicationReviewPage({
     evaluator.supabase
       .from("v_anonymized_education")
       .select(
-        "education_id, level, school_name, degree_course, period_from, period_to, highest_level_units_earned, graduate_degree_type, graduate_degree_completed, graduate_units_earned, year_graduated, honors_received",
+        "education_id, level, school_name, degree_course, period_from, period_to, highest_level_units_earned, graduate_degree_type, graduate_degree_completed, graduate_units_earned, year_graduated, honors_received, college_degree_completed",
       )
       .eq("application_id", id)
       .order("sort_order"),

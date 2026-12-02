@@ -9,6 +9,7 @@ export type TorEducationDetails = {
   period_from: number | null;
   period_to: number | null;
   highest_level_units_earned: string | null;
+  college_degree_completed: boolean | null;
   honors_received: string | null;
   graduate_degree_type: GraduateDegreeType | null;
   graduate_degree_completed: boolean | null;

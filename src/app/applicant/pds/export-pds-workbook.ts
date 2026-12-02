@@ -281,6 +281,19 @@ function fillPersonalInformation(
       entry.graduate_units_earned ?? "",
     ]),
   );
+  const collegeCompletionDetails = data.education.filter(
+    (entry) => entry.level === "COLLEGE",
+  );
+  addContinuation(
+    continuations,
+    "College Completion Details",
+    ["School", "Degree or course", "Degree completed"],
+    collegeCompletionDetails.map((entry) => [
+      entry.school_name ?? "",
+      entry.degree_course ?? "",
+      entry.college_degree_completed ? "Yes" : "No",
+    ]),
+  );
 }
 
 function fillEligibilityAndWork(

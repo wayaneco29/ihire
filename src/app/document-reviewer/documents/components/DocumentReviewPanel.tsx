@@ -76,11 +76,12 @@ export function DocumentReviewPanel({
   const includesTrainingHours =
     documentType === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
   const includesTotalUnits = documentType === TRANSCRIPT_DOCUMENT_TYPE;
-  const graduationConfirmed =
+  const degreeCompletionConfirmed =
     includesTotalUnits &&
     (educationDetails
-      ? educationDetails.level === "GRADUATE_STUDIES" &&
-        educationDetails.graduate_degree_completed === true
+      ? educationDetails.level === "COLLEGE"
+        ? educationDetails.college_degree_completed === true
+        : educationDetails.graduate_degree_completed === true
       : isGraduated === true);
   const requiresTotalUnits =
     includesTotalUnits &&
@@ -125,6 +126,15 @@ export function DocumentReviewPanel({
                 : []),
             ]
           : [
+              {
+                label: "College degree completed",
+                value:
+                  educationDetails.college_degree_completed == null
+                    ? null
+                    : educationDetails.college_degree_completed
+                      ? "Yes"
+                      : "No",
+              },
               {
                 label: "Highest level or units earned",
                 value: educationDetails.highest_level_units_earned,
@@ -273,8 +283,8 @@ export function DocumentReviewPanel({
               <p className="mt-1 text-xs leading-5 text-muted">
                 {includesTrainingHours
                   ? `Applicant entered ${trainingHours ?? "no"} hours.`
-                  : graduationConfirmed
-                    ? "Applicant indicated the graduate degree is completed."
+                  : degreeCompletionConfirmed
+                    ? "Applicant indicated the degree is completed."
                     : requiresTotalUnits
                       ? `Applicant entered ${educationDetails?.graduate_units_earned ?? totalUnits ?? "no"} units.`
                       : "College attainment details are shown above."}

@@ -26,7 +26,10 @@ export function createEmptyEducationRow(
   level: EducationRow["level"],
 ): EducationRow {
   return {
+    pds_education_id: null,
     level,
+    college_degree_completed:
+      level === "COLLEGE" ? false : null,
     graduate_degree_type: null,
     graduate_degree_completed:
       level === "GRADUATE_STUDIES" ? false : null,
@@ -48,17 +51,32 @@ export function createStepThreeDefaults(draftData: Json): PdsStepThreeValues {
 
   const parsedRows: EducationRow[] = rows.map((value) => {
       const row = asRecord(value);
+      const level = asString(
+        row.level,
+      ) as PdsStepThreeValues["education"][number]["level"];
       return {
-        level: asString(row.level) as PdsStepThreeValues["education"][number]["level"],
+        pds_education_id:
+          typeof row.pds_education_id === "string"
+            ? row.pds_education_id
+            : null,
+        level,
+        college_degree_completed:
+          level === "COLLEGE"
+            ? typeof row.college_degree_completed === "boolean"
+              ? row.college_degree_completed
+              : asYear(row.year_graduated) !== null
+            : null,
         graduate_degree_type:
           row.graduate_degree_type === "MASTERS" ||
           row.graduate_degree_type === "DOCTORATE"
             ? (row.graduate_degree_type as "MASTERS" | "DOCTORATE")
             : null,
         graduate_degree_completed:
-          typeof row.graduate_degree_completed === "boolean"
-            ? row.graduate_degree_completed
-            : false,
+          level === "GRADUATE_STUDIES"
+            ? typeof row.graduate_degree_completed === "boolean"
+              ? row.graduate_degree_completed
+              : false
+            : null,
         graduate_units_earned: asYear(row.graduate_units_earned),
         school_name: asString(row.school_name),
         degree_course: asString(row.degree_course),

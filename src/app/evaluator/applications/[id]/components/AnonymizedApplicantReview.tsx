@@ -19,6 +19,7 @@ type AnonymizedDocument = {
 type EducationRecord = {
   education_id: string;
   level: string;
+  college_degree_completed: boolean | null;
   school_name: string | null;
   degree_course: string | null;
   period_from: number | null;
@@ -185,6 +186,18 @@ export function AnonymizedApplicantReview({
                       label="Year graduated"
                       value={item.year_graduated?.toString()}
                     />
+                    {item.level === "COLLEGE" && (
+                      <DetailValue
+                        label="College degree completed"
+                        value={
+                          item.college_degree_completed == null
+                            ? "Not provided"
+                            : item.college_degree_completed
+                              ? "Yes"
+                              : "No"
+                        }
+                      />
+                    )}
                     {item.level === "GRADUATE_STUDIES" && (
                       <DetailValue
                         label="Graduate studies"

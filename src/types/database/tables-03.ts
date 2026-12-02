@@ -93,6 +93,7 @@ export type PdsChildrenTable = {
 
 export type PdsEducationTable = {
     Row: {
+        "college_degree_completed": boolean | null;
         "degree_course": string | null;
         "graduate_degree_completed": boolean | null;
         "graduate_degree_type": string | null;
@@ -111,6 +112,7 @@ export type PdsEducationTable = {
     };
     ComputedFields: never;
     Insert: {
+        "college_degree_completed"?: boolean | null;
         "degree_course"?: string | null;
         "graduate_degree_completed"?: boolean | null;
         "graduate_degree_type"?: string | null;
@@ -128,6 +130,7 @@ export type PdsEducationTable = {
         "year_graduated"?: number | null;
     };
     Update: {
+        "college_degree_completed"?: boolean | null;
         "degree_course"?: string | null;
         "graduate_degree_completed"?: boolean | null;
         "graduate_degree_type"?: string | null;

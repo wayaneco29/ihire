@@ -63,24 +63,25 @@ function EducationFields({
     <div className="space-y-2.5">
       {graduateStudies && (
         <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
-          <FormSelect
-            control={control}
-            label="Graduate degree type"
-            name={`education.${index}.graduate_degree_type`}
-            options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
-            placeholder="Choose degree type"
-            required
-          />
-          <FieldFrame label="I completed this degree" id="mxJgoo">
+          <div className="col-span-1 sm:col-span-2">
             <FormCheckbox
               control={control}
-              label=""
+              label="I completed this degree"
               name={`education.${index}.graduate_degree_completed`}
-              required
             />
-          </FieldFrame>
-          {!degreeCompleted && (
-            <div className="col-span-2">
+          </div>
+          <div className="col-span-1 sm:col-span-2 grid grid-cols-1 gap-y-2.5 gap-x-4 sm:grid-cols-2">
+            <div className="col-span-1">
+              <FormSelect
+                control={control}
+                label="Graduate degree type"
+                name={`education.${index}.graduate_degree_type`}
+                options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
+                placeholder="Choose degree type"
+                required
+              />
+            </div>
+            <div className="col-span-1">
               <FormInput
                 control={control}
                 hint="Enter the total graduate units earned."
@@ -90,7 +91,7 @@ function EducationFields({
                 type="number"
               />
             </div>
-          )}
+          </div>
         </div>
       )}
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
@@ -128,6 +129,13 @@ function EducationFields({
           name={`education.${index}.period_to`}
         />
       </div>
+      {level === "COLLEGE" && (
+        <FormCheckbox
+          control={control}
+          label="I completed this degree"
+          name={`education.${index}.college_degree_completed`}
+        />
+      )}
       {!graduateStudies && (
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <FormInput
@@ -222,6 +230,7 @@ export function EducationStep({
               row.period_from != null ||
               row.period_to != null ||
               row.year_graduated != null ||
+              row.college_degree_completed === true ||
               row.highest_level_units_earned ||
               row.honors_received),
           );

@@ -287,12 +287,128 @@ export async function savePdsEducationStep(
     };
   }
 
+  const { data: existingEducationRows, error: existingEducationError } =
+    await applicant.supabase
+      .from("pds_education")
+      .select(
+        "id, level, sort_order, school_name, degree_course, highest_level_units_earned, honors_received, period_from, period_to, year_graduated, college_degree_completed, graduate_degree_type, graduate_degree_completed, graduate_units_earned",
+      )
+      .eq("pds_version_id", pdsVersionId);
+  if (existingEducationError) {
+    return {
+      success: false,
+      message: "Your education history could not be loaded. Please try again.",
+    };
+  }
+
+  const existingEducationById = new Map(
+    (existingEducationRows ?? []).map((row) => [row.id, row]),
+  );
+  let educationRows = values.education;
+  if (
+    (existingEducationRows ?? []).length > 0 &&
+    educationRows.every((row) => row.pds_education_id === null)
+  ) {
+    const existingRowsByLevel = new Map<
+      string,
+      NonNullable<typeof existingEducationRows>
+    >();
+    for (const row of existingEducationRows ?? []) {
+      const levelRows = existingRowsByLevel.get(row.level) ?? [];
+      levelRows.push(row);
+      existingRowsByLevel.set(row.level, levelRows);
+    }
+    for (const levelRows of existingRowsByLevel.values()) {
+      levelRows.sort((first, second) => first.sort_order - second.sort_order);
+    }
+    const inputGraduateRows = educationRows.filter(
+      (row) => row.level === "GRADUATE_STUDIES",
+    );
+    const existingGraduateRows =
+      existingRowsByLevel.get("GRADUATE_STUDIES") ?? [];
+    let graduateIndex = 0;
+    const claimedIds = new Set<string>();
+    educationRows = educationRows.map((row) => {
+      const levelRows = existingRowsByLevel.get(row.level) ?? [];
+      let existingRow = levelRows.find((candidate) => {
+        if (claimedIds.has(candidate.id)) return false;
+        const sameText = (
+          first: string | null | undefined,
+          second: string | null | undefined,
+        ) => (first ?? "").trim() === (second ?? "").trim();
+        return (
+          sameText(candidate.school_name, row.school_name) &&
+          sameText(candidate.degree_course, row.degree_course) &&
+          sameText(
+            candidate.highest_level_units_earned,
+            row.highest_level_units_earned,
+          ) &&
+          sameText(candidate.honors_received, row.honors_received) &&
+          candidate.period_from === row.period_from &&
+          candidate.period_to === row.period_to &&
+          candidate.year_graduated === row.year_graduated &&
+          candidate.college_degree_completed === row.college_degree_completed &&
+          candidate.graduate_degree_type === row.graduate_degree_type &&
+          candidate.graduate_degree_completed ===
+            row.graduate_degree_completed &&
+          candidate.graduate_units_earned === row.graduate_units_earned
+        );
+      });
+
+      if (!existingRow && row.level !== "GRADUATE_STUDIES") {
+        existingRow = levelRows.find(
+          (candidate) => !claimedIds.has(candidate.id),
+        );
+      } else if (
+        !existingRow &&
+        row.level === "GRADUATE_STUDIES" &&
+        inputGraduateRows.length === existingGraduateRows.length
+      ) {
+        const indexedGraduateRow = existingGraduateRows[graduateIndex];
+        existingRow =
+          indexedGraduateRow && !claimedIds.has(indexedGraduateRow.id)
+            ? indexedGraduateRow
+            : existingGraduateRows.find(
+                (candidate) => !claimedIds.has(candidate.id),
+              );
+      }
+
+      if (row.level === "GRADUATE_STUDIES") graduateIndex += 1;
+      if (existingRow) claimedIds.add(existingRow.id);
+      return {
+        ...row,
+        pds_education_id: existingRow?.id ?? null,
+      };
+    });
+  }
+
+  const submittedEducationIds = educationRows
+    .map((row) => row.pds_education_id)
+    .filter((id): id is string => id !== null);
+  if (
+    new Set(submittedEducationIds).size !== submittedEducationIds.length ||
+    submittedEducationIds.some((id) => !existingEducationById.has(id)) ||
+    educationRows.some((row) => {
+      const existing = row.pds_education_id
+        ? existingEducationById.get(row.pds_education_id)
+        : null;
+      return existing != null && existing.level !== row.level;
+    })
+  ) {
+    return {
+      success: false,
+      message: "Your education entries changed. Refresh and try again.",
+    };
+  }
+
   const { error: draftError } = await applicant.supabase.rpc(
     "save_pds_step_draft_v2",
     {
       p_pds_version_id: pdsVersionId,
       p_step_number: 3,
-      p_payload: JSON.parse(JSON.stringify(values)) as Json,
+      p_payload: JSON.parse(
+        JSON.stringify({ ...values, education: educationRows }),
+      ) as Json,
     },
   );
   if (draftError) {
@@ -302,18 +418,7 @@ export async function savePdsEducationStep(
     };
   }
 
-  const { error: deleteError } = await applicant.supabase
-    .from("pds_education")
-    .delete()
-    .eq("pds_version_id", pdsVersionId);
-  if (deleteError) {
-    return {
-      success: false,
-      message: "Your education history could not be updated. Please try again.",
-    };
-  }
-
-  const completedEducation = values.education.filter((row) =>
+  const completedEducation = educationRows.filter((row) =>
     [
       row.school_name,
       row.degree_course,
@@ -326,40 +431,91 @@ export async function savePdsEducationStep(
       row.graduate_units_earned,
     ].some((value) =>
       typeof value === "string" ? value.trim().length > 0 : value != null,
-    ),
+    ) || (row.level === "COLLEGE" && row.college_degree_completed === true),
   );
-  const rows = completedEducation.map((row, index) => ({
-    pds_version_id: pdsVersionId,
-    level: row.level,
-    graduate_degree_type:
-      row.level === "GRADUATE_STUDIES" ? row.graduate_degree_type : null,
-    graduate_degree_completed:
-      row.level === "GRADUATE_STUDIES" ? row.graduate_degree_completed : null,
-    graduate_units_earned:
-      row.level === "GRADUATE_STUDIES" &&
-      row.graduate_degree_completed === false
-        ? row.graduate_units_earned
-        : null,
-    school_name: row.school_name ?? null,
-    degree_course: row.degree_course ?? null,
-    period_from: row.period_from ?? null,
-    period_to: row.period_to ?? null,
-    highest_level_units_earned:
-      row.level === "GRADUATE_STUDIES"
-        ? null
-        : row.highest_level_units_earned ?? null,
-    year_graduated: row.year_graduated ?? null,
-    honors_received: row.honors_received ?? null,
-    sort_order: index + 1,
-  }));
-  const { error: insertError } = await applicant.supabase
-    .from("pds_education")
-    .insert(rows);
-  if (insertError) {
-    return {
-      success: false,
-      message: "Your education history could not be saved. Please try again.",
+  const keptEducationIds = new Set<string>();
+  let nextSortOrder = (existingEducationRows ?? []).reduce(
+    (maximum, row) => Math.max(maximum, row.sort_order),
+    0,
+  );
+
+  for (const row of completedEducation) {
+    const existingRow = row.pds_education_id
+      ? existingEducationById.get(row.pds_education_id)
+      : null;
+    const sortOrder = existingRow?.sort_order ?? ++nextSortOrder;
+    const educationValues = {
+      level: row.level,
+      college_degree_completed:
+        row.level === "COLLEGE" ? (row.college_degree_completed ?? false) : null,
+      graduate_degree_type:
+        row.level === "GRADUATE_STUDIES" ? row.graduate_degree_type : null,
+      graduate_degree_completed:
+        row.level === "GRADUATE_STUDIES" ? row.graduate_degree_completed : null,
+      graduate_units_earned:
+        row.level === "GRADUATE_STUDIES" &&
+        row.graduate_degree_completed === false
+          ? row.graduate_units_earned
+          : null,
+      school_name: row.school_name ?? null,
+      degree_course: row.degree_course ?? null,
+      period_from: row.period_from ?? null,
+      period_to: row.period_to ?? null,
+      highest_level_units_earned:
+        row.level === "GRADUATE_STUDIES"
+          ? null
+          : row.highest_level_units_earned ?? null,
+      year_graduated: row.year_graduated ?? null,
+      honors_received: row.honors_received ?? null,
+      sort_order: sortOrder,
     };
+
+    if (existingRow) {
+      const { data, error } = await applicant.supabase
+        .from("pds_education")
+        .update(educationValues)
+        .eq("id", existingRow.id)
+        .eq("pds_version_id", pdsVersionId)
+        .select("id")
+        .maybeSingle();
+      if (error || !data) {
+        return {
+          success: false,
+          message: "Your education history could not be updated. Please try again.",
+        };
+      }
+      keptEducationIds.add(data.id);
+    } else {
+      const { data, error } = await applicant.supabase
+        .from("pds_education")
+        .insert({ ...educationValues, pds_version_id: pdsVersionId })
+        .select("id")
+        .single();
+      if (error || !data) {
+        return {
+          success: false,
+          message: "Your education history could not be saved. Please try again.",
+        };
+      }
+      keptEducationIds.add(data.id);
+    }
+  }
+
+  const removedEducationIds = (existingEducationRows ?? [])
+    .map((row) => row.id)
+    .filter((id) => !keptEducationIds.has(id));
+  if (removedEducationIds.length > 0) {
+    const { error: deleteError } = await applicant.supabase
+      .from("pds_education")
+      .delete()
+      .eq("pds_version_id", pdsVersionId)
+      .in("id", removedEducationIds);
+    if (deleteError) {
+      return {
+        success: false,
+        message: "Your education history could not be updated. Please try again.",
+      };
+    }
   }
 
   const completion = await completeAndAdvanceStep(

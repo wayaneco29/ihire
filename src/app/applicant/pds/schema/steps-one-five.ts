@@ -164,6 +164,7 @@ export const pdsStepThreeSchema = yup.object({
     .of(
       yup
         .object({
+          pds_education_id: yup.string().uuid().nullable().default(null),
           level: yup
             .mixed<
               | "ELEMENTARY"
@@ -183,6 +184,14 @@ export const pdsStepThreeSchema = yup.object({
               "Choose an education level.",
             )
             .required("Education level is required."),
+          college_degree_completed: yup
+            .boolean()
+            .nullable()
+            .when("level", {
+              is: "COLLEGE",
+              then: (schema) =>
+                schema.required("Indicate whether you completed the degree."),
+            }),
           graduate_degree_type: yup
             .mixed<"MASTERS" | "DOCTORATE">()
             .oneOf(["MASTERS", "DOCTORATE"])
@@ -252,7 +261,7 @@ export const pdsStepThreeSchema = yup.object({
             row.graduate_units_earned,
           ].some((value) =>
             typeof value === "string" ? value.trim().length > 0 : value != null,
-          ),
+          ) || row.college_degree_completed === true,
         ),
     )
     .test(
@@ -438,6 +447,7 @@ export type PdsStepTwoValues = {
 
 export type PdsStepThreeValues = {
   education: {
+    pds_education_id: string | null;
     level:
       | "ELEMENTARY"
       | "SECONDARY"
@@ -445,6 +455,7 @@ export type PdsStepThreeValues = {
       | "COLLEGE"
       | "GRADUATE_STUDIES"
       | "";
+    college_degree_completed: boolean | null;
     graduate_degree_type: "MASTERS" | "DOCTORATE" | null;
     graduate_degree_completed: boolean | null;
     graduate_units_earned: number | null;

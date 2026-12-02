@@ -102,9 +102,10 @@ export async function hydratePdsDraftData(
     },
     "3": {
       education: asJson(
-        (education.data ?? []).map((row) =>
-          omit(row, ["id", "pds_version_id", "sort_order"]),
-        ),
+        (education.data ?? []).map((row) => ({
+          ...omit(row, ["id", "pds_version_id", "sort_order"]),
+          pds_education_id: row.id,
+        })),
       ),
     },
     "4": {

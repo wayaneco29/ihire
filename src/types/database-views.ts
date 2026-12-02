@@ -243,6 +243,7 @@ export type PublicViews = {
     "v_anonymized_education": {
         Row: {
             "application_id": string;
+            "college_degree_completed": boolean | null;
             "degree_course": string | null;
             "education_id": string;
             "graduate_degree_completed": boolean | null;

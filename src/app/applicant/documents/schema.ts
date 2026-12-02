@@ -87,6 +87,7 @@ const documentUploadSchemaBase = yup.object({
     }),
   totalUnits: totalUnitsSchema(),
   isGraduated: yup.boolean().default(false),
+  collegeDegreeCompleted: yup.boolean().default(false),
   pdsLearningDevelopmentId: yup.string().optional(),
   pdsEducationId: yup.string().optional(),
   currentHighestEducationLevel: yup.string().optional(),
@@ -161,6 +162,18 @@ export const documentUploadSchema = (
           .trim()
           .required("Choose a matching PDS entry or select Not linked.")
       : yup.string().optional(),
+    collegeDegreeCompleted: isTranscript
+      ? yup
+          .boolean()
+          .when(["currentHighestEducationLevel", "pdsEducationId"], {
+            is: (level: string, pdsEducationId: string) =>
+              level === "COLLEGE" &&
+              pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE,
+            then: (schema) =>
+              schema.required("Indicate whether you completed this degree."),
+            otherwise: (schema) => schema.optional(),
+          })
+      : yup.boolean().optional(),
     graduateDegreeType: isTranscript
       ? yup
           .string()

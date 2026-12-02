@@ -38,12 +38,14 @@ type PdsEducationRow = Tables<"pds_education">;
 type PdsEducationDraftRow = Pick<
   PdsEducationRow,
   | "degree_course"
+  | "college_degree_completed"
   | "graduate_degree_completed"
   | "graduate_degree_type"
   | "graduate_units_earned"
   | "highest_level_units_earned"
   | "honors_received"
   | "level"
+  | "id"
   | "period_from"
   | "period_to"
   | "school_name"
@@ -74,6 +76,8 @@ function toTorEducationDetails(
     period_to: row.period_to,
     highest_level_units_earned:
       level === "COLLEGE" ? row.highest_level_units_earned : null,
+    college_degree_completed:
+      level === "COLLEGE" ? row.college_degree_completed : null,
     honors_received: row.honors_received,
     graduate_degree_type:
       level === "GRADUATE_STUDIES" ? graduateDegreeType : null,
@@ -88,7 +92,9 @@ function toPdsEducationDraftRow(
   row: PdsEducationDraftRow,
 ): Record<string, Json> {
   return {
+    pds_education_id: row.id,
     level: row.level,
+    college_degree_completed: row.college_degree_completed,
     graduate_degree_type: row.graduate_degree_type,
     graduate_degree_completed: row.graduate_degree_completed,
     graduate_units_earned: row.graduate_units_earned,
@@ -495,6 +501,7 @@ export async function uploadApplicantDocument(
     "period_from",
     "period_to",
     "highest_level_units_earned",
+    "college_degree_completed",
     "honors_received",
     "graduate_degree_type",
   ].some((key) => formData.has(key));
@@ -509,6 +516,7 @@ export async function uploadApplicantDocument(
         formData.has("period_from") ||
         formData.has("period_to") ||
         formData.has("highest_level_units_earned") ||
+        formData.has("college_degree_completed") ||
         formData.has("honors_received") ||
         formData.has("graduate_degree_type") ||
         formData.has("ocr_total_units"))) ||
@@ -594,6 +602,26 @@ export async function uploadApplicantDocument(
   const pdsEntryId = typeof rawPdsEntryId === "string" ? rawPdsEntryId : null;
   const isManualEducationEntry =
     isTranscript && pdsEntryId === PDS_EDUCATION_NOT_LINKED_VALUE;
+  const isManualCollegeEntry =
+    isManualEducationEntry && currentHighestEducationLevel === "COLLEGE";
+  const rawCollegeDegreeCompleted = isManualCollegeEntry
+    ? formData.get("college_degree_completed")
+    : null;
+  const collegeDegreeCompleted =
+    isManualCollegeEntry &&
+    (rawCollegeDegreeCompleted === "true" ||
+      rawCollegeDegreeCompleted === "false")
+      ? rawCollegeDegreeCompleted === "true"
+      : null;
+  if (
+    (formData.has("college_degree_completed") && !isManualCollegeEntry) ||
+    (isManualCollegeEntry && collegeDegreeCompleted === null)
+  ) {
+    return {
+      success: false,
+      message: "Indicate whether you completed the College degree.",
+    };
+  }
   if (isTranscript && pdsEntryId === "") {
     return {
       success: false,
@@ -764,6 +792,10 @@ export async function uploadApplicantDocument(
           highest_level_units_earned:
             currentHighestEducationLevel === "COLLEGE"
               ? highestLevelUnitsResult.value
+              : null,
+          college_degree_completed:
+            currentHighestEducationLevel === "COLLEGE"
+              ? collegeDegreeCompleted
               : null,
           honors_received: honorsReceivedResult.value,
           graduate_degree_type: isGraduateStudies ? graduateDegreeType : null,
@@ -1052,6 +1084,8 @@ export async function uploadApplicantDocument(
         period_to: pdsEducationRowSnapshot.period_to,
         highest_level_units_earned:
           pdsEducationRowSnapshot.highest_level_units_earned,
+        college_degree_completed:
+          pdsEducationRowSnapshot.college_degree_completed,
         year_graduated: pdsEducationRowSnapshot.year_graduated,
         honors_received: pdsEducationRowSnapshot.honors_received,
         graduate_degree_type: pdsEducationRowSnapshot.graduate_degree_type,
@@ -1169,6 +1203,10 @@ export async function uploadApplicantDocument(
         currentHighestEducationLevel === "COLLEGE"
           ? educationDetails.highest_level_units_earned
           : null,
+      college_degree_completed:
+        currentHighestEducationLevel === "COLLEGE"
+          ? educationDetails.college_degree_completed
+          : null,
       honors_received: educationDetails.honors_received,
       graduate_degree_type: educationDetails.graduate_degree_type,
       graduate_degree_completed: educationDetails.graduate_degree_completed,
@@ -1279,10 +1317,11 @@ export async function uploadApplicantDocument(
         : {}),
       ...(isTranscript
         ? {
-            is_graduated: isManualEducationEntry
-              ? isGraduated
-              : (educationDetails?.graduate_degree_completed ?? null),
-            total_units: isManualEducationEntry
+            is_graduated:
+              educationDetails?.level === "COLLEGE"
+                ? educationDetails.college_degree_completed
+                : educationDetails?.graduate_degree_completed ?? null,
+            total_units: isManualGraduateStudies
               ? unitsResult.value
               : educationDetails?.graduate_degree_completed === false
                 ? educationDetails.graduate_units_earned

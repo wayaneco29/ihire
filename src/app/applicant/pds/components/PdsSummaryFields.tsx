@@ -39,6 +39,7 @@ const FIELD_LABELS: Record<string, string> = {
   period_from: "Period from",
   period_to: "Period to",
   year_graduated: "Year graduated",
+  college_degree_completed: "College degree completed",
   highest_level_units_earned: "Highest level or units earned",
   honors_received: "Scholarship or honors received",
   graduate_degree_type: "Graduate degree type",
@@ -88,9 +89,13 @@ export function hasContent(value: Json | undefined, key = ""): boolean {
 
   return Object.entries(value).some(
     ([childKey, childValue]) =>
-      !["id", "pds_version_id", "sort_order", "question_code"].includes(
-        childKey,
-      ) && hasContent(childValue, childKey),
+      ![
+        "id",
+        "pds_education_id",
+        "pds_version_id",
+        "sort_order",
+        "question_code",
+      ].includes(childKey) && hasContent(childValue, childKey),
   );
 }
 
@@ -266,7 +271,13 @@ function SummaryArray({
           hasContent(record[key]),
         );
         const details = Object.fromEntries(
-          Object.entries(record).filter(([key]) => key !== titleKey),
+          Object.entries(record).filter(
+            ([key]) =>
+              key !== titleKey &&
+              !["id", "pds_education_id", "pds_version_id", "sort_order"].includes(
+                key,
+              ),
+          ),
         );
 
         return (
@@ -329,6 +340,7 @@ export function SummaryObject({
     ([key, item]) =>
       ![
         "id",
+        "pds_education_id",
         "pds_version_id",
         "sort_order",
         "question_code",
