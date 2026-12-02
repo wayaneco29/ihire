@@ -40,7 +40,9 @@ function Panel({
   className?: string;
 }) {
   return (
-    <div className={`rounded-lg border border-line bg-panel shadow-none ${className}`}>
+    <div
+      className={`rounded-lg border border-line bg-panel shadow-none ${className}`}
+    >
       {children}
     </div>
   );
@@ -99,7 +101,6 @@ function AuthSkeleton({ fields }: { fields: number }) {
           <Pulse className="mx-auto h-4 w-3/5" />
         </div>
       </div>
-
     </div>
   );
 }
@@ -180,7 +181,10 @@ function TableSkeleton({ rows }: { rows: number }) {
         </div>
         <div className="divide-y divide-line-subtle px-5">
           {Array.from({ length: rows }, (_, index) => (
-            <div className="grid grid-cols-4 items-center gap-4 py-4 sm:grid-cols-5" key={index}>
+            <div
+              className="grid grid-cols-4 items-center gap-4 py-4 sm:grid-cols-5"
+              key={index}
+            >
               <div className="space-y-2">
                 <Pulse className="h-4 w-4/5" />
                 <Pulse className="h-3 w-3/5" />
@@ -332,7 +336,7 @@ function SplitDetailSkeleton() {
 function DocumentsSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <Panel>
+      <Panel className="p-4">
         <div className="grid gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
             <div className="flex items-center gap-3" key={index}>
@@ -526,7 +530,12 @@ export function SkeletonLoader({
   }
 
   return (
-    <div aria-busy="true" aria-label={label} className="space-y-6" role="status">
+    <div
+      aria-busy="true"
+      aria-label={label}
+      className="space-y-6"
+      role="status"
+    >
       <span className="sr-only">{label}</span>
       <PageHeading showAction={showAction} />
       {variant === "dashboard" ? <DashboardSkeleton rows={rows} /> : null}

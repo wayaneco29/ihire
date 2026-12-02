@@ -364,10 +364,7 @@ export function DocumentUploadForm({
           ? (values.graduateDegreeType ?? "")
           : "",
       );
-      if (
-        currentHighestEducationLevel === "COLLEGE" &&
-        manualEducationEntry
-      ) {
+      if (currentHighestEducationLevel === "COLLEGE" && manualEducationEntry) {
         formData.set(
           "college_degree_completed",
           String(values.collegeDegreeCompleted),
@@ -670,24 +667,28 @@ export function DocumentUploadForm({
             )}
           {isGraduateStudies && isManualEducationEntry && (
             <div className="space-y-2.5">
-              <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
-                <FormSelect
-                  control={form.control}
-                  disabled={busy}
-                  label="Graduate degree type"
-                  name="graduateDegreeType"
-                  options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
-                  placeholder="Choose degree type"
-                  required
-                />
+              <div className="grid grid-cols-1">
                 <FormCheckbox
                   control={form.control}
                   disabled={busy}
                   label="I completed this degree"
                   name="isGraduated"
                 />
+              </div>
+              <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                <div className={isGraduated ? "col-span-2" : "col-span-1"}>
+                  <FormSelect
+                    control={form.control}
+                    disabled={busy}
+                    label="Graduate degree type"
+                    name="graduateDegreeType"
+                    options={[...GRADUATE_DEGREE_TYPE_OPTIONS]}
+                    placeholder="Choose degree type"
+                    required
+                  />
+                </div>
                 {!isGraduated && (
-                  <div className="sm:col-span-2">
+                  <div className="col-span-1">
                     <FormInput
                       control={form.control}
                       disabled={busy}
