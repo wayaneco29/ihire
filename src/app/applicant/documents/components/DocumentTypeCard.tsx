@@ -7,9 +7,11 @@ import { Input, message, Modal } from "antd";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/Button";
 import { FilterTabs } from "@/components/ui/FilterTabs";
+import { canReplaceVerifiedDocumentType } from "@/constants/documents";
 import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatDate } from "@/utils/format-date";
+import { getEffectiveDocument } from "@/utils/effective-document";
 import { createClient } from "@/lib/supabase/client";
 import { DocumentUploadForm } from "./DocumentUploadForm";
 
@@ -80,10 +82,23 @@ export function DocumentTypeCard({
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const latest = documents[0];
-  const highestEducationLabel = latest?.current_highest_education_level
+  const canReplaceVerified = canReplaceVerifiedDocumentType(name);
+  const activeDocument = getEffectiveDocument(documents, canReplaceVerified);
+  const previousVerifiedDocument =
+    activeDocument?.status === "VERIFIED" &&
+    latest &&
+    activeDocument.id !== latest.id
+      ? activeDocument
+      : null;
+  const latestEducationLabel = latest?.current_highest_education_level
     ? (EDUCATION_LEVEL_OPTIONS.find(
         ({ value }) => value === latest.current_highest_education_level,
       )?.label ?? latest.current_highest_education_level)
+    : null;
+  const activeEducationLabel = activeDocument?.current_highest_education_level
+    ? (EDUCATION_LEVEL_OPTIONS.find(
+        ({ value }) => value === activeDocument.current_highest_education_level,
+      )?.label ?? activeDocument.current_highest_education_level)
     : null;
   const latestSummary = latest
     ? [
@@ -96,8 +111,10 @@ export function DocumentTypeCard({
                 : latest.total_units != null
                   ? [`${latest.total_units} units`]
                   : []),
-              ...(highestEducationLabel
-                ? [`Highest education: ${highestEducationLabel}`]
+              ...(latestEducationLabel
+                ? [
+                    `${latest.status === "VERIFIED" ? "Highest education" : "Uploaded attainment"}: ${latestEducationLabel}`,
+                  ]
                 : []),
             ]
           : []),
@@ -405,6 +422,28 @@ export function DocumentTypeCard({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{name}</p>
         <p className="mt-0.5 text-xs text-muted">{latestSummary}</p>
+        {previousVerifiedDocument && latest && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-xs text-primary">
+              Approved version {previousVerifiedDocument.version}
+              {activeEducationLabel
+                ? ` (Highest education: ${activeEducationLabel})`
+                : ""}{" "}
+              stays active until version {latest.version} is verified.
+            </p>
+            <Button
+              className="text-xs! text-primary px-0 hover:underline"
+              disabled={pending}
+              onClick={() => openDocument(previousVerifiedDocument)}
+              type="button"
+              variant="unstyled"
+            >
+              {pendingId === previousVerifiedDocument.id
+                ? "Preparing…"
+                : `View approved version ${previousVerifiedDocument.version}`}
+            </Button>
+          </div>
+        )}
         {openError && (
           <p className="mt-1 text-xs text-danger" role="alert">
             {openError}
@@ -438,7 +477,7 @@ export function DocumentTypeCard({
             {pendingId === latest.id ? "Preparing…" : "View"}
           </Button>
         )}
-        {latest?.status !== "VERIFIED" && (
+        {(latest?.status !== "VERIFIED" || canReplaceVerified) && (
           <Button
             onClick={() => setUploadOpen(!uploadOpen)}
             type="button"
@@ -475,11 +514,13 @@ export function DocumentTypeCard({
         width={840}
       >
         <p className="mb-4 text-sm text-muted">
-          {isTranscript
-            ? latest
-              ? "Upload an updated TOR. The previous version will remain in your document history. Submit all documents when ready."
-              : "Upload your TOR, then submit all documents when ready for review."
-            : "Upload one document at a time. Submit all documents from this page when you are ready for review."}
+          {canReplaceVerified && activeDocument?.status === "VERIFIED"
+            ? "Upload a new version for review. The latest verified version remains active until this one is approved. Submit all documents when ready, or let pending uploads be sent at midnight Philippine time."
+            : isTranscript
+              ? latest
+                ? "Upload an updated TOR. The previous version will remain in your document history. Submit all documents when ready."
+                : "Upload your TOR, then submit all documents when ready for review."
+              : "Upload one document at a time. Submit all documents from this page when you are ready for review."}
         </p>
         <DocumentUploadForm
           documentTypeId={id}

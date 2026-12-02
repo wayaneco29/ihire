@@ -398,7 +398,7 @@ export function ReviewSubmitStep({
 
             return (
               <section
-                className="border-t border-line first:border-t-0"
+                className="border-t border-line py-4! first:border-t-0"
                 id={id}
                 key={id}
               >

@@ -88,6 +88,10 @@ export const EDUCATION_LEVEL_OPTIONS = [
   { label: "Graduate Studies", value: "GRADUATE_STUDIES" },
 ] as const;
 
+export const TOR_EDUCATION_LEVEL_OPTIONS = EDUCATION_LEVEL_OPTIONS.filter(
+  ({ value }) => value === "COLLEGE" || value === "GRADUATE_STUDIES",
+);
+
 export const LEARNING_DEVELOPMENT_TYPE_OPTIONS = [
   { label: "Managerial", value: "Managerial" },
   { label: "Supervisory", value: "Supervisory" },

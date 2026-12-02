@@ -1,11 +1,23 @@
 export const TRAINING_CERTIFICATE_DOCUMENT_TYPE = "Training and Seminar Certificates";
 export const TRANSCRIPT_DOCUMENT_TYPE = "Transcript of Records";
+export const DIPLOMA_DOCUMENT_TYPE = "Diploma or Certificate of Graduation";
+
+export const VERIFIED_DOCUMENT_REPLACEMENT_TYPES = [
+  TRANSCRIPT_DOCUMENT_TYPE,
+  DIPLOMA_DOCUMENT_TYPE,
+] as const;
+
+export function canReplaceVerifiedDocumentType(documentTypeName: string) {
+  return VERIFIED_DOCUMENT_REPLACEMENT_TYPES.some(
+    (typeName) => typeName === documentTypeName,
+  );
+}
 
 const SUPPORTING_DOCUMENT_GROUPS = [
   {
     label: "Education documents",
     types: [
-      "Diploma or Certificate of Graduation",
+      DIPLOMA_DOCUMENT_TYPE,
       TRANSCRIPT_DOCUMENT_TYPE,
     ],
   },

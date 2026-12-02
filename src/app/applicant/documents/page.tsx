@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
 import {
+  canReplaceVerifiedDocumentType,
   TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   TRANSCRIPT_DOCUMENT_TYPE,
 } from "@/constants/documents";
@@ -14,6 +15,7 @@ import { SubmitDocumentsButton } from "./components/SubmitDocumentsButton";
 import { PendingDocumentsNavigationGuard } from "./components/PendingDocumentsNavigationGuard";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
+import { getEffectiveDocument } from "@/utils/effective-document";
 
 export default async function ApplicantDocumentsPage() {
   const applicant = await getApplicantContext();
@@ -186,8 +188,12 @@ export default async function ApplicantDocumentsPage() {
   const resubmissionTypes = prioritizedDocumentTypes.filter((type) => {
     if (!type.is_required) return false;
 
-    const latestDocument = documentsByType.get(type.id)?.[0];
-    if (latestDocument?.status === "VERIFIED") return false;
+    const typeDocuments = documentsByType.get(type.id) ?? [];
+    const activeDocument = getEffectiveDocument(
+      typeDocuments,
+      canReplaceVerifiedDocumentType(type.name),
+    );
+    if (activeDocument?.status === "VERIFIED") return false;
 
     return (
       latestResubmissionByType.has(type.id) ||
@@ -199,10 +205,18 @@ export default async function ApplicantDocumentsPage() {
     );
   });
   const requiredCount = requiredTypes.filter(
-    (type) => documentsByType.get(type.id)?.[0],
+    (type) =>
+      getEffectiveDocument(
+        documentsByType.get(type.id) ?? [],
+        canReplaceVerifiedDocumentType(type.name),
+      ),
   ).length;
   const verifiedRequiredCount = requiredTypes.filter(
-    (type) => documentsByType.get(type.id)?.[0]?.status === "VERIFIED",
+    (type) =>
+      getEffectiveDocument(
+        documentsByType.get(type.id) ?? [],
+        canReplaceVerifiedDocumentType(type.name),
+      )?.status === "VERIFIED",
   ).length;
   const optionalCount = optionalTypes.filter(
     (type) => documentsByType.get(type.id)?.[0],

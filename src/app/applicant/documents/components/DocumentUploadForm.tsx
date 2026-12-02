@@ -11,7 +11,7 @@ import { FormDatePicker } from "@/components/form/FormDatePicker";
 import { FormInput } from "@/components/form/FormInput";
 import { FormSelect } from "@/components/form/FormSelect";
 import { FormUpload } from "@/components/form/FormUpload";
-import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 import type { DocumentOcrResult } from "../ocr";
 import { documentUploadSchema, type DocumentUploadValues } from "../schema";
 import { uploadApplicantDocument } from "../actions";
@@ -438,10 +438,10 @@ export function DocumentUploadForm({
           <FormSelect
             control={form.control}
             disabled={busy}
-            label="Latest Educational attainment"
+            label="Highest college or graduate studies attainment"
             name="currentHighestEducationLevel"
-            options={[...EDUCATION_LEVEL_OPTIONS]}
-            placeholder="Choose education level"
+            options={[...TOR_EDUCATION_LEVEL_OPTIONS]}
+            placeholder="Choose College or Graduate Studies"
             required
           />
           {!isGraduated && (

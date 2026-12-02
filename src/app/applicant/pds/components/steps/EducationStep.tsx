@@ -80,14 +80,16 @@ function EducationFields({
             />
           </FieldFrame>
           {!degreeCompleted && (
-            <FormInput
-              control={control}
-              hint="Enter the total graduate units earned. Points use the highest completed unit threshold."
-              label="Current units earned"
-              min={0}
-              name={`education.${index}.graduate_units_earned`}
-              type="number"
-            />
+            <div className="col-span-2">
+              <FormInput
+                control={control}
+                hint="Enter the total graduate units earned."
+                label="Current units earned"
+                min={0}
+                name={`education.${index}.graduate_units_earned`}
+                type="number"
+              />
+            </div>
           )}
         </div>
       )}
@@ -121,7 +123,6 @@ function EducationFields({
         <FormYearPicker
           control={control}
           label="Period to (year)"
-          hint="Suggested from your start year. Adjust if needed."
           maxYear={new Date().getFullYear() + 6}
           minYear={1900}
           name={`education.${index}.period_to`}
@@ -231,11 +232,12 @@ export function EducationStep({
               contentClassName="border-t border-line-subtle gap-x-4! gap-y-2.5 p-4 sm:p-5"
               contentId={`education-${value.toLowerCase()}-content`}
               contentPadding={false}
+              className="relative z-10"
               header={
                 <Button
                   aria-controls={`education-${value.toLowerCase()}-content`}
                   aria-expanded={openLevel === value}
-                  className="flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:!transform-none sm:px-5"
+                  className="flex min-h-[4.5rem] w-full cursor-pointer items-center justify-between! gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:!transform-none sm:px-5"
                   onClick={() =>
                     setOpenLevel((current) =>
                       current === value ? null : value,

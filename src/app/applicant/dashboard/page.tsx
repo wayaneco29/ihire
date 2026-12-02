@@ -15,6 +15,7 @@ export default async function ApplicantDashboardPage() {
     pdsResult,
     applicationsResult,
     documentsResult,
+    documentStatusResult,
     typesResult,
     notificationsResult,
     unreadNotificationsResult,
@@ -36,6 +37,11 @@ export default async function ApplicantDashboardPage() {
       .eq("applicant_id", applicant.applicant.id)
       .order("uploaded_at", { ascending: false })
       .limit(100),
+    applicant.supabase
+      .from("v_applicant_document_status")
+      .select("required_document_count, verified_required_count")
+      .eq("applicant_id", applicant.applicant.id)
+      .maybeSingle(),
     applicant.supabase.from("document_types").select("id, name"),
     applicant.supabase
       .from("notifications")
@@ -253,6 +259,9 @@ export default async function ApplicantDashboardPage() {
       <DashboardSections
         applications={dashboardApplications}
         documents={[...latestDocuments.values()]}
+        documentStatus={
+          documentStatusResult.error ? null : documentStatusResult.data
+        }
         notifications={notificationsResult.data ?? []}
         unreadCount={unreadCount}
       />

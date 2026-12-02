@@ -32,11 +32,16 @@ type NotificationItem = {
 export function DashboardSections({
   applications,
   documents,
+  documentStatus,
   notifications,
   unreadCount,
 }: {
   applications: ApplicationItem[];
   documents: DocumentItem[];
+  documentStatus: {
+    required_document_count: number;
+    verified_required_count: number;
+  } | null;
   notifications: NotificationItem[];
   unreadCount: number;
 }) {
@@ -109,8 +114,14 @@ export function DashboardSections({
           <div>
             <h2 className="text-lg font-bold text-ink">Documents</h2>
             <p className="mt-1 text-xs text-muted">
-              {pendingDocuments} waiting for review, {verifiedDocuments}{" "}
-              verified.
+              {pendingDocuments} latest uploads waiting for review
+              {documentStatus
+                ? `, ${documentStatus.verified_required_count} of ${documentStatus.required_document_count} required document types approved.`
+                : `, ${verifiedDocuments} latest uploads verified.`}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              The approved TOR or Diploma remains active until a newer version
+              is verified.
             </p>
           </div>
           <Link

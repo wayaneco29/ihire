@@ -8,6 +8,7 @@ import type { ApplicationCriterionPointsRow } from "@/types/application-criterio
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
+import { canReplaceVerifiedDocumentType } from "@/constants/documents";
 import { getEvaluatorContext } from "@/lib/auth/server";
 import {
   calculatePublicTeachingExperience,
@@ -205,6 +206,7 @@ export default async function EvaluatorApplicationReviewPage({
     : { data: [], error: null };
 
   const latestDocumentStatusByType = new Map<string, string>();
+  const verifiedEducationTypes = new Set<string>();
   for (const document of documentsResult.data ?? []) {
     if (!latestDocumentStatusByType.has(document.document_type)) {
       latestDocumentStatusByType.set(
@@ -212,13 +214,21 @@ export default async function EvaluatorApplicationReviewPage({
         document.document_status,
       );
     }
+    if (
+      document.document_status === "VERIFIED" &&
+      canReplaceVerifiedDocumentType(document.document_type)
+    ) {
+      verifiedEducationTypes.add(document.document_type);
+    }
   }
   const requiredDocumentsVerified =
     !requiredTypesResult.error &&
     !documentsResult.error &&
     (requiredTypesResult.data ?? []).every(
       (documentType) =>
-        latestDocumentStatusByType.get(documentType.name) === "VERIFIED",
+        canReplaceVerifiedDocumentType(documentType.name)
+          ? verifiedEducationTypes.has(documentType.name)
+          : latestDocumentStatusByType.get(documentType.name) === "VERIFIED",
     );
   const readyForAssessment =
     application.application_status === "ASSESSMENT_SCHEDULED" &&

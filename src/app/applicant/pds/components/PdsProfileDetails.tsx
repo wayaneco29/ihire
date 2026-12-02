@@ -127,10 +127,17 @@ function ProfileSection({
   );
 }
 
-function EmptyRecords({ title }: { title: string }) {
+function EmptyRecords({
+  title,
+  className = "",
+}: {
+  title: string;
+  className?: string;
+}) {
   return (
     <EmptyState
       compact
+      className={className}
       icon={<InboxIcon className="size-6" />}
       title={title}
     />
@@ -381,7 +388,10 @@ export function PdsProfileDetails({
                   ))}
                 </ul>
               ) : (
-                <EmptyRecords title="No children listed." />
+                <EmptyRecords
+                  className="bg-primary/5 rounded-sm"
+                  title="No children listed."
+                />
               )}
             </InfoGroup>
           </div>
@@ -461,7 +471,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No education records yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No education records yet."
+            />
           )}
         </ProfileSection>
 
@@ -502,7 +515,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No civil service eligibility records yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No civil service eligibility records yet."
+            />
           )}
         </ProfileSection>
 
@@ -555,7 +571,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No work experience records yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No work experience records yet."
+            />
           )}
         </ProfileSection>
 
@@ -589,7 +608,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No voluntary work records yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No voluntary work records yet."
+            />
           )}
         </ProfileSection>
 
@@ -620,7 +642,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No learning and development records yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No learning and development records yet."
+            />
           )}
         </ProfileSection>
 
@@ -647,7 +672,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No other information added yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No other information added yet."
+            />
           )}
         </ProfileSection>
 
@@ -679,7 +707,10 @@ export function PdsProfileDetails({
               ))}
             </ul>
           ) : (
-            <EmptyRecords title="No references listed yet." />
+            <EmptyRecords
+              className="bg-primary/5 rounded-sm"
+              title="No references listed yet."
+            />
           )}
         </ProfileSection>
       </SurfaceCard>

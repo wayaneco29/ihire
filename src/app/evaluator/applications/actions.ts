@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { canReplaceVerifiedDocumentType } from "@/constants/documents";
 import { getEvaluatorContext } from "@/lib/auth/server";
 import type { Json } from "@/types/database";
 
@@ -121,13 +122,24 @@ export async function submitApplicationEvaluation(input: {
   }
 
   const latestByType = new Map<string, string>();
+  const verifiedEducationTypes = new Set<string>();
   for (const document of documentsResult.data ?? []) {
     if (!latestByType.has(document.document_type)) {
       latestByType.set(document.document_type, document.document_status);
     }
+    if (
+      document.document_status === "VERIFIED" &&
+      canReplaceVerifiedDocumentType(document.document_type)
+    ) {
+      verifiedEducationTypes.add(document.document_type);
+    }
   }
   const missingTypes = (requiredTypesResult.data ?? [])
-    .filter((type) => latestByType.get(type.name) !== "VERIFIED")
+    .filter((type) =>
+      canReplaceVerifiedDocumentType(type.name)
+        ? !verifiedEducationTypes.has(type.name)
+        : latestByType.get(type.name) !== "VERIFIED",
+    )
     .map((type) => type.name);
 
   if (missingTypes.length) {

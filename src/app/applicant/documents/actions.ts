@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  canReplaceVerifiedDocumentType,
   TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   TRANSCRIPT_DOCUMENT_TYPE,
 } from "@/constants/documents";
-import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 import { getApplicantContext } from "@/lib/auth/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -239,9 +240,13 @@ export async function uploadApplicantDocument(
         "We could not load the current document version. Refresh and try again.",
     };
   }
+  const isTrainingCertificate =
+    documentType.name === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
+  const isTranscript = documentType.name === TRANSCRIPT_DOCUMENT_TYPE;
   if (
     latest?.status === "VERIFIED" &&
-    documentType.name !== TRAINING_CERTIFICATE_DOCUMENT_TYPE
+    !isTrainingCertificate &&
+    !canReplaceVerifiedDocumentType(documentType.name)
   ) {
     return {
       success: false,
@@ -250,9 +255,6 @@ export async function uploadApplicantDocument(
     };
   }
 
-  const isTrainingCertificate =
-    documentType.name === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
-  const isTranscript = documentType.name === TRANSCRIPT_DOCUMENT_TYPE;
   const rawReplacementId = formData.get("replaces_document_id");
   let replacementDocumentId: string | null = null;
   if (rawReplacementId !== null) {
@@ -416,7 +418,7 @@ export async function uploadApplicantDocument(
     : null;
   const currentHighestEducationLevel =
     typeof rawHighestEducationLevel === "string"
-      ? (EDUCATION_LEVEL_OPTIONS.find(
+      ? (TOR_EDUCATION_LEVEL_OPTIONS.find(
           ({ value }) => value === rawHighestEducationLevel,
         )?.value ?? null)
       : null;
@@ -441,7 +443,8 @@ export async function uploadApplicantDocument(
   if (isTranscript && !currentHighestEducationLevel) {
     return {
       success: false,
-      message: "Choose your current highest educational attainment.",
+      message:
+        "Choose College or Graduate Studies as your current highest educational attainment.",
     };
   }
 

@@ -1,6 +1,6 @@
 import * as yup from "yup";
 import type { UploadFile } from "antd";
-import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
+import { TOR_EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 
 const totalUnitsSchema = () =>
   yup
@@ -84,10 +84,10 @@ export const documentUploadSchema = (
       ? yup
           .string()
           .oneOf(
-            EDUCATION_LEVEL_OPTIONS.map(({ value }) => value),
-            "Choose your current highest educational attainment.",
+            TOR_EDUCATION_LEVEL_OPTIONS.map(({ value }) => value),
+            "Choose College or Graduate Studies.",
           )
-          .required("Choose your current highest educational attainment.")
+          .required("Choose College or Graduate Studies.")
       : yup.string().optional(),
   });
 
