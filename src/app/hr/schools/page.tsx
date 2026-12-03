@@ -39,7 +39,7 @@ export default async function HrSchoolsPage({
   return (
     <>
       <PageHeader
-        description="Assign one school evaluator to each school. School evaluators review applications and record a separate document authenticity finding; required document verification remains with the Document Reviewer."
+        description="Assign a school evaluator to each school. Evaluators can view assigned applications after submission; scoring and document authenticity actions unlock only after HR sets an evaluation date. Required document verification stays with the Document Reviewer."
         eyebrow="Human resources"
         title="Schools and evaluator coverage"
       />

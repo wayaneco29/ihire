@@ -256,6 +256,7 @@ export type JobPostingsTable = {
         "created_at": string;
         "deadline": string | null;
         "description": string;
+        "evaluation_scheduled_at": string | null;
         "hr_id": string;
         "id": string;
         "requirements": string | null;
@@ -271,6 +272,7 @@ export type JobPostingsTable = {
         "created_at"?: string;
         "deadline"?: string | null;
         "description": string;
+        "evaluation_scheduled_at"?: string | null;
         "hr_id": string;
         "id"?: string;
         "requirements"?: string | null;
@@ -285,6 +287,7 @@ export type JobPostingsTable = {
         "created_at"?: string;
         "deadline"?: string | null;
         "description"?: string;
+        "evaluation_scheduled_at"?: string | null;
         "hr_id"?: string;
         "id"?: string;
         "requirements"?: string | null;

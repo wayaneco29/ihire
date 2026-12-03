@@ -1,5 +1,4 @@
 const NOTIFICATION_STATUS_LABELS: Record<string, string> = {
-  ASSESSMENT_SCHEDULED: "Assessment scheduled",
   ASSESSMENT_SCORED: "Assessment scored",
   APPROVED: "Approved",
   CLOSED: "Closed",

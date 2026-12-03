@@ -5,6 +5,7 @@ import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { getApplicantContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
 import { formatPositionLabel } from "@/utils/format-position-track";
+import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { DashboardSections } from "./components/DashboardSections";
 
 export default async function ApplicantDashboardPage() {
@@ -63,11 +64,11 @@ export default async function ApplicantDashboardPage() {
   const jobsResult = jobIds.length
     ? await applicant.supabase
         .from("job_postings")
-        .select("id, title")
+        .select("id, title, evaluation_scheduled_at")
         .in("id", jobIds)
     : { data: [], error: null };
-  const jobTitles = new Map(
-    (jobsResult.data ?? []).map((job) => [job.id, job.title] as const),
+  const jobById = new Map(
+    (jobsResult.data ?? []).map((job) => [job.id, job] as const),
   );
   const positionIds = [
     ...new Set(
@@ -96,7 +97,9 @@ export default async function ApplicantDashboardPage() {
   );
   const dashboardApplications = applications.map((application) => ({
     ...application,
-    jobTitle: jobTitles.get(application.job_id) ?? "Job posting",
+    evaluation_scheduled_at:
+      jobById.get(application.job_id)?.evaluation_scheduled_at ?? null,
+    jobTitle: jobById.get(application.job_id)?.title ?? "Job posting",
     positionLabel: application.position_id
       ? (positionTitles.get(application.position_id) ?? "Position unavailable")
       : "Position not recorded",
@@ -161,11 +164,11 @@ export default async function ApplicantDashboardPage() {
             ? `You were not selected for ${latestApplication.jobTitle} because all hiring slots were filled.`
             : latestApplication.status === "REJECTED"
               ? `Your application for ${latestApplication.jobTitle} was not selected.`
-              : latestApplication.status === "ASSESSMENT_SCHEDULED"
-                ? `Your assessment for ${latestApplication.jobTitle} is scheduled.`
-                : latestApplication.status === "ASSESSMENT_SCORED"
+              : latestApplication.status === "ASSESSMENT_SCORED"
                   ? `Your assessment for ${latestApplication.jobTitle} has been scored. The evaluator's decision is pending.`
-                  : `Your application for ${latestApplication.jobTitle} is in progress.`;
+                  : latestApplication.evaluation_scheduled_at
+                    ? `Evaluation for ${latestApplication.jobTitle} is scheduled for ${formatPhilippineDateTime(latestApplication.evaluation_scheduled_at)}.`
+                    : `Your application for ${latestApplication.jobTitle} is in progress.`;
   const secondaryApplication = secondaryApplications[0];
   const secondaryStatusLabel = secondaryApplication
     ? ({
@@ -174,7 +177,6 @@ export default async function ApplicantDashboardPage() {
         NOT_QUALIFIED: "Not qualified",
         REJECTED: "Not selected",
         NOT_SELECTED: "Not selected",
-        ASSESSMENT_SCHEDULED: "Assessment scheduled",
         ASSESSMENT_SCORED: "Assessment scored",
         UNDER_EVALUATION: "Under evaluation",
         SUBMITTED: "Submitted",

@@ -99,7 +99,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
       title: "Evaluation",
       items: [
         {
-          label: "Evaluation schedules",
+          label: "Assigned applicants",
           href: "/evaluator/evaluation-schedules",
           icon: AcademicCapIcon,
           available: true,
@@ -138,6 +138,12 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           icon: ShieldCheckIcon,
           available: true,
           activePathPrefixes: ["/hr/applications"],
+        },
+        {
+          label: "Evaluation schedules",
+          href: "/hr/schedules",
+          icon: ClockIcon,
+          available: true,
         },
         {
           label: "Positions and criteria",

@@ -45,7 +45,6 @@ function positionLabel(applicant: ApplicantItem) {
 const UNDER_REVIEW_STATUSES = [
   "SUBMITTED",
   "UNDER_EVALUATION",
-  "ASSESSMENT_SCHEDULED",
   "ASSESSMENT_SCORED",
 ];
 

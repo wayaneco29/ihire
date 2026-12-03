@@ -16,7 +16,7 @@ export function WorkflowStatusTag({ status, label }: {
 }) {
   const success = ["VERIFIED", "APPROVED", "QUALIFIED", "HIRED", "OPEN", "FILLED"].includes(status);
   const failure = ["NOT_QUALIFIED", "REJECTED", "FOR_RESUBMISSION", "NOT_SELECTED"].includes(status);
-  const pending = ["EXPIRED", "DRAFT", "PENDING", "FOR_REVIEW", "UNDER_EVALUATION", "ASSESSMENT_SCHEDULED"].includes(status);
+  const pending = ["EXPIRED", "DRAFT", "PENDING", "FOR_REVIEW", "UNDER_EVALUATION"].includes(status);
   const Icon = success ? CheckIcon : failure ? XMarkIcon : status === "DRAFT"
     ? PencilIcon : pending ? ClockIcon : status === "SUBMITTED"
       ? PaperAirplaneIcon : InformationCircleIcon;

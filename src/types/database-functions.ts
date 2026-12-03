@@ -3,6 +3,7 @@ import type { Json } from "./database-json";
 
 export type PublicFunctions = {
     assign_school_evaluator: { Args: { p_school_id: string; p_evaluator_id: string | null }; Returns: boolean };
+    set_job_evaluation_schedule: { Args: { p_job_id: string; p_scheduled_at: string | null }; Returns: boolean };
     grant_profile_role: { Args: { p_profile_id: string; p_role: PublicEnums["user_role"] }; Returns: boolean };
     record_application_document_authenticity_finding: { Args: { p_application_id: string; p_document_id: string; p_finding: string; p_remarks?: string | null }; Returns: boolean };
     apply_to_job_positions_for_school: { Args: { p_job_id: string; p_school_id: string; p_position_ids: string[] }; Returns: string[] };

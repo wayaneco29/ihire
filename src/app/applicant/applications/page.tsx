@@ -11,9 +11,7 @@ export default async function ApplicantApplicationsPage() {
 
   const applicationsResponse = await applicant.supabase
     .from("applications")
-    .select(
-      "id, job_id, position_id, status, applied_at, scheduled_assessment_at",
-    )
+    .select("id, job_id, position_id, status, applied_at")
     .eq("applicant_id", applicant.applicant.id)
     .order("applied_at", { ascending: false });
   const applications = applicationsResponse.data ?? [];
@@ -25,11 +23,17 @@ export default async function ApplicantApplicationsPage() {
   const jobsResponse = jobIds.length
     ? await applicant.supabase
         .from("job_postings")
-        .select("id, title")
+        .select("id, title, evaluation_scheduled_at")
         .in("id", jobIds)
-    : { data: [] as Array<{ id: string; title: string }> };
+    : {
+        data: [] as Array<{
+          id: string;
+          title: string;
+          evaluation_scheduled_at: string | null;
+        }>,
+      };
   const jobs = jobsResponse.data ?? [];
-  const titles = new Map(jobs.map((job) => [job.id, job.title]));
+  const jobsById = new Map(jobs.map((job) => [job.id, job]));
   const positionIds = [
     ...new Set(
       applications
@@ -57,8 +61,9 @@ export default async function ApplicantApplicationsPage() {
     jobId: application.job_id,
     status: application.status,
     applied_at: application.applied_at,
-    scheduled_assessment_at: application.scheduled_assessment_at,
-    jobTitle: titles.get(application.job_id) ?? "Job posting",
+    evaluation_scheduled_at:
+      jobsById.get(application.job_id)?.evaluation_scheduled_at ?? null,
+    jobTitle: jobsById.get(application.job_id)?.title ?? "Job posting",
     positionLabel: application.position_id
       ? (positionTitles.get(application.position_id) ?? "Position unavailable")
       : "Position not recorded",
@@ -67,7 +72,6 @@ export default async function ApplicantApplicationsPage() {
     [
       "SUBMITTED",
       "UNDER_EVALUATION",
-      "ASSESSMENT_SCHEDULED",
       "ASSESSMENT_SCORED",
     ].includes(application.status),
   ).length;

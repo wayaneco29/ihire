@@ -15,6 +15,7 @@ import {
 } from "@/utils/calculate-public-teaching-experience";
 import { buildApplicationCriterionPoints } from "@/utils/build-application-criterion-points";
 import { formatPositionLabel } from "@/utils/format-position-track";
+import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { ApplicationEvaluationPanel } from "../components/ApplicationEvaluationPanel";
 import { ApplicationCriterionScoresForm } from "../components/ApplicationCriterionScoresForm";
 import { AnonymizedApplicantReview } from "./components/AnonymizedApplicantReview";
@@ -68,7 +69,7 @@ export default async function EvaluatorApplicationReviewPage({
   ] = await Promise.all([
     evaluator.supabase
       .from("job_postings")
-      .select("title")
+      .select("title, evaluation_scheduled_at")
       .eq("id", application.job_id)
       .maybeSingle(),
     evaluator.supabase
@@ -120,6 +121,7 @@ export default async function EvaluatorApplicationReviewPage({
       )
       .eq("application_id", id),
   ]);
+  const evaluationScheduledAt = jobResult.data?.evaluation_scheduled_at ?? null;
 
   const linkedPositionIds = (jobPositionsResult.data ?? []).map(
     (jobPosition) => jobPosition.position_id,
@@ -242,7 +244,7 @@ export default async function EvaluatorApplicationReviewPage({
         eyebrow="Anonymized applicant review"
         title={application.applicant_number}
         backHref="/evaluator/evaluation-schedules"
-        backLabel="Evaluation schedules"
+        backLabel="Assigned applicants"
       />
       <section
         aria-label="Application status"
@@ -254,6 +256,36 @@ export default async function EvaluatorApplicationReviewPage({
           </p>
         </div>
         <WorkflowStatusTag status={application.application_status} />
+      </section>
+      <section
+        aria-live="polite"
+        className={`mt-5 rounded-lg border p-4 ${
+          evaluationScheduledAt
+            ? "border-primary/20 bg-primary-light/40"
+            : "border-line bg-panel-muted"
+        }`}
+        role="status"
+      >
+        <p className="text-sm font-semibold text-ink">
+          {jobResult.error
+            ? "Job evaluation schedule unavailable"
+            : evaluationScheduledAt
+              ? "Evaluation scheduled by HR for this job"
+              : "Read-only until HR schedules this job posting"}
+        </p>
+        {jobResult.error ? (
+          <p className="mt-1 text-sm text-muted">
+            You can review applicant details, but evaluation actions remain locked until this posting schedule can be confirmed. Refresh to try again.
+          </p>
+        ) : evaluationScheduledAt ? (
+          <p className="mt-1 text-sm text-muted">
+            {formatPhilippineDateTime(evaluationScheduledAt)} · applies to all schools evaluating this job
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            You can review applicant details now. Criterion scoring and document findings will unlock after HR schedules this job posting.
+          </p>
+        )}
       </section>
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.8fr)]">
         <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
@@ -289,14 +321,16 @@ export default async function EvaluatorApplicationReviewPage({
         workExperience={experienceResult.data ?? []}
         skills={application.skills}
       />
-      <SchoolDocumentAuthenticity
-        applicationId={id}
-        documents={documentsResult.data ?? []}
-        findings={authenticityResult.data ?? []}
-        unavailable={Boolean(documentsResult.error || authenticityResult.error)}
-      />
-      {requiredDocumentsVerified &&
-      ["SUBMITTED", "UNDER_EVALUATION", "ASSESSMENT_SCHEDULED", "ASSESSMENT_SCORED"].includes(application.application_status) && (
+      {evaluationScheduledAt && (
+        <SchoolDocumentAuthenticity
+          applicationId={id}
+          documents={documentsResult.data ?? []}
+          findings={authenticityResult.data ?? []}
+          unavailable={Boolean(documentsResult.error || authenticityResult.error)}
+        />
+      )}
+      {evaluationScheduledAt && requiredDocumentsVerified &&
+      ["SUBMITTED", "UNDER_EVALUATION", "ASSESSMENT_SCORED"].includes(application.application_status) && (
         <div className="mt-5">
           <ApplicationCriterionScoresForm
             applicationId={id}
@@ -313,20 +347,20 @@ export default async function EvaluatorApplicationReviewPage({
           This application was automatically disqualified after all criteria were scored because the total is below the {jobPosition.minimum_total_points} point minimum.
         </p>
       )}
-      {readyForEvaluation &&
-      assessmentScoresReady ? (
-        <div className="mt-5">
-          <ApplicationEvaluationPanel
-            applicationId={id}
-            applicationStatus={application.application_status}
-            previousEvaluation={evaluationResult.data ?? null}
-          />
-        </div>
-      ) : (
-        <p className="mt-5 rounded-lg border border-line bg-panel-muted p-4 text-sm text-muted">
-          The evaluator decision will appear after every configured criterion has points and all required documents are verified.
-        </p>
-      )}
+      {evaluationScheduledAt &&
+        (readyForEvaluation && assessmentScoresReady ? (
+          <div className="mt-5">
+            <ApplicationEvaluationPanel
+              applicationId={id}
+              applicationStatus={application.application_status}
+              previousEvaluation={evaluationResult.data ?? null}
+            />
+          </div>
+        ) : (
+          <p className="mt-5 rounded-lg border border-line bg-panel-muted p-4 text-sm text-muted">
+            The evaluator decision will appear after every configured criterion has points and all required documents are verified.
+          </p>
+        ))}
     </>
   );
 }

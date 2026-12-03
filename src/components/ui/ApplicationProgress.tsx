@@ -16,7 +16,6 @@ function getApplicationStage(status: string) {
   switch (status) {
     case "UNDER_EVALUATION":
       return 1;
-    case "ASSESSMENT_SCHEDULED":
     case "ASSESSMENT_SCORED":
       return 2;
     case "QUALIFIED":
@@ -135,9 +134,7 @@ export function ApplicationProgress({
             : isCurrent
               ? isUnsuccessful
                 ? "border-danger bg-panel ring-2 ring-danger/20"
-                : status === "ASSESSMENT_SCHEDULED"
-                  ? "border-warning bg-panel ring-2 ring-warning/20"
-                  : "border-brand-gold bg-brand-gold ring-2 ring-brand-gold/20"
+                : "border-brand-gold bg-brand-gold ring-2 ring-brand-gold/20"
               : "border-line-strong bg-panel";
 
           return (

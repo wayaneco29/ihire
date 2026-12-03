@@ -43,7 +43,7 @@ export function ApplicationTimeline({
                 className="mt-1.5 block text-xs text-muted"
                 dateTime={event.date}
               >
-                {event.status === "ASSESSMENT_SCHEDULED"
+                {event.status === "EVALUATION_SCHEDULED"
                   ? formatPhilippineDateTime(event.date)
                   : formatDate(event.date, "MMM D, YYYY · h:mm A")}
               </time>

@@ -88,6 +88,14 @@ export async function submitApplicationEvaluation(input: {
   if (applicationError || !application) {
     return { success: false, message: "This application is no longer available for review." };
   }
+  const { data: job, error: scheduleError } = await evaluator.supabase
+    .from("job_postings")
+    .select("evaluation_scheduled_at")
+    .eq("id", application.job_id)
+    .maybeSingle();
+  if (scheduleError || !job?.evaluation_scheduled_at) {
+    return { success: false, message: "HR must schedule this job posting before an evaluator can act." };
+  }
   if (["HIRED", "NOT_SELECTED", "REJECTED", "NOT_QUALIFIED"].includes(application.application_status)) {
     return { success: false, message: "This application already has a final hiring outcome." };
   }
@@ -217,10 +225,17 @@ export async function submitApplicationCriterionScores(input: {
   ) {
     return { success: false, message: "This application is no longer available for review." };
   }
+  const { data: job, error: scheduleError } = await evaluator.supabase
+    .from("job_postings")
+    .select("evaluation_scheduled_at")
+    .eq("id", applicationResult.data.job_id)
+    .maybeSingle();
+  if (scheduleError || !job?.evaluation_scheduled_at) {
+    return { success: false, message: "HR must schedule this job posting before an evaluator can act." };
+  }
   if (![
     "SUBMITTED",
     "UNDER_EVALUATION",
-    "ASSESSMENT_SCHEDULED",
     "ASSESSMENT_SCORED",
   ].includes(applicationView.data.application_status)) {
     return { success: false, message: "This application is not available for evaluator scoring." };

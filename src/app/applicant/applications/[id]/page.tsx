@@ -30,7 +30,7 @@ export default async function ApplicantApplicationDetailPage({
   const { data: application, error } = await applicant.supabase
     .from("applications")
     .select(
-      "id, job_id, position_id, school_id, pds_version_id, status, status_reason, applied_at, scheduled_assessment_at",
+      "id, job_id, position_id, school_id, pds_version_id, status, status_reason, applied_at",
     )
     .eq("id", id)
     .eq("applicant_id", applicant.applicant.id)
@@ -65,7 +65,7 @@ export default async function ApplicantApplicationDetailPage({
   ] = await Promise.all([
     applicant.supabase
       .from("job_postings")
-      .select("title, description, requirements, slots, deadline, status")
+      .select("title, description, requirements, slots, deadline, status, evaluation_scheduled_at")
       .eq("id", application.job_id)
       .maybeSingle(),
     application.school_id
@@ -101,6 +101,7 @@ export default async function ApplicantApplicationDetailPage({
       .eq("applicant_id", applicant.applicant.id)
       .order("applied_at", { ascending: false }),
   ]);
+  const evaluationScheduledAt = job?.evaluation_scheduled_at ?? null;
 
   if (positionError) {
     return (
@@ -288,13 +289,13 @@ export default async function ApplicantApplicationDetailPage({
       date: evaluation.evaluated_at,
       remarks: evaluation.remarks,
     })),
-    ...(application.scheduled_assessment_at
+    ...(evaluationScheduledAt
       ? [
           {
             id: `assessment-schedule-${application.id}`,
-            title: "Assessment scheduled",
-            status: "ASSESSMENT_SCHEDULED",
-            date: application.scheduled_assessment_at,
+            title: "Evaluation schedule set by HR",
+            status: "EVALUATION_SCHEDULED",
+            date: evaluationScheduledAt,
             remarks: null,
           },
         ]
@@ -412,7 +413,7 @@ export default async function ApplicantApplicationDetailPage({
         </section>
       )}
 
-      {application.status === "ASSESSMENT_SCHEDULED" && (
+      {evaluationScheduledAt && (
         <section
           aria-atomic="true"
           aria-live="polite"
@@ -427,21 +428,14 @@ export default async function ApplicantApplicationDetailPage({
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-ink">
-              Your assessment is scheduled
+              Evaluation scheduled for this job posting
             </h2>
-            {application.scheduled_assessment_at ? (
-              <p className="mt-1 text-sm leading-6 text-ink">
-                <time dateTime={application.scheduled_assessment_at}>
-                  {formatPhilippineDateTime(
-                    application.scheduled_assessment_at,
-                  )}
-                </time>
-              </p>
-            ) : (
-              <p className="mt-1 text-sm leading-6 text-ink">
-                Contact HR to confirm the assessment date and time.
-              </p>
-            )}
+            <p className="mt-1 text-sm leading-6 text-ink">
+              Every school evaluating this job follows the same schedule. The date is{" "}
+              <time dateTime={evaluationScheduledAt}>
+                {formatPhilippineDateTime(evaluationScheduledAt)}
+              </time>.
+            </p>
           </div>
         </section>
       )}

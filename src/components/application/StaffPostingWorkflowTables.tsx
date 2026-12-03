@@ -314,7 +314,6 @@ export function StaffRankedApplicantTable({
           value={count([
             "SUBMITTED",
             "UNDER_EVALUATION",
-            "ASSESSMENT_SCHEDULED",
             "ASSESSMENT_SCORED",
           ])}
         />

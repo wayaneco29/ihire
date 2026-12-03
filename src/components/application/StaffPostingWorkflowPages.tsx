@@ -24,7 +24,6 @@ function isUnderReview(status: string) {
   return [
     "SUBMITTED",
     "UNDER_EVALUATION",
-    "ASSESSMENT_SCHEDULED",
     "ASSESSMENT_SCORED",
   ].includes(status);
 }
