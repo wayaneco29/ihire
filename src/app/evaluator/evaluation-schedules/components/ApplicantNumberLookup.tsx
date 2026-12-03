@@ -13,7 +13,7 @@ import {
 
 export function ApplicantNumberLookup({
   initialApplicantNumber = "",
-  searchPath = "/evaluator/reviews",
+  searchPath = "/evaluator/evaluation-schedules",
 }: {
   initialApplicantNumber?: string;
   searchPath?: string;

@@ -2,6 +2,45 @@ import type { PublicEnums } from './database-enums';
 import type { Json } from './database-json';
 
 export type PublicViews = {
+    "v_hr_school_directory": {
+        Row: {
+            school_id: string;
+            iad: number;
+            district: string;
+            school_code: string | null;
+            name: string;
+            level: string;
+            sector: string;
+            latitude: number | null;
+            longitude: number | null;
+            coordinate_precision: string | null;
+            is_active: boolean;
+            evaluator_id: string | null;
+            evaluator_email: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_hr_school_evaluator_accounts": {
+        Row: { evaluator_id: string; email: string };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_super_admin_evaluator_accounts": {
+        Row: { id: string; email: string };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_super_admin_role_accounts": {
+        Row: {
+            profile_id: string;
+            email: string;
+            default_role: PublicEnums["user_role"];
+            roles: string[];
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
     v_application_scoring: { Row: { application_id: string; criterion_key: string; applicant_level: number | null; minimum_level: number | null; maximum_points: number; points: number | null; matched_threshold: number | null }; Relationships: [] };
 
     "v_admin_application_assignment_history": {

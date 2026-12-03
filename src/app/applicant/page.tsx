@@ -1,19 +1,8 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getApplicantContext } from "@/lib/auth/server";
 
 export default async function ApplicantHomePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, has_submitted_pds")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profile?.role !== "APPLICANT") redirect("/");
-
-  redirect(profile.has_submitted_pds ? "/applicant/dashboard" : "/applicant/pds");
+  const applicant = await getApplicantContext();
+  if (!applicant) redirect("/");
+  redirect(applicant.profile.has_submitted_pds ? "/applicant/dashboard" : "/applicant/pds");
 }

@@ -2,6 +2,10 @@ import type { PublicEnums } from "./database-enums";
 import type { Json } from "./database-json";
 
 export type PublicFunctions = {
+    assign_school_evaluator: { Args: { p_school_id: string; p_evaluator_id: string | null }; Returns: boolean };
+    grant_profile_role: { Args: { p_profile_id: string; p_role: PublicEnums["user_role"] }; Returns: boolean };
+    record_application_document_authenticity_finding: { Args: { p_application_id: string; p_document_id: string; p_finding: string; p_remarks?: string | null }; Returns: boolean };
+    apply_to_job_positions_for_school: { Args: { p_job_id: string; p_school_id: string; p_position_ids: string[] }; Returns: string[] };
     save_position_scoring_profile: { Args: { p_position_id: string; p_rules: Json }; Returns: string };
     save_scored_posting: { Args: { p_job_id: string | null; p_title: string; p_description: string; p_requirements: string | null; p_slots: number; p_status: PublicEnums["job_status"]; p_deadline: string | null; p_position_ids: string[]; p_scoring: Json | null }; Returns: string };
     save_scored_posting_with_minimums: { Args: { p_job_id: string | null; p_title: string; p_description: string; p_requirements: string | null; p_slots: number; p_status: PublicEnums["job_status"]; p_deadline: string | null; p_position_ids: string[]; p_scoring: Json | null; p_minimum_scores: Json }; Returns: string };
@@ -73,13 +77,6 @@ export type PublicFunctions = {
         Args: {
             "p_application_id": string;
             "p_evaluator_id": string | null;
-        };
-        Returns: boolean;
-    };
-    "schedule_application_assessment": {
-        Args: {
-            "p_application_id": string;
-            "p_scheduled_at": string;
         };
         Returns: boolean;
     };

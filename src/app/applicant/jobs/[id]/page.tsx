@@ -33,6 +33,7 @@ export default async function ApplicantJobDetailPage({
   const [
     { data: job },
     { data: applications, error: applicationsError },
+    { data: schools },
   ] = await Promise.all([
     applicant.supabase
       .from("job_postings")
@@ -43,10 +44,16 @@ export default async function ApplicantJobDetailPage({
       .maybeSingle(),
     applicant.supabase
       .from("applications")
-      .select("id, status, status_reason, applied_at, position_id")
+      .select("id, status, status_reason, applied_at, position_id, school_id")
       .eq("job_id", id)
       .eq("applicant_id", applicant.applicant.id)
       .order("applied_at", { ascending: false }),
+    applicant.supabase
+      .from("schools")
+      .select("id, name, district")
+      .eq("is_active", true)
+      .order("district")
+      .order("name"),
   ]);
 
   // Use the request's time so a long-running server doesn't keep stale deadlines.
@@ -62,6 +69,9 @@ export default async function ApplicantJobDetailPage({
     );
   }
   const existingApplications = applications ?? [];
+  const initialSchoolId = existingApplications.find(
+    (application) => application.school_id,
+  )?.school_id ?? "";
   const acceptingApplications = isPostingOpenForApplications(job, nowMs);
   const postingDisplayStatus = acceptingApplications
     ? "OPEN"
@@ -523,6 +533,9 @@ export default async function ApplicantJobDetailPage({
                         : application.position_id
                           ? "Position unavailable"
                           : "Position not recorded";
+                      const schoolName = schools?.find(
+                        (school) => school.id === application.school_id,
+                      )?.name;
 
                       return (
                         <li
@@ -541,6 +554,11 @@ export default async function ApplicantJobDetailPage({
                                 </span>
                               )}
                             </div>
+                            {application.school_id && (
+                              <p className="mt-1 text-xs text-muted">
+                                School: {schoolName ?? "Selected school"}
+                              </p>
+                            )}
                             {application.status_reason && (
                               <p className="mt-1 text-sm leading-5 text-muted">
                                 {application.status_reason}
@@ -603,8 +621,10 @@ export default async function ApplicantJobDetailPage({
               ) : positionsAvailableToApply.length > 0 ? (
                 <ApplyButton
                   initialPositionIds={initialPositionIds}
+                  initialSchoolId={initialSchoolId}
                   jobId={job.id}
                   positions={positionsWithApplications}
+                  schools={schools ?? []}
                 />
               ) : (
                 <p className="text-sm text-muted">

@@ -49,7 +49,7 @@ export async function reassignApplication(
   }
 
   revalidatePath("/admin/assignments");
-  revalidatePath("/evaluator/reviews");
+  revalidatePath("/evaluator/evaluation-schedules");
   return {
     success: true,
     message: data ? "Application assignment updated." : "Assignment unchanged.",

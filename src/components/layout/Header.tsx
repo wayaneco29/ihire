@@ -1,32 +1,33 @@
 "use client";
 
 import { Bars3Icon } from "@heroicons/react/24/outline";
-import { usePathname } from "next/navigation";
+import { Select } from "antd";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useAppShell } from "@/context/AppShellContext";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS } from "@/constants/roles";
+import { ROLE_HOME, roleForPathname } from "@/lib/auth/role-routing";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export function Header() {
-  const {
-    mobileNavOpen,
-    setMobileNavOpen,
-    mobileHeaderContent,
-  } = useAppShell();
-  const { user, role, loading } = useAuth();
+  const { mobileNavOpen, setMobileNavOpen, mobileHeaderContent } = useAppShell();
+  const { user, role, roles, loading } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
+  const routeRole = roleForPathname(pathname);
+  const activeRole = routeRole && roles.includes(routeRole) ? routeRole : role;
   const isPdsPage = pathname === "/applicant/pds";
   const mobileTitle = isPdsPage
     ? mobileHeaderContent?.title ?? "Personal Data Sheet"
     : "Recruitment portal";
   const mobileSubtitle = isPdsPage
-    ? mobileHeaderContent?.subtitle ?? (role ? ROLE_LABELS[role] : "Applicant")
+    ? mobileHeaderContent?.subtitle ?? (activeRole ? ROLE_LABELS[activeRole] : "Applicant")
     : loading
       ? "Loading your account…"
-      : role
-        ? ROLE_LABELS[role]
+      : activeRole
+        ? ROLE_LABELS[activeRole]
         : "Division of Southern Leyte";
 
   return (
@@ -60,14 +61,29 @@ export function Header() {
               <span className="hidden sm:inline">
                 {loading
                   ? "Loading your account…"
-                  : role
-                    ? ROLE_LABELS[role]
+                  : activeRole
+                    ? ROLE_LABELS[activeRole]
                     : "Division of Southern Leyte"}
               </span>
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {roles.length > 1 && activeRole && (
+            <Select
+              aria-label="Switch workspace"
+              className="w-36 sm:w-48"
+              onChange={(nextRole: (typeof roles)[number]) =>
+                router.push(ROLE_HOME[nextRole])
+              }
+              options={roles.map((availableRole) => ({
+                label: ROLE_LABELS[availableRole],
+                value: availableRole,
+              }))}
+              size="middle"
+              value={activeRole}
+            />
+          )}
           <ThemeSwitcher />
           {user && <NotificationBell />}
         </div>

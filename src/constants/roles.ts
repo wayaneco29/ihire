@@ -12,7 +12,7 @@ export type UserRole = (typeof USER_ROLES)[number];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   APPLICANT: "Applicant",
-  EVALUATOR: "Evaluator",
+  EVALUATOR: "School evaluator",
   DOCUMENT_REVIEWER: "Document reviewer",
   HR: "Human resources",
   SDS: "School Division Superintendent",

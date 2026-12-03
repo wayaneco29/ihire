@@ -30,7 +30,7 @@ export default async function ApplicantApplicationDetailPage({
   const { data: application, error } = await applicant.supabase
     .from("applications")
     .select(
-      "id, job_id, position_id, pds_version_id, status, status_reason, applied_at, scheduled_assessment_at",
+      "id, job_id, position_id, school_id, pds_version_id, status, status_reason, applied_at, scheduled_assessment_at",
     )
     .eq("id", id)
     .eq("applicant_id", applicant.applicant.id)
@@ -57,6 +57,7 @@ export default async function ApplicantApplicationDetailPage({
 
   const [
     { data: job },
+    { data: selectedSchool, error: selectedSchoolError },
     { data: evaluations },
     { data: decision },
     { data: position, error: positionError },
@@ -67,6 +68,13 @@ export default async function ApplicantApplicationDetailPage({
       .select("title, description, requirements, slots, deadline, status")
       .eq("id", application.job_id)
       .maybeSingle(),
+    application.school_id
+      ? applicant.supabase
+          .from("schools")
+          .select("name, school_code, district, iad")
+          .eq("id", application.school_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
     applicant.supabase
       .from("application_evaluations")
       .select("id, result, remarks, evaluated_at")
@@ -495,6 +503,31 @@ export default async function ApplicantApplicationDetailPage({
             rows={criteriaRows}
             unavailable={criteriaUnavailable}
           />
+          <section aria-labelledby="school-heading" className="px-6">
+            <h2 className="text-xs font-medium text-muted" id="school-heading">
+              School selected for this application
+            </h2>
+            <p className="mt-1 text-sm font-medium text-ink">
+              {selectedSchoolError
+                ? "School details unavailable"
+                : application.school_id
+                  ? selectedSchool?.name ?? "Selected school unavailable"
+                  : "School not recorded"}
+            </p>
+            {selectedSchool && (
+              <p className="mt-1 text-sm text-muted">
+                {[
+                  `IAD ${selectedSchool.iad}`,
+                  selectedSchool.district,
+                  selectedSchool.school_code
+                    ? `School code ${selectedSchool.school_code}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+          </section>
           <section aria-labelledby="position-heading" className="px-6">
             <h2
               className="text-xs font-medium text-muted"

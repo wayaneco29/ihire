@@ -60,9 +60,8 @@ export default async function AssignmentsPage({
       .select("evaluator_id, evaluator_email, assigned_count")
       .order("evaluator_email"),
     admin.supabase
-      .from("profiles")
+      .from("v_super_admin_evaluator_accounts")
       .select("id, email")
-      .eq("role", "EVALUATOR")
       .order("email"),
     admin.supabase
       .from("v_admin_application_assignment_history")

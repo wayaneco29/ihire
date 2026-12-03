@@ -1,5 +1,20 @@
 import "server-only";
+import type { UserRole } from "@/constants/roles";
 import { createClient } from "@/lib/supabase/server";
+
+async function hasRole(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  role: UserRole,
+) {
+  const { data, error } = await supabase
+    .from("profile_roles")
+    .select("role")
+    .eq("profile_id", profileId)
+    .eq("role", role)
+    .maybeSingle();
+  return !error && Boolean(data);
+}
 
 export async function getSuperAdminContext() {
   const supabase = await createClient();
@@ -9,12 +24,7 @@ export async function getSuperAdminContext() {
   } = await supabase.auth.getUser();
   if (authError || !user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profile?.role !== "SUPER_ADMIN") return null;
+  if (!(await hasRole(supabase, user.id, "SUPER_ADMIN"))) return null;
 
   return { supabase, user };
 }
@@ -36,7 +46,7 @@ export async function getApplicantContext() {
     .select("id, role, has_submitted_pds")
     .eq("id", user.id)
     .maybeSingle();
-  if (profile?.role !== "APPLICANT") return null;
+  if (!profile || !(await hasRole(supabase, user.id, "APPLICANT"))) return null;
 
   const { data: applicant } = await supabase
     .from("applicants")
@@ -55,7 +65,7 @@ export async function getEvaluatorContext() {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) return null;
-  if (user.app_metadata.role !== "EVALUATOR") return null;
+  if (!(await hasRole(supabase, user.id, "EVALUATOR"))) return null;
 
   return { supabase, user };
 }
@@ -67,7 +77,7 @@ export async function getDocumentReviewerContext() {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) return null;
-  if (user.app_metadata.role !== "DOCUMENT_REVIEWER") return null;
+  if (!(await hasRole(supabase, user.id, "DOCUMENT_REVIEWER"))) return null;
 
   return { supabase, user };
 }
@@ -79,7 +89,7 @@ export async function getHrContext() {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) return null;
-  if (user.app_metadata.role !== "HR") return null;
+  if (!(await hasRole(supabase, user.id, "HR"))) return null;
 
   return { supabase, user };
 }
@@ -87,13 +97,13 @@ export async function getHrContext() {
 export async function getSdsContext() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user || user.app_metadata.role !== "SDS") return null;
+  if (error || !user || !(await hasRole(supabase, user.id, "SDS"))) return null;
   return { supabase, user };
 }
 
 export async function getAsdsContext() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user || user.app_metadata.role !== "ASDS") return null;
+  if (error || !user || !(await hasRole(supabase, user.id, "ASDS"))) return null;
   return { supabase, user };
 }

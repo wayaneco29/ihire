@@ -20,7 +20,7 @@ export async function applyToJob(
   let values: ApplicationValues;
   try {
     values = await applicationSchema.validate(
-      { positionIds: input },
+      input,
       { abortEarly: false, stripUnknown: true },
     );
   } catch (error) {
@@ -28,8 +28,8 @@ export async function applyToJob(
       success: false,
       message:
         error instanceof ValidationError
-          ? error.errors[0] ?? "Choose at least one position."
-          : "Choose at least one position.",
+          ? error.errors[0] ?? "Choose a school and at least one position."
+          : "Choose a school and at least one position.",
     };
   }
 
@@ -71,9 +71,10 @@ export async function applyToJob(
   }
 
   const { data: applicationIds, error } = await applicant.supabase.rpc(
-    "apply_to_job_positions_with_review_status",
+    "apply_to_job_positions_for_school",
     {
       p_job_id: jobId,
+      p_school_id: values.schoolId,
       p_position_ids: values.positionIds,
     },
   );
@@ -108,6 +109,12 @@ export async function applyToJob(
       message = "Choose each position only once.";
     } else if (errorMessage.includes("The job is not open for applications")) {
       message = "This posting is closed or no longer accepting applications.";
+    } else if (errorMessage.includes("Choose the school already selected")) {
+      message = "Use the school already selected for your applications to this posting.";
+    } else if (errorMessage.includes("Choose an active school")) {
+      message = "This school is no longer available. Refresh and select an active school.";
+    } else if (errorMessage.includes("Select a school")) {
+      message = "Select the school you are applying to.";
     } else if (errorMessage.includes("Submit a PDS before applying")) {
       message = "Submit your PDS before applying to a job.";
     }
@@ -123,8 +130,9 @@ export async function applyToJob(
   revalidatePath("/applicant/applications");
   revalidatePath("/applicant/dashboard");
   revalidatePath("/applicant/documents");
-  revalidatePath("/evaluator/reviews");
+  revalidatePath("/evaluator/evaluation-schedules");
   revalidatePath("/admin/assignments");
+  revalidatePath("/hr/schools");
   for (const applicationId of applicationIds) {
     revalidatePath(`/applicant/applications/${applicationId}`);
     revalidatePath(`/evaluator/applications/${applicationId}`);

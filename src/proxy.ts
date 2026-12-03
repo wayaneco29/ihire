@@ -21,6 +21,11 @@ function copyCookies(source: NextResponse, destination: NextResponse) {
   return destination;
 }
 
+function normalizedRole(value: unknown): UserRole | null {
+  if (value === "ADMIN") return "SUPER_ADMIN";
+  return isUserRole(value) ? value : null;
+}
+
 export async function proxy(request: NextRequest) {
   const { url, key } = {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -52,40 +57,56 @@ export async function proxy(request: NextRequest) {
   // Cached JWT roles can otherwise bounce a reviewer between home and sign-in.
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   const isSignedIn = !authError && Boolean(user);
-  const roleClaim = user?.app_metadata?.role;
-  let role = isSignedIn && isUserRole(roleClaim) ? roleClaim : null;
+  const pathname = request.nextUrl.pathname;
+  const roleClaim = normalizedRole(user?.app_metadata?.role);
+  let role: UserRole | null = null;
+  let roles: UserRole[] = [];
   let applicantHasSubmittedPds: boolean | undefined;
   let applicantSessionRejected = false;
 
-  // Confirm applicant access against the profile and the verified-session allowlist.
-  if (isSignedIn && user && (!role || role === "APPLICANT")) {
-    const { data: profile, error: profileError } = await supabase
+  if (isSignedIn && user) {
+    const [profileResult, rolesResult] = await Promise.all([
+      supabase
       .from("profiles")
       .select("role, has_submitted_pds")
       .eq("id", user.id)
-      .maybeSingle();
-    if (!profileError && profile?.role === "APPLICANT") {
-      const { data: otpVerified } = await supabase.rpc("is_applicant_session_verified");
-      if (otpVerified) {
-        role = "APPLICANT";
-        applicantHasSubmittedPds = profile.has_submitted_pds;
-      } else {
-        role = null;
-        applicantSessionRejected = true;
-      }
-    } else if (!profileError && !role && profile?.role === "SUPER_ADMIN") {
-      role = "SUPER_ADMIN";
-    } else if (role === "APPLICANT") {
-      role = null;
-      applicantSessionRejected = true;
-    }
+      .maybeSingle(),
+      supabase.from("profile_roles").select("role").eq("profile_id", user.id),
+    ]);
+    role = normalizedRole(profileResult.data?.role) ?? roleClaim;
+    applicantHasSubmittedPds = profileResult.data?.has_submitted_pds;
+    roles = (rolesResult.data ?? [])
+      .map(({ role: value }) => normalizedRole(value))
+      .filter((value): value is UserRole => value !== null);
+    if (role && !roles.includes(role)) roles.push(role);
+    if (!roles.length && roleClaim) roles = [roleClaim];
   }
-  const pathname = request.nextUrl.pathname;
   const protectedArea = PROTECTED_AREAS.find(
     ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
+  const requestedNext = request.nextUrl.searchParams.get("next") ?? "";
+  const awaitingApplicantRoute = requestedNext.startsWith("/applicant");
 
-  if (protectedArea && (!isSignedIn || !role)) {
+  const isApplicantRoute = protectedArea?.role === "APPLICANT";
+  if (
+    isSignedIn &&
+    user &&
+    roles.includes("APPLICANT") &&
+    (isApplicantRoute || (pathname === "/" && role === "APPLICANT"))
+  ) {
+    const { data: otpVerified } = await supabase.rpc("is_applicant_session_verified");
+    applicantSessionRejected = !otpVerified;
+  }
+
+  if (isApplicantRoute && roles.includes("APPLICANT") && applicantSessionRejected) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/";
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    return copyCookies(response, NextResponse.redirect(loginUrl));
+  }
+
+  if (protectedArea && (!isSignedIn || !roles.includes(protectedArea.role))) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/";
     loginUrl.search = "";
@@ -96,14 +117,9 @@ export async function proxy(request: NextRequest) {
     return copyCookies(response, NextResponse.redirect(loginUrl));
   }
 
-  if (protectedArea && role && role !== protectedArea.role) {
-    const destination = new URL(ROLE_HOME[role], request.url);
-    return copyCookies(response, NextResponse.redirect(destination));
-  }
-
   const isPdsRoute =
     pathname === "/applicant/pds" || pathname.startsWith("/applicant/pds/");
-  if (protectedArea?.role === "APPLICANT" && !isPdsRoute && user) {
+  if (protectedArea?.role === "APPLICANT" && !isPdsRoute && user && !applicantSessionRejected) {
     if (applicantHasSubmittedPds === undefined) {
       const { data: profile } = await supabase
         .from("profiles")
@@ -118,7 +134,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (role && (pathname === "/" || pathname === "/register")) {
+  if (
+    role &&
+    roles.includes(role) &&
+    !applicantSessionRejected &&
+    !awaitingApplicantRoute &&
+    (pathname === "/" || pathname === "/register")
+  ) {
     const destination = new URL(ROLE_HOME[role], request.url);
     return copyCookies(response, NextResponse.redirect(destination));
   }

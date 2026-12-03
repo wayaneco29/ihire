@@ -7,11 +7,9 @@ import { useRouter } from "next/navigation";
 export function ScheduleDateFilter({
   date,
   applicantNumber,
-  applicationId,
 }: {
   date: string;
   applicantNumber?: string;
-  applicationId?: string;
 }) {
   const router = useRouter();
 
@@ -22,7 +20,6 @@ export function ScheduleDateFilter({
       date: value.format("YYYY-MM-DD"),
     });
     if (applicantNumber) params.set("applicantNumber", applicantNumber);
-    if (applicationId) params.set("applicationId", applicationId);
 
     router.push(`/evaluator/evaluation-schedules?${params}`, {
       scroll: false,

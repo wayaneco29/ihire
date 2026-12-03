@@ -1,6 +1,5 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { getApplicantContext } from "@/lib/auth/server";
 import type { Json } from "@/types/database";
 import type { NavigationResult } from "../action-utils";
@@ -18,25 +17,12 @@ export async function setPdsWizardStep(
     return { success: false, message: "That PDS step is not available." };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !user) {
+  const applicant = await getApplicantContext();
+  if (!applicant) {
     return { success: false, message: "Sign in again to continue your PDS." };
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profile?.role !== "APPLICANT") {
-    return { success: false, message: "Applicant access is required." };
-  }
-
-  const { data, error } = await supabase.rpc("set_pds_current_step_v2", {
+  const { data, error } = await applicant.supabase.rpc("set_pds_current_step_v2", {
     p_pds_version_id: pdsVersionId,
     p_step_number: targetStep,
   });

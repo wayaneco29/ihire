@@ -228,6 +228,10 @@ export type ApplicationsTable = {
         "applicant_id": string;
         "applied_at": string;
         "assigned_evaluator_id": string | null;
+        "school_id": string | null;
+        "qualification_method": string | null;
+        "qualified_at": string | null;
+        "qualified_by": string | null;
         "id": string;
         "job_id": string;
         "pds_version_id": string;
@@ -241,6 +245,10 @@ export type ApplicationsTable = {
         "applicant_id": string;
         "applied_at"?: string;
         "assigned_evaluator_id"?: string | null;
+        "school_id"?: string | null;
+        "qualification_method"?: string | null;
+        "qualified_at"?: string | null;
+        "qualified_by"?: string | null;
         "id"?: string;
         "job_id": string;
         "pds_version_id": string;
@@ -253,6 +261,10 @@ export type ApplicationsTable = {
         "applicant_id"?: string;
         "applied_at"?: string;
         "assigned_evaluator_id"?: string | null;
+        "school_id"?: string | null;
+        "qualification_method"?: string | null;
+        "qualified_at"?: string | null;
+        "qualified_by"?: string | null;
         "id"?: string;
         "job_id"?: string;
         "pds_version_id"?: string;
@@ -276,6 +288,20 @@ export type ApplicationsTable = {
         {
             foreignKeyName: "applications_assigned_evaluator_id_fkey";
             columns: ["assigned_evaluator_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+        },
+        {
+            foreignKeyName: "applications_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+        },
+        {
+            foreignKeyName: "applications_qualified_by_fkey";
+            columns: ["qualified_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];

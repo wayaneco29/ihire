@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { useAppShell } from "@/context/AppShellContext";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS } from "@/constants/roles";
+import { roleForPathname } from "@/lib/auth/role-routing";
 import { getNavigation } from "@/constants/navigation";
 import { useAccountSecurity } from "./AccountSecurityProvider";
 import { cn } from "@/utils/cn";
@@ -20,11 +21,13 @@ import { cn } from "@/utils/cn";
 export function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const { setMobileNavOpen } = useAppShell();
   const { openChangePassword } = useAccountSecurity();
-  const { user, role, loading, signOut } = useAuth();
+  const { user, role, roles, loading, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [signOutError, setSignOutError] = useState(false);
-  const sections = loading ? [] : getNavigation(role);
+  const routeRole = roleForPathname(pathname);
+  const activeRole = routeRole && roles.includes(routeRole) ? routeRole : role;
+  const sections = loading ? [] : getNavigation(activeRole);
 
   async function handleSignOut() {
     setSignOutError(false);
@@ -185,8 +188,8 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
             <p className="truncate text-sm font-semibold text-ink">
               {loading
                 ? "Loading your account…"
-                : role
-                  ? ROLE_LABELS[role]
+                : activeRole
+                  ? ROLE_LABELS[activeRole]
                   : "Recruitment portal"}
             </p>
             <p className="truncate text-xs text-muted">

@@ -1,6 +1,7 @@
 import * as yup from "yup";
 
 export const applicationSchema = yup.object({
+  schoolId: yup.string().uuid("Choose a school.").required("Choose a school."),
   positionIds: yup
     .array()
     .of(yup.string().uuid("Choose a valid position.").required())

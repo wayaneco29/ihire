@@ -1,73 +1,63 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ValidationError } from "yup";
 import { canReplaceVerifiedDocumentType } from "@/constants/documents";
 import { getEvaluatorContext } from "@/lib/auth/server";
 import type { Json } from "@/types/database";
+import { documentAuthenticityFindingSchema } from "./schema";
 
-export async function scheduleApplicationAssessment(input: {
-  applicationId: string;
-  scheduledAt: string;
-}): Promise<{ success: boolean; message: string }> {
+export async function recordApplicationDocumentAuthenticityFinding(input: unknown): Promise<{
+  success: boolean;
+  message: string;
+}> {
+  if (!input || typeof input !== "object") {
+    return { success: false, message: "Choose a document and finding." };
+  }
+  const value = input as Record<string, unknown>;
   if (
-    !input ||
-    typeof input !== "object" ||
-    typeof input.applicationId !== "string" ||
-    !/^[0-9a-f-]{36}$/i.test(input.applicationId) ||
-    typeof input.scheduledAt !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(input.scheduledAt) ||
-    !Number.isFinite(Date.parse(input.scheduledAt)) ||
-    Date.parse(input.scheduledAt) <= Date.now()
+    typeof value.applicationId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(value.applicationId) ||
+    typeof value.documentId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(value.documentId)
   ) {
+    return { success: false, message: "Choose a valid document." };
+  }
+
+  let findingValues;
+  try {
+    findingValues = await documentAuthenticityFindingSchema.validate(
+      { finding: value.finding, remarks: value.remarks },
+      { abortEarly: false, stripUnknown: true },
+    );
+  } catch (error) {
     return {
       success: false,
-      message: "Choose a valid future assessment date and time.",
+      message: error instanceof ValidationError
+        ? error.errors[0] ?? "Choose a finding."
+        : "Choose a finding.",
     };
   }
 
   const evaluator = await getEvaluatorContext();
-  if (!evaluator) {
-    return { success: false, message: "Evaluator access is required." };
-  }
-
-  const { data: application, error: applicationError } =
-    await evaluator.supabase
-      .from("v_anonymized_applicants")
-      .select("application_id, application_status")
-      .eq("application_id", input.applicationId)
-      .maybeSingle();
-  if (applicationError || !application) {
+  if (!evaluator) return { success: false, message: "School evaluator access is required." };
+  const { error } = await evaluator.supabase.rpc("record_application_document_authenticity_finding", {
+    p_application_id: value.applicationId,
+    p_document_id: value.documentId,
+    p_finding: findingValues.finding,
+    p_remarks: findingValues.remarks || null,
+  });
+  if (error) {
     return {
       success: false,
-      message: "This application is no longer available for review.",
-    };
-  }
-  if (["ASSESSMENT_SCORED", "QUALIFIED", "NOT_QUALIFIED", "HIRED", "NOT_SELECTED", "REJECTED"].includes(application.application_status)) {
-    return {
-      success: false,
-      message: "This assessment has already been scored or decided.",
+      message: error.message.includes("not assigned to you")
+        ? "This application is no longer assigned to your school account."
+        : "The document finding could not be saved. Refresh and try again.",
     };
   }
 
-  const { data: scheduled, error: scheduleError } =
-    await evaluator.supabase.rpc("schedule_application_assessment", {
-      p_application_id: input.applicationId,
-      p_scheduled_at: input.scheduledAt,
-    });
-  if (scheduleError || !scheduled) {
-    return {
-      success: false,
-      message: "The assessment could not be scheduled. Refresh and try again.",
-    };
-  }
-
-  revalidatePath(`/evaluator/applications/${input.applicationId}`);
-  revalidatePath("/evaluator/reviews");
-  revalidatePath(`/applicant/applications/${input.applicationId}`);
-  revalidatePath("/applicant/applications");
-  revalidatePath("/applicant/dashboard");
-  revalidatePath("/hr/dashboard");
-  return { success: true, message: "Assessment schedule saved." };
+  revalidatePath(`/evaluator/applications/${value.applicationId}`);
+  return { success: true, message: "Document authenticity finding saved." };
 }
 
 export async function submitApplicationEvaluation(input: {
@@ -167,7 +157,7 @@ export async function submitApplicationEvaluation(input: {
   }
 
   revalidatePath(`/evaluator/applications/${input.applicationId}`);
-  revalidatePath("/evaluator/reviews");
+  revalidatePath("/evaluator/evaluation-schedules");
   revalidatePath(`/applicant/applications/${input.applicationId}`);
   revalidatePath("/applicant/applications");
   revalidatePath("/applicant/dashboard");
@@ -227,8 +217,13 @@ export async function submitApplicationCriterionScores(input: {
   ) {
     return { success: false, message: "This application is no longer available for review." };
   }
-  if (["HIRED", "NOT_SELECTED", "REJECTED"].includes(applicationView.data.application_status)) {
-    return { success: false, message: "This application already has a final hiring outcome." };
+  if (![
+    "SUBMITTED",
+    "UNDER_EVALUATION",
+    "ASSESSMENT_SCHEDULED",
+    "ASSESSMENT_SCORED",
+  ].includes(applicationView.data.application_status)) {
+    return { success: false, message: "This application is not available for evaluator scoring." };
   }
   if (!applicationResult.data.position_id) {
     return { success: false, message: "A position must be selected before criterion scores can be entered." };
@@ -327,7 +322,6 @@ export async function submitApplicationCriterionScores(input: {
   }
 
   revalidatePath(`/evaluator/applications/${input.applicationId}`);
-  revalidatePath("/evaluator/reviews");
   revalidatePath("/evaluator/evaluation-schedules");
   revalidatePath(`/applicant/applications/${input.applicationId}`);
   revalidatePath("/applicant/applications");

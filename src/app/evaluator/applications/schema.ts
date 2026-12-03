@@ -1,31 +1,10 @@
 import * as yup from "yup";
-import { isFuturePhilippineDateTime } from "@/utils/philippine-time";
 
 export const applicationEvaluationSchema = yup.object({
   remarks: yup.string().trim().max(2000, "Remarks must be 2,000 characters or fewer.").defined(),
 });
 
 export type ApplicationEvaluationValues = yup.InferType<typeof applicationEvaluationSchema>;
-
-export const applicationAssessmentScheduleSchema = yup.object({
-  scheduledAt: yup
-    .string()
-    .required("Choose the assessment date and time.")
-    .test(
-      "valid-date",
-      "Choose a valid assessment date and time.",
-      (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value ?? ""),
-    )
-    .test(
-      "future-date",
-      "The assessment must be scheduled for a future date and time.",
-      (value) => !value || isFuturePhilippineDateTime(value),
-    ),
-});
-
-export type ApplicationAssessmentScheduleValues = yup.InferType<
-  typeof applicationAssessmentScheduleSchema
->;
 
 export type ManualScoringCriterion = {
   id: string;
@@ -84,4 +63,21 @@ export const applicationCriterionScoresSchema = (
 
 export type ApplicationCriterionScoresValues = yup.InferType<
   ReturnType<typeof applicationCriterionScoresSchema>
+>;
+
+export const documentAuthenticityFindingSchema = yup.object({
+  finding: yup
+    .mixed<"LEGITIMATE" | "CONCERN" | "">()
+    .oneOf(["LEGITIMATE", "CONCERN", ""])
+    .test(
+      "finding-selected",
+      "Choose a finding.",
+      (value) => value === "LEGITIMATE" || value === "CONCERN",
+    )
+    .required("Choose a finding."),
+  remarks: yup.string().trim().max(2000, "Remarks must be 2,000 characters or fewer.").defined(),
+});
+
+export type DocumentAuthenticityFindingValues = yup.InferType<
+  typeof documentAuthenticityFindingSchema
 >;

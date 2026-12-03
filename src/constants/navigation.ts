@@ -96,20 +96,14 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
   ],
   EVALUATOR: [
     {
-      title: "Reviews",
+      title: "Evaluation",
       items: [
-        {
-          label: "Review queue",
-          href: "/evaluator/reviews",
-          icon: ClipboardDocumentCheckIcon,
-          available: true,
-          activePathPrefixes: ["/evaluator/applications"],
-        },
         {
           label: "Evaluation schedules",
           href: "/evaluator/evaluation-schedules",
           icon: AcademicCapIcon,
           available: true,
+          activePathPrefixes: ["/evaluator/applications"],
         },
       ],
     },
@@ -149,6 +143,12 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           label: "Positions and criteria",
           href: "/hr/criteria",
           icon: AdjustmentsHorizontalIcon,
+          available: true,
+        },
+        {
+          label: "Schools and evaluators",
+          href: "/hr/schools",
+          icon: AcademicCapIcon,
           available: true,
         },
       ],
@@ -201,6 +201,12 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           label: "Invitations",
           href: "/admin/invitations",
           icon: EnvelopeIcon,
+          available: true,
+        },
+        {
+          label: "Account roles",
+          href: "/admin/roles",
+          icon: UserIcon,
           available: true,
         },
       ],

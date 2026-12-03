@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Alert } from "antd";
 import { useForm, useWatch } from "react-hook-form";
-import { FormCheckboxMatrix } from "@/components/form";
+import { FormCheckboxMatrix, FormSelect } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatExperienceMonths } from "@/utils/calculate-public-teaching-experience";
@@ -43,18 +43,23 @@ type PositionOption = {
 export function ApplyButton({
   jobId,
   positions,
+  schools,
+  initialSchoolId = "",
   initialPositionIds = [],
 }: {
   jobId: string;
   positions: PositionOption[];
+  schools: Array<{ id: string; name: string; district: string }>;
+  initialSchoolId?: string;
   initialPositionIds?: string[];
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ApplicationValues>({
     resolver: yupResolver(applicationSchema),
-    defaultValues: { positionIds: initialPositionIds },
+    defaultValues: { schoolId: initialSchoolId, positionIds: initialPositionIds },
   });
+  const selectedSchoolId = useWatch({ control: form.control, name: "schoolId" });
   const selectedPositionIds = useWatch({
     control: form.control,
     name: "positionIds",
@@ -158,7 +163,7 @@ export function ApplyButton({
 
   async function submit(values: ApplicationValues) {
     setError(null);
-    const result = await applyToJob(jobId, values.positionIds);
+    const result = await applyToJob(jobId, values);
 
     if (!result.success) {
       setError(result.message);
@@ -195,6 +200,28 @@ export function ApplyButton({
 
   return (
     <form className="w-full space-y-3" onSubmit={form.handleSubmit(submit)}>
+      {schools.length === 0 && (
+        <Alert
+          message="The school directory is unavailable. Contact HR before submitting your application."
+          showIcon
+          type="error"
+        />
+      )}
+      <FormSelect
+        control={form.control}
+        disabled={Boolean(initialSchoolId) || schools.length === 0}
+        hint="The selected school will review this application. If it has no evaluator yet, HR will be notified and your application will remain queued."
+        label="School applying to"
+        name="schoolId"
+        options={schools.map((school) => ({
+          label: `${school.name} · ${school.district}`,
+          value: school.id,
+        }))}
+        placeholder="Select a school"
+        required
+        showSearch
+        optionFilterProp="label"
+      />
       <FormCheckboxMatrix
         control={form.control}
         columns={columns}
@@ -207,7 +234,7 @@ export function ApplyButton({
       {error && <Alert message={error} showIcon type="error" />}
       <Button
         className="w-full sm:w-auto"
-        disabled={selectedPositionIds.length === 0}
+        disabled={selectedPositionIds.length === 0 || !selectedSchoolId || schools.length === 0}
         loading={form.formState.isSubmitting}
         type="submit"
         variant="filled"

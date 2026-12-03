@@ -6,12 +6,12 @@ import type { SelectProps } from "antd";
 import { FieldFrame } from "./FieldFrame";
 import { fieldId, type FormControlProps } from "./field-types";
 
-type FormSelectProps<T extends FieldValues> = FormControlProps<T> & {
+type FormSelectProps<T extends FieldValues> = FormControlProps<T> &
+  Omit<
+    SelectProps,
+    "id" | "value" | "onChange" | "onBlur" | "size" | "className" | "options"
+  > & {
   options: NonNullable<SelectProps["options"]>;
-  placeholder?: string;
-  disabled?: boolean;
-  allowClear?: boolean;
-  showSearch?: boolean;
   onValueChange?: (value: string) => void;
 };
 

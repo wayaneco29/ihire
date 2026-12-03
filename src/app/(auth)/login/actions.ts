@@ -80,7 +80,15 @@ export async function beginLogin(
       success: false,
       message: "The account could not be loaded. Try again.",
     };
-  if (profile.role !== "APPLICANT") {
+  const { data: applicantMembership } = await admin
+    .from("profile_roles")
+    .select("role")
+    .eq("profile_id", profile.id)
+    .eq("role", "APPLICANT")
+    .maybeSingle();
+  const hasApplicantRole = Boolean(applicantMembership) || profile.role === "APPLICANT";
+
+  if (!hasApplicantRole) {
     const serverClient = await createClient();
     const { error: sessionError } = await serverClient.auth.setSession({
       access_token: signedIn.session.access_token,
@@ -150,10 +158,17 @@ export async function beginPhoneEnrollment(
     .select("id, role, email, phone_number, phone_verified_at")
     .eq("id", input.userId)
     .maybeSingle();
+  const { data: applicantMembership } = await admin
+    .from("profile_roles")
+    .select("role")
+    .eq("profile_id", input.userId)
+    .eq("role", "APPLICANT")
+    .maybeSingle();
   if (
     userError ||
     authUser.user?.id !== input.userId ||
-    profile?.role !== "APPLICANT" ||
+    !profile ||
+    (!applicantMembership && profile.role !== "APPLICANT") ||
     profile.phone_verified_at ||
     profile.phone_number?.trim()
   ) {
@@ -240,7 +255,13 @@ export async function verifyApplicantLoginOtp(
     .select("id, role, phone_number, phone_verified_at")
     .eq("id", input.userId)
     .maybeSingle();
-  if (profileError || profile?.role !== "APPLICANT")
+  const { data: applicantMembership, error: membershipError } = await admin
+    .from("profile_roles")
+    .select("role")
+    .eq("profile_id", input.userId)
+    .eq("role", "APPLICANT")
+    .maybeSingle();
+  if (profileError || membershipError || !profile || (!applicantMembership && profile.role !== "APPLICANT"))
     return {
       success: false as const,
       message: "Applicant account verification failed.",
