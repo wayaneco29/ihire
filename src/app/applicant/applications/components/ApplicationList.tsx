@@ -61,6 +61,7 @@ export function ApplicationList({
     return (
       <div className="mt-6">
         <EmptyState
+          className="rounded-sm bg-panel"
           action={
             <Link
               className="inline-flex min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
@@ -96,9 +97,7 @@ export function ApplicationList({
                   className="mt-1 block text-sm text-ink"
                   dateTime={assessment.scheduled_assessment_at}
                 >
-                  {formatPhilippineDateTime(
-                    assessment.scheduled_assessment_at,
-                  )}
+                  {formatPhilippineDateTime(assessment.scheduled_assessment_at)}
                 </time>
               </div>
               <Link

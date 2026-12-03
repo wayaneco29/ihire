@@ -349,7 +349,7 @@ function DocumentsSkeleton({ rows }: { rows: number }) {
           ))}
         </div>
       </Panel>
-      <Panel className="flex flex-wrap items-center justify-between gap-4">
+      <Panel className="p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex-1 space-y-2">
           <Pulse className="h-5 w-2/5" />
           <Pulse className="h-4 w-4/5" />
@@ -358,7 +358,7 @@ function DocumentsSkeleton({ rows }: { rows: number }) {
       </Panel>
       <div className="space-y-4">
         {Array.from({ length: rows }, (_, index) => (
-          <Panel className="flex flex-wrap items-center gap-4" key={index}>
+          <Panel className="p-4 flex flex-wrap items-center gap-4" key={index}>
             <Pulse className="size-10 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1 space-y-2">
               <Pulse className="h-4 w-2/5" />
@@ -478,7 +478,7 @@ function ProfileSkeleton({ rows }: { rows: number }) {
   return (
     <>
       {Array.from({ length: rows }, (_, sectionIndex) => (
-        <Panel className="space-y-5" key={sectionIndex}>
+        <Panel className="p-4 space-y-5" key={sectionIndex}>
           <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
             <Pulse className="size-9 shrink-0 rounded-sm" />
             <div className="flex-1 space-y-2">
