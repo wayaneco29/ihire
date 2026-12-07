@@ -14,9 +14,11 @@ import {
 export function ApplicantNumberLookup({
   initialApplicantNumber = "",
   searchPath = "/evaluator/evaluation-schedules",
+  preserveJobFilter = false,
 }: {
   initialApplicantNumber?: string;
   searchPath?: string;
+  preserveJobFilter?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -26,15 +28,21 @@ export function ApplicantNumberLookup({
   });
 
   function submit(values: ApplicantNumberLookupValues) {
-    const applicantNumber = encodeURIComponent(values.applicantNumber);
+    const params = new URLSearchParams();
+    const currentJobId = preserveJobFilter
+      ? new URLSearchParams(window.location.search).get("jobId")
+      : null;
+    if (currentJobId) params.set("jobId", currentJobId);
+    params.set("applicantNumber", values.applicantNumber);
+    const query = params.toString();
     startTransition(() => {
-      router.push(`${searchPath}?applicantNumber=${applicantNumber}`);
+      router.push(`${searchPath}?${query}`);
     });
   }
 
   return (
     <form
-      className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-panel p-4"
+      className="flex h-full flex-wrap items-end gap-3 rounded-lg border border-line bg-panel p-4"
       onSubmit={form.handleSubmit(submit)}
     >
       <div className="min-w-60 flex-1">

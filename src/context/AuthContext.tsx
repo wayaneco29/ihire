@@ -77,6 +77,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
       let profileData: AuthProfile | null = null;
       let profileRoles: UserRole[] = [];
+      let profileRolesLoaded = false;
+      let hasSchoolEvaluatorAssignment = false;
       const profileAbortController = new AbortController();
       const profileTimeout = setTimeout(() => profileAbortController.abort(), 10_000);
       try {
@@ -94,6 +96,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
             .abortSignal(profileAbortController.signal),
         ]);
         const data = profileResult.data;
+        profileRolesLoaded = !rolesResult.error;
         const profileRole = data ? asUserRole(data.role) : null;
         profileData = data && profileRole ? { ...data, role: profileRole } : null;
         profileRoles = (rolesResult.data ?? [])
@@ -101,6 +104,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
           .filter((value): value is UserRole => value !== null);
         if (profileRole && !profileRoles.includes(profileRole)) {
           profileRoles.push(profileRole);
+        }
+
+        if (profileRoles.includes("DEPED_EMPLOYEE")) {
+          const { data: assignment, error: assignmentError } = await client
+            .from("school_evaluator_assignments")
+            .select("school_id")
+            .eq("evaluator_id", user.id)
+            .abortSignal(profileAbortController.signal)
+            .limit(1)
+            .maybeSingle();
+          hasSchoolEvaluatorAssignment = !assignmentError && Boolean(assignment);
         }
       } catch {
         // Keep the trusted Auth role available if the profile lookup is offline.
@@ -128,7 +142,10 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       setRole(currentProfile?.role ?? metadataRole);
       const resolvedRoles = new Set(profileRoles);
       if (currentProfile?.role) resolvedRoles.add(currentProfile.role);
-      if (metadataRole) resolvedRoles.add(metadataRole);
+      if (metadataRole && (!profileData || !profileRolesLoaded)) {
+        resolvedRoles.add(metadataRole);
+      }
+      if (hasSchoolEvaluatorAssignment) resolvedRoles.add("EVALUATOR");
       setRoles(USER_ROLES.filter((value) => resolvedRoles.has(value)));
       setHasSubmittedPds(currentProfile?.has_submitted_pds ?? false);
       setLoading(false);

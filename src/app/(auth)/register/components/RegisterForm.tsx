@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { message } from "antd";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { FormInput, FormOtp } from "@/components/form";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  FormInput,
+  FormOtp,
+  FormRadioYesNo,
+  FormSelect,
+} from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { FormLoading } from "@/components/ui/FormLoading";
 import { AuthPageFrame } from "../../components/AuthPageFrame";
@@ -23,7 +28,15 @@ type Challenge = {
   resendAt: number;
 };
 
-export function RegisterForm() {
+type SchoolOption = { label: string; value: string };
+
+export function RegisterForm({
+  schoolOptions,
+  schoolOptionsUnavailable,
+}: {
+  schoolOptions: SchoolOption[];
+  schoolOptionsUnavailable: boolean;
+}) {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [now, setNow] = useState(0);
   const [resending, setResending] = useState(false);
@@ -37,8 +50,15 @@ export function RegisterForm() {
       phoneNumber: "",
       password: "",
       confirmPassword: "",
+      isDepedEmployee: undefined,
+      workSchoolId: null,
     },
   });
+  const isDepedEmployee = useWatch({
+    control: form.control,
+    name: "isDepedEmployee",
+  });
+  const setValue = form.setValue;
   const codeForm = useForm<{ code: string }>({
     resolver: yupResolver(signupCodeSchema),
     defaultValues: { code: "" },
@@ -61,6 +81,12 @@ export function RegisterForm() {
     codeForm.formState.isSubmitting ||
     resending ||
     redirecting;
+
+  useEffect(() => {
+    if (isDepedEmployee === false) {
+      setValue("workSchoolId", null, { shouldValidate: true });
+    }
+  }, [isDepedEmployee, setValue]);
 
   function showError(content: string) {
     void messageApi.error({ content, key: "signup-error", duration: 5 });
@@ -202,6 +228,32 @@ export function RegisterForm() {
                 type="password"
                 disabled={busy}
               />
+              <FormRadioYesNo
+                control={form.control}
+                label="Do you currently work for the Department of Education (DepEd)?"
+                name="isDepedEmployee"
+                required
+                disabled={busy}
+                hint="DepEd employees can use this account to apply for ranking-up positions. HR activates school evaluator access by assigning you to your reported school."
+              />
+              {isDepedEmployee === true && (
+                <FormSelect
+                  control={form.control}
+                  label="Which school are you assigned to?"
+                  name="workSchoolId"
+                  options={schoolOptions}
+                  placeholder={schoolOptionsUnavailable
+                    ? "School list unavailable"
+                    : "Select your school..."}
+                  disabled={busy || schoolOptionsUnavailable}
+                  required
+                  showSearch
+                  optionFilterProp="label"
+                  hint={schoolOptionsUnavailable
+                    ? "The active school directory is unavailable. Refresh this page and try again."
+                    : "Choose your current school from the active school directory."}
+                />
+              )}
               <Button
                 block
                 type="submit"

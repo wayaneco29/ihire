@@ -46,6 +46,7 @@ const publicNavigation: NavigationSection[] = [
 ];
 
 const roleNavigation: Record<UserRole, NavigationSection[]> = {
+  DEPED_EMPLOYEE: [],
   APPLICANT: [
     {
       title: "Workspace",
@@ -221,5 +222,6 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
 };
 
 export function getNavigation(role: UserRole | null) {
-  return role ? roleNavigation[role] : publicNavigation;
+  if (!role) return publicNavigation;
+  return roleNavigation[role === "DEPED_EMPLOYEE" ? "APPLICANT" : role];
 }

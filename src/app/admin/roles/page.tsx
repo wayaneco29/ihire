@@ -25,12 +25,12 @@ export default async function AdminRoleAccessPage() {
   return (
     <>
       <PageHeader
-        description="Grant additional workspace roles to existing accounts. Role grants are additive, and each account keeps its current default workspace."
+        description="Grant or remove workspace roles for existing accounts. Each account keeps at least one role, and its default workspace follows its remaining roles."
         eyebrow="Super Admin"
         title="Account roles"
       />
       <div className="mt-6 rounded-lg border border-primary/15 bg-primary/5 p-4 text-sm leading-6 text-muted">
-        Accounts may hold more than one role. An evaluator can be assigned to multiple schools, while HR assigns one evaluator to each school from the school directory.
+        Accounts may hold more than one role. DepEd employees can access Ranking Up applications with the DepEd employee role; remove their evaluator assignment before removing that role. HR assigns one evaluator to each school from the school directory.
       </div>
       <div className="mt-5">
         <RoleAccessManager accounts={accounts ?? []} currentProfileId={admin.user.id} />

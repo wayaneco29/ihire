@@ -23,6 +23,19 @@ export const registerSchema = yup.object({
     .string()
     .oneOf([yup.ref("password")], "Passwords must match.")
     .required("Confirm your password."),
+  isDepedEmployee: yup
+    .boolean()
+    .required("Choose whether you currently work for DepEd."),
+  workSchoolId: yup
+    .string()
+    .transform((value, originalValue) => originalValue === "" ? null : value)
+    .nullable()
+    .when("isDepedEmployee", {
+      is: true,
+      then: (schema) =>
+        schema.uuid("Select a valid school.").required("Select your school."),
+      otherwise: (schema) => schema.nullable().notRequired(),
+    }),
 });
 
 export type RegisterValues = yup.InferType<typeof registerSchema>;

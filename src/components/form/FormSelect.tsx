@@ -13,6 +13,7 @@ type FormSelectProps<T extends FieldValues> = FormControlProps<T> &
   > & {
   options: NonNullable<SelectProps["options"]>;
   onValueChange?: (value: string) => void;
+  visuallyHiddenLabel?: boolean;
 };
 
 export function FormSelect<T extends FieldValues>(props: FormSelectProps<T>) {
@@ -25,6 +26,7 @@ export function FormSelect<T extends FieldValues>(props: FormSelectProps<T>) {
     required,
     rules,
     onValueChange,
+    visuallyHiddenLabel,
     ...selectProps
   } = props;
   const selectId = fieldId(name, id);
@@ -40,6 +42,7 @@ export function FormSelect<T extends FieldValues>(props: FormSelectProps<T>) {
           hint={hint}
           id={selectId}
           label={label}
+          labelClassName={visuallyHiddenLabel ? "sr-only" : undefined}
           required={required}
         >
           <Select

@@ -21,6 +21,20 @@ function messageFor(error: unknown) {
     : "Check the registration details.";
 }
 
+async function isActiveWorkSchool(
+  admin: ReturnType<typeof createAdminClient>,
+  schoolId: string | null | undefined,
+) {
+  if (!schoolId) return false;
+  const { data, error } = await admin
+    .from("schools")
+    .select("id")
+    .eq("id", schoolId)
+    .eq("is_active", true)
+    .maybeSingle();
+  return !error && Boolean(data);
+}
+
 export async function requestApplicantSignupOtp(input: unknown) {
   let values;
   try {
@@ -30,6 +44,15 @@ export async function requestApplicantSignupOtp(input: unknown) {
     });
   } catch (error) {
     return { success: false as const, message: messageFor(error) };
+  }
+  if (values.isDepedEmployee) {
+    const admin = createAdminClient();
+    if (!(await isActiveWorkSchool(admin, values.workSchoolId))) {
+      return {
+        success: false as const,
+        message: "Choose an active school from the directory.",
+      };
+    }
   }
   const phoneNumber = normalizePhilippinePhone(values.phoneNumber);
   if (!phoneNumber)
@@ -60,6 +83,8 @@ export async function createApplicantAccount(input: {
   password: string;
   confirmPassword: string;
   phoneNumber: string;
+  isDepedEmployee?: boolean;
+  workSchoolId?: string | null;
   challengeId: string;
   code: string;
 }) {
@@ -71,6 +96,16 @@ export async function createApplicantAccount(input: {
     });
   } catch (error) {
     return { success: false as const, message: messageFor(error) };
+  }
+  const admin = createAdminClient();
+  if (
+    values.isDepedEmployee &&
+    !(await isActiveWorkSchool(admin, values.workSchoolId))
+  ) {
+    return {
+      success: false as const,
+      message: "Choose an active school from the directory.",
+    };
   }
   if (
     !/^[0-9a-f-]{36}$/i.test(input.challengeId) ||
@@ -108,7 +143,6 @@ export async function createApplicantAccount(input: {
     };
   }
 
-  const admin = createAdminClient();
   const { data: created, error } = await admin.auth.admin.createUser({
     email: verified.email,
     password: values.password,
@@ -117,6 +151,8 @@ export async function createApplicantAccount(input: {
       role: "APPLICANT",
       phone_number: verified.phone_number,
       phone_verified: true,
+      is_deped_employee: values.isDepedEmployee,
+      work_school_id: values.isDepedEmployee ? values.workSchoolId ?? null : null,
     },
   });
 

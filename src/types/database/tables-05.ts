@@ -165,9 +165,11 @@ export type ProfilesTable = {
         "email": string;
         "has_submitted_pds": boolean;
         "id": string;
+        "is_deped_employee": boolean;
         "phone_number": string | null;
         "phone_verified_at": string | null;
         "role": PublicEnums["user_role"];
+        "work_school_id": string | null;
     };
     ComputedFields: never;
     Insert: {
@@ -175,20 +177,31 @@ export type ProfilesTable = {
         "email": string;
         "has_submitted_pds"?: boolean;
         "id": string;
+        "is_deped_employee"?: boolean;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
+        "work_school_id"?: string | null;
     };
     Update: {
         "created_at"?: string;
         "email"?: string;
         "has_submitted_pds"?: boolean;
         "id"?: string;
+        "is_deped_employee"?: boolean;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
+        "work_school_id"?: string | null;
     };
     Relationships: [
+        {
+            foreignKeyName: "profiles_work_school_id_fkey";
+            columns: ["work_school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+        }
     ];
 };
 

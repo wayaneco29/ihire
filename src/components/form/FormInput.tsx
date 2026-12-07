@@ -10,7 +10,9 @@ import { FormUppercaseContext } from "./FormUppercaseContext";
 import { cn } from "@/utils/cn";
 
 type FormInputProps<T extends FieldValues> = FormControlProps<T> &
-  Omit<InputProps, "id" | "value" | "onChange" | "onBlur">;
+  Omit<InputProps, "id" | "value" | "onChange" | "onBlur"> & {
+    onValueChange?: (value: string) => void;
+  };
 
 export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
   const {
@@ -21,6 +23,7 @@ export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
     hint,
     required,
     rules,
+    onValueChange,
     ...inputProps
   } = props;
   const inputId = fieldId(name, id);
@@ -57,11 +60,13 @@ export function FormInput<T extends FieldValues>(props: FormInputProps<T>) {
             name={field.name}
             onBlur={field.onBlur}
             size="medium"
-            onChange={(event) =>
-              field.onChange(
-                uppercase ? event.target.value.toUpperCase() : event,
-              )
-            }
+            onChange={(event) => {
+              const value = uppercase
+                ? event.target.value.toUpperCase()
+                : event.target.value;
+              field.onChange(uppercase ? value : event);
+              onValueChange?.(value);
+            }}
             onWheel={(event) => {
               inputProps.onWheel?.(event);
               if (inputProps.type === "number") event.currentTarget.blur();

@@ -80,13 +80,23 @@ export async function beginLogin(
       success: false,
       message: "The account could not be loaded. Try again.",
     };
-  const { data: applicantMembership } = await admin
-    .from("profile_roles")
-    .select("role")
-    .eq("profile_id", profile.id)
-    .eq("role", "APPLICANT")
-    .maybeSingle();
-  const hasApplicantRole = Boolean(applicantMembership) || profile.role === "APPLICANT";
+  const [applicantMembership, depedEmployeeMembership] = await Promise.all([
+    admin
+      .from("profile_roles")
+      .select("role")
+      .eq("profile_id", profile.id)
+      .eq("role", "APPLICANT")
+      .maybeSingle(),
+    admin
+      .from("profile_roles")
+      .select("role")
+      .eq("profile_id", profile.id)
+      .eq("role", "DEPED_EMPLOYEE")
+      .maybeSingle(),
+  ]);
+  const hasApplicantRole = Boolean(applicantMembership.data || depedEmployeeMembership.data)
+    || profile.role === "APPLICANT"
+    || profile.role === "DEPED_EMPLOYEE";
 
   if (!hasApplicantRole) {
     const serverClient = await createClient();

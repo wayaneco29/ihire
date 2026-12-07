@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ValidationError } from "yup";
 import { getHrContext } from "@/lib/auth/server";
-import { toPhilippineISOString } from "@/utils/philippine-time";
+import { toPhilippineDateStartISOString } from "@/utils/philippine-time";
 import { jobEvaluationScheduleSchema } from "./schema";
 
 const UUID_PATTERN = /^[0-9a-f-]{36}$/i;
@@ -26,8 +26,8 @@ export async function saveJobEvaluationSchedule(
     return {
       success: false,
       message: error instanceof ValidationError
-        ? error.errors[0] ?? "Choose a future evaluation date and time."
-        : "Choose a future evaluation date and time.",
+        ? error.errors[0] ?? "Choose a future evaluation date."
+        : "Choose a future evaluation date.",
     };
   }
 
@@ -54,13 +54,15 @@ async function updateJobEvaluationSchedule(
     "set_job_evaluation_schedule",
     {
       p_job_id: jobId,
-      p_scheduled_at: scheduledAt ? toPhilippineISOString(scheduledAt) : null,
+      p_scheduled_at: scheduledAt
+        ? toPhilippineDateStartISOString(scheduledAt)
+        : null,
     },
   );
 
   if (error) {
     const message = error.message.includes("Choose a future evaluation date and time")
-      ? "Choose a future evaluation date and time."
+      ? "Choose a future evaluation date."
       : error.message.includes("Job posting was not found")
         ? "This job posting could not be found. Refresh and try again."
         : "The job evaluation schedule could not be saved. Refresh and try again.";

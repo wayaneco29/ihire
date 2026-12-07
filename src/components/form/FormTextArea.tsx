@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext } from "react";
+import type { ReactNode } from "react";
 import { Controller, type FieldValues } from "react-hook-form";
 import { Input } from "antd";
 import { FieldFrame } from "./FieldFrame";
@@ -15,13 +16,23 @@ type FormTextAreaProps<T extends FieldValues> = FormControlProps<T> & {
   disabled?: boolean;
   showCount?: boolean;
   className?: string;
+  labelMeta?: ReactNode;
 };
 
 export function FormTextArea<T extends FieldValues>(
   props: FormTextAreaProps<T>,
 ) {
-  const { control, name, label, id, hint, required, rules, ...textAreaProps } =
-    props;
+  const {
+    control,
+    name,
+    label,
+    labelMeta,
+    id,
+    hint,
+    required,
+    rules,
+    ...textAreaProps
+  } = props;
   const textAreaId = fieldId(name, id);
   const uppercase = useContext(FormUppercaseContext);
 
@@ -36,6 +47,7 @@ export function FormTextArea<T extends FieldValues>(
           hint={hint}
           id={textAreaId}
           label={label}
+          labelMeta={labelMeta}
           required={required}
         >
           <Input.TextArea

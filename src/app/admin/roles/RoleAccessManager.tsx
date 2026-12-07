@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert, Tag } from "antd";
+import { Alert, message, Popconfirm, Tag } from "antd";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { FormInput, FormSelect } from "@/components/form";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/constants/roles";
 import { useAuth } from "@/context/AuthContext";
 import type { PublicViews } from "@/types/database-views";
-import { grantAccountRole } from "./actions";
+import { grantAccountRole, revokeAccountRole } from "./actions";
 import {
   roleGrantSchema,
   roleSearchSchema,
@@ -36,7 +37,9 @@ function RoleGrantEditor({
 }) {
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
   const router = useRouter();
-  const availableRoles = USER_ROLES.filter((role) => !account.roles.includes(role));
+  const availableRoles = USER_ROLES.filter((role) =>
+    role !== "DEPED_EMPLOYEE" && !account.roles.includes(role),
+  );
   const { control, handleSubmit, reset, formState: { isSubmitting } } = useForm<RoleGrantValues>({
     resolver: yupResolver(roleGrantSchema),
     defaultValues: {
@@ -99,6 +102,8 @@ export function RoleAccessManager({
   currentProfileId: string;
 }) {
   const { refreshProfile } = useAuth();
+  const router = useRouter();
+  const [messageApi, contextHolder] = message.useMessage();
   const { control } = useForm<RoleSearchValues>({
     resolver: yupResolver(roleSearchSchema),
     defaultValues: { search: "" },
@@ -110,8 +115,18 @@ export function RoleAccessManager({
     || account.roles.some((role) => labelForRole(role).toLocaleLowerCase().includes(normalizedQuery)),
   );
 
+  async function removeRole(profileId: string, role: UserRole) {
+    const result = await revokeAccountRole({ profileId, role });
+    if (result.success) {
+      router.refresh();
+      if (profileId === currentProfileId) await refreshProfile();
+    }
+    return result;
+  }
+
   return (
     <section className="space-y-5">
+      {contextHolder}
       <div className="max-w-md">
         <FormInput
           control={control}
@@ -137,10 +152,42 @@ export function RoleAccessManager({
                 <td className="px-4 py-4 font-medium text-ink">{account.email}</td>
                 <td className="px-4 py-4 text-muted">{labelForRole(account.default_role)}</td>
                 <td className="px-4 py-4">
-                  <div className="flex max-w-[360px] flex-wrap gap-2">
-                    {account.roles.map((role) => (
-                      <Tag key={role}>{labelForRole(role)}</Tag>
-                    ))}
+                  <div className="flex max-w-[420px] flex-wrap items-center gap-2">
+                    {account.roles.map((value) => {
+                      const role = value as UserRole;
+                      const canRemove = USER_ROLES.includes(role)
+                        && account.roles.length > 1
+                        && !(account.profile_id === currentProfileId && role === "SUPER_ADMIN");
+                      return (
+                        <div className="inline-flex items-center gap-1" key={value}>
+                          <Tag>{labelForRole(value)}</Tag>
+                          {canRemove && (
+                            <Popconfirm
+                              cancelText="Keep role"
+                              description="The account must keep at least one role. DepEd employees keep Ranking Up access even if the Applicant role is removed."
+                              okText="Remove role"
+                              onConfirm={async () => {
+                                const result = await removeRole(account.profile_id, role);
+                                if (result.success) {
+                                  messageApi.success(result.message);
+                                } else {
+                                  messageApi.error(result.message);
+                                }
+                              }}
+                              title={`Remove ${labelForRole(value)} from ${account.email}?`}
+                            >
+                              <Button
+                                aria-label={`Remove ${labelForRole(value)} role from ${account.email}`}
+                                className="min-h-8 px-2 text-xs"
+                                icon={<XMarkIcon className="size-4" />}
+                                type="button"
+                                variant="ghost"
+                              />
+                            </Popconfirm>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </td>
                 <td className="px-4 py-4">

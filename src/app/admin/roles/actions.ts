@@ -42,3 +42,48 @@ export async function grantAccountRole(input: unknown): Promise<RoleGrantResult>
       : `This account already has the ${ROLE_LABELS[values.role]} role.`,
   };
 }
+
+export async function revokeAccountRole(input: unknown): Promise<RoleGrantResult> {
+  const admin = await getSuperAdminContext();
+  if (!admin) return { success: false, message: "Super Admin access is required." };
+
+  let values;
+  try {
+    values = await roleGrantSchema.validate(input, {
+      abortEarly: false,
+      stripUnknown: true,
+    });
+  } catch (error) {
+    return {
+      success: false,
+      message: error instanceof ValidationError
+        ? error.errors[0] ?? "Choose a valid role."
+        : "Choose a valid role.",
+    };
+  }
+
+  const { data, error } = await admin.supabase.rpc("revoke_profile_role", {
+    p_profile_id: values.profileId,
+    p_role: values.role,
+  });
+  if (error) {
+    const message = error.message.includes("retain at least one role")
+      ? "Each account must keep at least one role."
+      : error.message.includes("Remove the school evaluator assignment")
+        ? "Unassign this user from their school before removing this role."
+        : error.message.includes("cannot remove your own Super Administrator role")
+          ? "You cannot remove your own Super Administrator role."
+          : error.message.includes("selected account is unavailable")
+            ? "This account is no longer available. Refresh and try again."
+            : "The account role could not be removed. Refresh and try again.";
+    return { success: false, message };
+  }
+
+  revalidatePath("/admin/roles");
+  return {
+    success: true,
+    message: data
+      ? `${ROLE_LABELS[values.role]} access removed.`
+      : `This account does not have the ${ROLE_LABELS[values.role]} role.`,
+  };
+}

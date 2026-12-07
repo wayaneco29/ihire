@@ -9,8 +9,12 @@ import { getAllSupabaseRows } from "@/utils/supabase-pagination";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { ApplicantNumberLookup } from "./components/ApplicantNumberLookup";
+import { JobPostingFilter } from "./components/JobPostingFilter";
 
-type SearchParams = { applicantNumber?: string | string[] };
+type SearchParams = {
+  applicantNumber?: string | string[];
+  jobId?: string | string[];
+};
 
 export default async function EvaluationSchedulesPage({
   searchParams,
@@ -25,11 +29,13 @@ export default async function EvaluationSchedulesPage({
       ? requestedApplicantNumber.trim().toLocaleUpperCase()
       : "";
   const validApplicantNumber = /^APP-\d{4,}$/.test(applicantNumber);
+  const requestedJobId =
+    typeof params.jobId === "string" ? params.jobId.trim() : "";
 
   const assignedApplicationsResult = await getAllSupabaseRows((from, to) =>
     evaluator.supabase
       .from("applications")
-      .select("id, job_id, school_id, status, applied_at", {
+      .select("id, job_id, status, applied_at", {
         count: "exact",
       })
       .eq("assigned_evaluator_id", evaluator.user.id)
@@ -49,14 +55,7 @@ export default async function EvaluationSchedulesPage({
   const assignedApplications = assignedApplicationsResult.data ?? [];
   const ids = assignedApplications.map((application) => application.id);
   const jobIds = [...new Set(assignedApplications.map((application) => application.job_id))];
-  const schoolIds = [
-    ...new Set(
-      assignedApplications
-        .map((application) => application.school_id)
-        .filter((id): id is string => Boolean(id)),
-    ),
-  ];
-  const [applicantsResult, jobsResult, schoolsResult] = await Promise.all([
+  const [applicantsResult, jobsResult] = await Promise.all([
     ids.length
       ? evaluator.supabase
           .from("v_anonymized_applicants")
@@ -69,15 +68,12 @@ export default async function EvaluationSchedulesPage({
           .select("id, title, evaluation_scheduled_at")
           .in("id", jobIds)
       : Promise.resolve({ data: [], error: null }),
-    schoolIds.length
-      ? evaluator.supabase.from("schools").select("id, name").in("id", schoolIds)
-      : Promise.resolve({ data: [], error: null }),
   ]);
 
-  if (applicantsResult.error || jobsResult.error || schoolsResult.error) {
+  if (applicantsResult.error || jobsResult.error) {
     return (
       <EmptyState
-        description="Refresh the page to try loading anonymized applicant, school, and job details again."
+        description="Refresh the page to try loading anonymized applicant and job details again."
         title="Assigned applicants unavailable"
       />
     );
@@ -87,7 +83,6 @@ export default async function EvaluationSchedulesPage({
     (applicantsResult.data ?? []).map((row) => [row.application_id, row]),
   );
   const jobById = new Map((jobsResult.data ?? []).map((row) => [row.id, row]));
-  const schoolById = new Map((schoolsResult.data ?? []).map((row) => [row.id, row.name]));
   const rows = assignedApplications.flatMap((row) => {
     const applicant = applicantById.get(row.id);
     if (!applicant) return [];
@@ -97,12 +92,20 @@ export default async function EvaluationSchedulesPage({
       jobTitle: jobById.get(row.job_id)?.title ?? "Job posting unavailable",
       evaluationScheduledAt:
         jobById.get(row.job_id)?.evaluation_scheduled_at ?? null,
-      schoolName: row.school_id ? schoolById.get(row.school_id) ?? "School unavailable" : "School not recorded",
     }];
   });
-  const filteredRows = validApplicantNumber
-    ? rows.filter((row) => row.applicant.applicant_number === applicantNumber)
+  const availableJobs = jobsResult.data ?? [];
+  const selectedJobId = availableJobs.some((job) => job.id === requestedJobId)
+    ? requestedJobId
+    : "";
+  const jobFilteredRows = selectedJobId
+    ? rows.filter((row) => row.job_id === selectedJobId)
     : rows;
+  const filteredRows = validApplicantNumber
+    ? jobFilteredRows.filter(
+        (row) => row.applicant.applicant_number === applicantNumber,
+      )
+    : jobFilteredRows;
 
   if (validApplicantNumber && filteredRows.length === 1) {
     redirect(`/evaluator/applications/${filteredRows[0].id}`);
@@ -115,7 +118,16 @@ export default async function EvaluationSchedulesPage({
         eyebrow="Evaluator workspace"
         title="Assigned applicants"
       />
-      <ApplicantNumberLookup initialApplicantNumber={applicantNumber} />
+      <div className="mt-5 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
+        <ApplicantNumberLookup
+          initialApplicantNumber={applicantNumber}
+          preserveJobFilter
+        />
+        <JobPostingFilter
+          initialJobId={selectedJobId}
+          jobs={availableJobs.map((job) => ({ id: job.id, title: job.title }))}
+        />
+      </div>
 
       {applicantNumber && !validApplicantNumber && (
         <p className="mt-4 text-sm text-danger" role="alert">
@@ -137,6 +149,9 @@ export default async function EvaluationSchedulesPage({
           <p className="mt-1 text-sm text-muted">
             {filteredRows.length} {filteredRows.length === 1 ? "applicant" : "applicants"}
             {validApplicantNumber ? ` matching ${applicantNumber}` : ""}
+            {selectedJobId
+              ? ` for ${availableJobs.find((job) => job.id === selectedJobId)?.title ?? "selected job"}`
+              : ""}
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -144,8 +159,8 @@ export default async function EvaluationSchedulesPage({
             <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-5 py-3 font-semibold">Applicant</th>
-                <th className="px-5 py-3 font-semibold">School</th>
-                <th className="px-5 py-3 font-semibold">Position / job</th>
+                <th className="px-5 py-3 font-semibold">Position</th>
+                <th className="px-5 py-3 font-semibold">Job</th>
                 <th className="px-5 py-3 font-semibold">Evaluation start</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
                 <th className="px-5 py-3 text-right font-semibold">Application</th>
@@ -164,7 +179,6 @@ export default async function EvaluationSchedulesPage({
                     <td className="px-5 py-4 font-semibold text-ink">
                       {row.applicant.applicant_number}
                     </td>
-                    <td className="px-5 py-4 text-ink">{row.schoolName}</td>
                     <td className="px-5 py-4">
                       <p className="font-medium text-ink">
                         {row.applicant.position_title
@@ -174,8 +188,8 @@ export default async function EvaluationSchedulesPage({
                             )
                           : "Position not recorded"}
                       </p>
-                      <p className="mt-1 text-xs text-muted">{row.jobTitle}</p>
                     </td>
+                    <td className="px-5 py-4 text-ink">{row.jobTitle}</td>
                     <td className="px-5 py-4 text-ink">
                       {row.evaluationScheduledAt
                         ? formatPhilippineDateTime(row.evaluationScheduledAt)

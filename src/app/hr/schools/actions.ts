@@ -38,11 +38,13 @@ export async function assignSchoolEvaluator(input: unknown): Promise<AssignmentA
     p_evaluator_id: evaluatorId,
   });
   if (error) {
-    const message = error.message.includes("does not have the Evaluator role")
-      ? "Grant this account the School evaluator role first."
-      : error.message.includes("selected school is unavailable")
-        ? "This school is no longer available. Refresh and try again."
-        : "The school evaluator assignment could not be saved. Refresh and try again.";
+    const message = error.message.includes("school evaluator or DepEd employee role")
+      ? "This account does not have an eligible school role."
+      : error.message.includes("not registered as working at this school")
+        ? "Choose an evaluator who reported working at this school during signup."
+        : error.message.includes("selected school is unavailable")
+          ? "This school is no longer available. Refresh and try again."
+          : "The school evaluator assignment could not be saved. Refresh and try again.";
     return { success: false, message };
   }
 

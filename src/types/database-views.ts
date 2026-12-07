@@ -22,7 +22,7 @@ export type PublicViews = {
         Relationships: [];
     };
     "v_hr_school_evaluator_accounts": {
-        Row: { evaluator_id: string; email: string };
+        Row: { evaluator_id: string; email: string; work_school_id: string | null };
         ComputedFields: never;
         Relationships: [];
     };

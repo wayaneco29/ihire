@@ -21,6 +21,10 @@ export function validIsoDate(value: string): boolean {
   );
 }
 
+export function isFuturePhilippineDate(value: string): boolean {
+  return validIsoDate(value) && value > philippineToday();
+}
+
 export function shiftIsoDate(value: string, days: number): string {
   return new Date(Date.parse(`${value}T00:00:00Z`) + days * 86_400_000)
     .toISOString()
@@ -42,7 +46,7 @@ export function formatPhilippineTime(value: string): string {
   }).format(new Date(value));
 }
 
-export function formatPhilippineDateTimeInput(value: string | null): string {
+export function formatPhilippineDateInput(value: string | null): string {
   if (!value) return "";
 
   const date = new Date(value);
@@ -52,18 +56,18 @@ export function formatPhilippineDateTimeInput(value: string | null): string {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
   }).formatToParts(date);
   const fields = Object.fromEntries(
     parts.map(({ type, value }) => [type, value]),
   );
-  return `${fields.year}-${fields.month}-${fields.day}T${fields.hour}:${fields.minute}`;
+  return `${fields.year}-${fields.month}-${fields.day}`;
 }
 
-export function toPhilippineISOString(value: string): string {
-  return new Date(`${value}:00+08:00`).toISOString();
+export function toPhilippineDateStartISOString(value: string): string {
+  if (!validIsoDate(value)) {
+    throw new RangeError("Expected a valid ISO calendar date.");
+  }
+  return new Date(`${value}T00:00:00+08:00`).toISOString();
 }
 
 export function isFuturePhilippineDateTime(value: string): boolean {

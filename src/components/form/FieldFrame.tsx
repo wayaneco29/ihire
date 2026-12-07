@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 type FieldFrameProps = {
   id: string;
   label?: string;
+  labelClassName?: string;
+  labelMeta?: ReactNode;
   required?: boolean;
   error?: string;
   hint?: string;
@@ -13,6 +15,8 @@ type FieldFrameProps = {
 export function FieldFrame({
   id,
   label,
+  labelClassName,
+  labelMeta,
   required,
   error,
   hint,
@@ -22,14 +26,22 @@ export function FieldFrame({
     <div className="min-w-0">
       {label && (
         <label
-          className="mb-2 block text-xs font-semibold text-ink"
+          className={
+            labelClassName ??
+            (labelMeta
+              ? "mb-2 flex items-center justify-between gap-3 text-xs font-semibold text-ink"
+              : "mb-2 block text-xs font-semibold text-ink")
+          }
           htmlFor={id}
           id={`${id}-label`}
         >
-          {label}
-          {required && (
-            <span className="ml-1 text-xs font-normal text-muted">(Required)</span>
-          )}
+          <span>
+            {label}
+            {required && (
+              <span className="ml-1 text-xs font-normal text-muted">(Required)</span>
+            )}
+          </span>
+          {labelMeta}
         </label>
       )}
       {children}

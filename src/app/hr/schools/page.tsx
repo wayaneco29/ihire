@@ -21,7 +21,7 @@ export default async function HrSchoolsPage({
       .order("name"),
     hr.supabase
       .from("v_hr_school_evaluator_accounts")
-      .select("evaluator_id, email")
+      .select("evaluator_id, email, work_school_id")
       .order("email"),
   ]);
 
@@ -39,14 +39,14 @@ export default async function HrSchoolsPage({
   return (
     <>
       <PageHeader
-        description="Assign a school evaluator to each school. Evaluators can view assigned applications after submission; scoring and document authenticity actions unlock only after HR sets an evaluation date. Required document verification stays with the Document Reviewer."
+        description="Assign an evaluator to each school. Evaluators can view applications after submission; scoring and document actions unlock when HR schedules that job posting. Required document verification stays with the Document Reviewer."
         eyebrow="Human resources"
         title="Schools and evaluator coverage"
       />
       <div className="mt-6 rounded-lg border border-primary/15 bg-primary/5 p-4 text-sm leading-6 text-muted">
         <p className="font-semibold text-ink">School evaluator role</p>
         <p className="mt-1">
-          A principal, school head, or another authorized school staff member can serve. First grant the account the School evaluator role from Super Admin account roles, then assign it here.
+          A principal, school head, or other authorized staff member can serve. DepEd employees who report this school during signup appear in its list; assigning them here activates evaluator access for their school. Existing School evaluator accounts remain eligible when their recorded school matches.
         </p>
       </div>
       <div className="mt-5">

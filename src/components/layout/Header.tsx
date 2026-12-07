@@ -2,7 +2,7 @@
 
 import { Bars3Icon } from "@heroicons/react/24/outline";
 import { Select } from "antd";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useAppShell } from "@/context/AppShellContext";
 import { useAuth } from "@/context/AuthContext";
@@ -15,9 +15,11 @@ export function Header() {
   const { mobileNavOpen, setMobileNavOpen, mobileHeaderContent } = useAppShell();
   const { user, role, roles, loading } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const routeRole = roleForPathname(pathname);
   const activeRole = routeRole && roles.includes(routeRole) ? routeRole : role;
+  const workspaceRoles = roles.filter(
+    (availableRole) => availableRole !== "DEPED_EMPLOYEE" || !roles.includes("APPLICANT"),
+  );
   const isPdsPage = pathname === "/applicant/pds";
   const mobileTitle = isPdsPage
     ? mobileHeaderContent?.title ?? "Personal Data Sheet"
@@ -69,19 +71,19 @@ export function Header() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {roles.length > 1 && activeRole && (
+          {workspaceRoles.length > 1 && activeRole && (
             <Select
               aria-label="Switch workspace"
               className="w-36 sm:w-48"
               onChange={(nextRole: (typeof roles)[number]) =>
-                router.push(ROLE_HOME[nextRole])
+                window.location.assign(ROLE_HOME[nextRole])
               }
-              options={roles.map((availableRole) => ({
+              options={workspaceRoles.map((availableRole) => ({
                 label: ROLE_LABELS[availableRole],
                 value: availableRole,
               }))}
               size="middle"
-              value={activeRole}
+              value={workspaceRoles.includes(activeRole) ? activeRole : "APPLICANT"}
             />
           )}
           <ThemeSwitcher />

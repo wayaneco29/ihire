@@ -80,6 +80,19 @@ export async function proxy(request: NextRequest) {
       .filter((value): value is UserRole => value !== null);
     if (role && !roles.includes(role)) roles.push(role);
     if (!roles.length && roleClaim) roles = [roleClaim];
+
+    if (roles.includes("DEPED_EMPLOYEE")) {
+      if (!roles.includes("APPLICANT")) roles.push("APPLICANT");
+      const { data: assignment, error: assignmentError } = await supabase
+        .from("school_evaluator_assignments")
+        .select("school_id")
+        .eq("evaluator_id", user.id)
+        .limit(1)
+        .maybeSingle();
+      if (!assignmentError && assignment && !roles.includes("EVALUATOR")) {
+        roles.push("EVALUATOR");
+      }
+    }
   }
   const protectedArea = PROTECTED_AREAS.find(
     ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),

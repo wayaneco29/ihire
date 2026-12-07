@@ -46,7 +46,11 @@ export async function getApplicantContext() {
     .select("id, role, has_submitted_pds")
     .eq("id", user.id)
     .maybeSingle();
-  if (!profile || !(await hasRole(supabase, user.id, "APPLICANT"))) return null;
+  if (
+    !profile ||
+    (!(await hasRole(supabase, user.id, "APPLICANT"))
+      && !(await hasRole(supabase, user.id, "DEPED_EMPLOYEE")))
+  ) return null;
 
   const { data: applicant } = await supabase
     .from("applicants")
@@ -65,7 +69,16 @@ export async function getEvaluatorContext() {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) return null;
-  if (!(await hasRole(supabase, user.id, "EVALUATOR"))) return null;
+  if (!(await hasRole(supabase, user.id, "EVALUATOR"))) {
+    if (!(await hasRole(supabase, user.id, "DEPED_EMPLOYEE"))) return null;
+    const { data: assignment, error: assignmentError } = await supabase
+      .from("school_evaluator_assignments")
+      .select("school_id")
+      .eq("evaluator_id", user.id)
+      .limit(1)
+      .maybeSingle();
+    if (assignmentError || !assignment) return null;
+  }
 
   return { supabase, user };
 }
