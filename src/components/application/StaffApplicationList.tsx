@@ -8,6 +8,7 @@ import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { APPLICATION_STATUSES } from "@/constants/statuses";
 import { formatDate } from "@/utils/format-date";
 import { formatStatusLabel } from "@/utils/format-status-label";
+import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import type { PublicEnums } from "@/types/database-enums";
 
 type ApplicationStatus = PublicEnums["application_status"];
@@ -15,7 +16,7 @@ type StatusFilter = ApplicationStatus | "ALL";
 
 const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilter }[] = [
   { label: "All statuses", value: "ALL" },
-  ...APPLICATION_STATUSES.map((status) => ({
+  ...APPLICATION_STATUSES.filter((status) => status !== "ASSESSMENT_SCORED").map((status) => ({
     label: formatStatusLabel(status),
     value: status,
   })),
@@ -46,7 +47,8 @@ export function StaffApplicationList({
       statusFilter === "ALL"
         ? applications
         : applications.filter(
-            (application) => application.application_status === statusFilter,
+            (application) =>
+              getNonHrApplicationStatusForDisplay(application.application_status) === statusFilter,
           ),
     [applications, statusFilter],
   );
@@ -114,7 +116,7 @@ export function StaffApplicationList({
                     {application.position_title ?? "Position not recorded"}
                   </td>
                   <td className="px-4 py-3">
-                    <WorkflowStatusTag status={application.application_status} />
+                    <WorkflowStatusTag status={getNonHrApplicationStatusForDisplay(application.application_status)} />
                   </td>
                   <td className="px-4 py-3 text-muted">
                     {formatDate(application.applied_at, "MMM D, YYYY")}

@@ -2,6 +2,12 @@ import type { PublicEnums } from "./database-enums";
 import type { Json } from "./database-json";
 
 export type PublicFunctions = {
+    get_my_school_workspace: { Args: Record<PropertyKey, never>; Returns: { school_id: string; school_name: string; is_head: boolean; school_roles: string[] }[] };
+    assign_school_head: { Args: { p_school_id: string; p_head_profile_id: string | null }; Returns: boolean };
+    set_school_role_member: { Args: { p_profile_id: string; p_school_role: string }; Returns: boolean };
+    remove_school_role_member: { Args: { p_profile_id: string; p_school_role: string }; Returns: boolean };
+    save_school_criterion_score: { Args: { p_application_id: string; p_criterion_id: string; p_points: number }; Returns: boolean };
+    record_school_head_decision: { Args: { p_application_id: string; p_result: string; p_remarks?: string | null }; Returns: boolean };
     assign_school_evaluator: { Args: { p_school_id: string; p_evaluator_id: string | null }; Returns: boolean };
     set_job_evaluation_schedule: { Args: { p_job_id: string; p_scheduled_at: string | null }; Returns: boolean };
     grant_profile_role: { Args: { p_profile_id: string; p_role: PublicEnums["user_role"] }; Returns: boolean };

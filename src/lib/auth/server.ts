@@ -1,5 +1,7 @@
 import "server-only";
+import type { User } from "@supabase/supabase-js";
 import type { UserRole } from "@/constants/roles";
+import { isSchoolRole, type SchoolRole } from "@/constants/school-roles";
 import { createClient } from "@/lib/supabase/server";
 
 async function hasRole(
@@ -62,25 +64,28 @@ export async function getApplicantContext() {
   return { supabase, user, profile, applicant };
 }
 
-export async function getEvaluatorContext() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !user) return null;
-  if (!(await hasRole(supabase, user.id, "EVALUATOR"))) {
-    if (!(await hasRole(supabase, user.id, "DEPED_EMPLOYEE"))) return null;
-    const { data: assignment, error: assignmentError } = await supabase
-      .from("school_evaluator_assignments")
-      .select("school_id")
-      .eq("evaluator_id", user.id)
-      .limit(1)
-      .maybeSingle();
-    if (assignmentError || !assignment) return null;
-  }
+export async function getEvaluatorContext(): Promise<{
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  user: User;
+} | null> {
+  return null;
+}
 
-  return { supabase, user };
+export async function getSchoolWorkspaceContext() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return null;
+  const { data, error: workspaceError } = await supabase.rpc("get_my_school_workspace");
+  const workspace = data?.[0];
+  if (workspaceError || !workspace) return null;
+  return {
+    supabase,
+    user,
+    schoolId: workspace.school_id,
+    schoolName: workspace.school_name,
+    isHead: workspace.is_head,
+    schoolRoles: workspace.school_roles.filter(isSchoolRole) as SchoolRole[],
+  };
 }
 
 export async function getDocumentReviewerContext() {

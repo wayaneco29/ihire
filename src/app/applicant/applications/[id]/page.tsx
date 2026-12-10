@@ -8,7 +8,11 @@ import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
-import { isAutomaticCriterion } from "@/utils/scoring";
+import { averageScore, isAutomaticCriterion } from "@/utils/scoring";
+import {
+  areRequiredDocumentsVerified,
+  type ApplicationDocumentReviewStatus,
+} from "@/utils/required-document-review";
 import {
   ApplicationProvisionalTotal,
   ApplicationCriteriaPoints,
@@ -190,7 +194,12 @@ export default async function ApplicantApplicationDetailPage({
     } else {
       const weights = weightsResult.data ?? [];
       const criterionIds = weights.map((weight) => weight.criterion_id);
-      const [criteriaResult, scoresResult] = await Promise.all([
+      const [
+        criteriaResult,
+        ratersResult,
+        requiredTypesResult,
+        documentsResult,
+      ] = await Promise.all([
         criterionIds.length
           ? applicant.supabase
               .from("position_criteria")
@@ -199,21 +208,65 @@ export default async function ApplicantApplicationDetailPage({
               .order("display_order")
           : Promise.resolve({ data: [], error: null }),
         applicant.supabase
-          .from("application_criterion_scores")
-          .select("criterion_id, points")
+          .from("v_application_criterion_raters")
+          .select("criterion_id, criterion_key, school_role, scorer_name, points, submitted_at")
           .eq("application_id", application.id),
+        applicant.supabase
+          .from("document_types")
+          .select("id, name")
+          .eq("is_required", true),
+        applicant.supabase
+          .from("documents")
+          .select("id, document_type_id, status, uploaded_at, version")
+          .eq("applicant_id", applicant.applicant.id)
+          .order("version", { ascending: false }),
       ]);
-      if (criteriaResult.error || scoresResult.error) {
+      if (
+        criteriaResult.error ||
+        ratersResult.error ||
+        requiredTypesResult.error ||
+        documentsResult.error
+      ) {
         criteriaUnavailable = true;
       } else {
         const weightsByCriterion = new Map(
           weights.map((weight) => [weight.criterion_id, weight.points]),
         );
-        const scoresByCriterion = new Map(
-          (scoresResult.data ?? []).map((score) => [
-            score.criterion_id,
-            score.points,
+        const ratersByCriterion = new Map<string, NonNullable<typeof ratersResult.data>>();
+        for (const rater of ratersResult.data ?? []) {
+          const current = ratersByCriterion.get(rater.criterion_id) ?? [];
+          current.push(rater);
+          ratersByCriterion.set(rater.criterion_id, current);
+        }
+        const applicationScoringComplete = [
+          "ASSESSMENT_SCORED", "QUALIFIED", "NOT_QUALIFIED", "HIRED", "NOT_SELECTED", "REJECTED",
+        ].includes(application.status);
+        const documentTypeNames = new Map(
+          (requiredTypesResult.data ?? []).map((documentType) => [
+            documentType.id,
+            documentType.name,
           ]),
+        );
+        const requiredDocuments = (requiredTypesResult.data ?? []).map(
+          (documentType) => ({ name: documentType.name }),
+        );
+        const reviewableDocuments: ApplicationDocumentReviewStatus[] = (
+          documentsResult.data ?? []
+        ).flatMap((document) => {
+          const documentType = documentTypeNames.get(document.document_type_id);
+          return documentType
+            ? [{
+                document_id: document.id,
+                document_type: documentType,
+                document_status: document.status,
+                uploaded_at: document.uploaded_at,
+                version: document.version,
+              }]
+            : [];
+        });
+        const automaticScoresPending = !areRequiredDocumentsVerified(
+          requiredDocuments,
+          reviewableDocuments,
         );
         const scoringResult = await applicant.supabase
           .from("v_application_scoring")
@@ -237,34 +290,56 @@ export default async function ApplicantApplicationDetailPage({
               if (isAutomaticCriterion(criterion.criterion_key)) {
                 const score = calculatedByKey.get(criterion.criterion_key);
                 const detail =
-                  score?.applicant_level !== null &&
-                  score?.applicant_level !== undefined &&
-                  score.minimum_level !== null
-                    ? `Applicant level ${score.applicant_level}; minimum level ${score.minimum_level}; ${score.matched_threshold === null ? "no threshold matched" : `matched the level ${score.matched_threshold} threshold`}.`
-                    : "Complete the related PDS records and ensure the position requirement is configured.";
+                  automaticScoresPending
+                    ? "Education, training, and experience points appear after central online document review is complete."
+                    : score?.applicant_level !== null &&
+                        score?.applicant_level !== undefined &&
+                        score.minimum_level !== null
+                      ? `Applicant level ${score.applicant_level}; minimum level ${score.minimum_level}; ${score.matched_threshold === null ? "no threshold matched" : `matched the level ${score.matched_threshold} threshold`}.`
+                      : "Complete the related PDS records and ensure the position requirement is configured.";
                 return [
                   {
                     id: criterion.id,
                     title: criterion.title,
                     maximumPoints,
-                    earnedPoints: score?.points ?? null,
+                    earnedPoints: automaticScoresPending ? null : score?.points ?? null,
                     earnedStatus:
-                      score?.points === null || score?.points === undefined
+                      automaticScoresPending || score?.points === null || score?.points === undefined
                         ? "not_scored"
                         : "scored",
                     detail,
                   },
                 ];
               }
-              const savedPoints = scoresByCriterion.get(criterion.id);
+              const criterionRaters = ratersByCriterion.get(criterion.id) ?? [];
+              const isDemoCriterion = criterion.criterion_key === "CLASSROOM_OBSERVATION";
+              const assignedDemoRaters = criterionRaters.filter((rater) => rater.school_role === "DEMO_TEACHING_SCORER");
+              const legacyDemoRaters = criterionRaters.filter((rater) => rater.school_role === "LEGACY_REVIEWER");
+              const demoRaters = assignedDemoRaters.length ? assignedDemoRaters : legacyDemoRaters;
+              const demoComplete = isDemoCriterion
+                && demoRaters.length > 0
+                && demoRaters.every((rater) => rater.points !== null)
+                && (assignedDemoRaters.length > 0 || applicationScoringComplete);
+              const savedPoints = isDemoCriterion
+                ? demoComplete
+                  ? averageScore(demoRaters.map((rater) => rater.points ?? 0))
+                  : null
+                : criterionRaters.find((rater) => rater.points !== null)?.points ?? null;
               return [
                 {
                   id: criterion.id,
                   title: criterion.title,
                   maximumPoints,
-                  earnedPoints: savedPoints ?? null,
-                  earnedStatus:
-                    savedPoints === undefined ? "not_scored" : "scored",
+                  earnedPoints: savedPoints,
+                  earnedStatus: savedPoints === null ? "not_scored" : "scored",
+                  detail: isDemoCriterion
+                    ? demoComplete
+                      ? assignedDemoRaters.length
+                        ? `Final average of ${assignedDemoRaters.length} Demo Teaching Scorer ratings.`
+                        : "Final score from the preserved reviewer history."
+                      : "The average becomes final after every assigned Demo Teaching Scorer submits a score."
+                    : undefined,
+                  raters: criterionRaters.map((rater) => ({ name: rater.scorer_name, points: rater.points })),
                 },
               ];
             },
@@ -284,7 +359,7 @@ export default async function ApplicantApplicationDetailPage({
     },
     ...(evaluations ?? []).map((evaluation) => ({
       id: evaluation.id,
-      title: `Evaluator assessment: ${evaluation.result.replaceAll("_", " ").toLowerCase()}`,
+      title: `School Head decision: ${evaluation.result.replaceAll("_", " ").toLowerCase()}`,
       status: evaluation.result,
       date: evaluation.evaluated_at,
       remarks: evaluation.remarks,

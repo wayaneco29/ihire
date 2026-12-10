@@ -9,18 +9,18 @@ import { FormInput, FormSelect } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { PublicViews } from "@/types/database-views";
-import { assignSchoolEvaluator } from "./actions";
+import { assignSchoolHead } from "./actions";
 import {
-  schoolAssignmentSchema,
   schoolDirectoryFilterSchema,
-  UNASSIGNED_SCHOOL_EVALUATOR,
-  type SchoolAssignmentValues,
+  schoolHeadAssignmentSchema,
+  UNASSIGNED_SCHOOL_HEAD,
   type SchoolDirectoryFilterValues,
+  type SchoolHeadAssignmentValues,
 } from "./schema";
 
 type School = PublicViews["v_hr_school_directory"]["Row"];
-type Evaluator = PublicViews["v_hr_school_evaluator_accounts"]["Row"];
-type AssignmentResult = Awaited<ReturnType<typeof assignSchoolEvaluator>>;
+type SchoolHeadAccount = PublicViews["v_hr_school_head_accounts"]["Row"];
+type AssignmentResult = Awaited<ReturnType<typeof assignSchoolHead>>;
 
 const PAGE_SIZE = 10;
 const IAD_ROMAN: Record<number, string> = { 1: "I", 2: "II", 3: "III", 4: "IV" };
@@ -48,84 +48,75 @@ function AssignmentStatus({
           : "bg-status-warn-bg text-status-warn-fg"
       }`}
     >
-      {needsReplacement ? "Replace evaluator" : assigned ? "Assigned" : "Needs evaluator"}
+      {needsReplacement ? "Replace School Head" : assigned ? "Assigned" : "Needs School Head"}
     </span>
   );
 }
 
-function SchoolAssignmentEditor({
+function SchoolHeadAssignmentEditor({
   school,
-  evaluators,
+  accounts,
   onResult,
 }: {
   school: School;
-  evaluators: Evaluator[];
+  accounts: SchoolHeadAccount[];
   onResult: (result: AssignmentResult) => void;
 }) {
   const router = useRouter();
-  const eligibleEvaluators = evaluators.filter(
-    (evaluator) => evaluator.work_school_id === school.school_id,
-  );
-  const initialEvaluatorId = school.evaluator_id === null
-    ? UNASSIGNED_SCHOOL_EVALUATOR
-    : eligibleEvaluators.some(
-        (evaluator) => evaluator.evaluator_id === school.evaluator_id,
-      )
-      ? school.evaluator_id
+  const eligibleHeads = accounts.filter((account) => account.work_school_id === school.school_id);
+  const initialHeadId = school.school_head_id === null
+    ? UNASSIGNED_SCHOOL_HEAD
+    : eligibleHeads.some((account) => account.head_id === school.school_head_id)
+      ? school.school_head_id
       : "";
   const {
     control,
     handleSubmit,
     reset,
     formState: { isSubmitting },
-  } = useForm<SchoolAssignmentValues>({
-    resolver: yupResolver(schoolAssignmentSchema),
+  } = useForm<SchoolHeadAssignmentValues>({
+    resolver: yupResolver(schoolHeadAssignmentSchema),
     defaultValues: {
       schoolId: school.school_id,
-      evaluatorId: initialEvaluatorId,
+      headId: initialHeadId,
     },
   });
-  const selectedEvaluatorId = useWatch({ control, name: "evaluatorId" });
-  const hasChanges = selectedEvaluatorId !== initialEvaluatorId;
+  const selectedHeadId = useWatch({ control, name: "headId" });
+  const hasChanges = selectedHeadId !== initialHeadId;
 
   useEffect(() => {
-    reset({
-      schoolId: school.school_id,
-      evaluatorId: initialEvaluatorId,
-    });
-  }, [initialEvaluatorId, reset, school.school_id]);
+    reset({ schoolId: school.school_id, headId: initialHeadId });
+  }, [initialHeadId, reset, school.school_id]);
 
   const submit = handleSubmit(async (values) => {
     try {
-      const result = await assignSchoolEvaluator(values);
+      const result = await assignSchoolHead(values);
       onResult(result);
       if (result.success) router.refresh();
     } catch {
       onResult({
         success: false,
-        message: "The school evaluator assignment could not be saved. Refresh and try again.",
+        message: "The School Head assignment could not be saved. Refresh and try again.",
       });
     }
   });
 
-  const undo = () => {
-    reset({ schoolId: school.school_id, evaluatorId: initialEvaluatorId });
-  };
+  const undo = () => reset({ schoolId: school.school_id, headId: initialHeadId });
 
   return (
     <form className="flex min-w-[320px] items-center gap-2" onSubmit={submit}>
       <FormSelect
         control={control}
-        label={`Evaluator for ${school.name}`}
-        name="evaluatorId"
+        label={`School Head for ${school.name}`}
+        name="headId"
         options={[
-          { label: "Unassigned", value: UNASSIGNED_SCHOOL_EVALUATOR },
-          ...eligibleEvaluators.map((evaluator) => ({
-            label: evaluator.email,
-            value: evaluator.evaluator_id,
+          { label: "Unassigned", value: UNASSIGNED_SCHOOL_HEAD },
+          ...eligibleHeads.map((account) => ({
+            label: `${account.staff_display_name || account.email} · ${account.email}`,
+            value: account.head_id,
           })),
         ]}
-        placeholder={eligibleEvaluators.length ? "Select evaluator..." : "No eligible teachers"}
+        placeholder={eligibleHeads.length ? "Select School Head..." : "No eligible staff"}
         required
         visuallyHiddenLabel
         showSearch
@@ -135,6 +126,7 @@ function SchoolAssignmentEditor({
         <>
           <Button
             className="min-h-9 shrink-0 rounded-md px-3 text-sm"
+            disabled={isSubmitting || (!school.is_active && selectedHeadId !== UNASSIGNED_SCHOOL_HEAD)}
             loading={isSubmitting}
             type="submit"
           >
@@ -152,8 +144,8 @@ function SchoolAssignmentEditor({
         </>
       ) : (
         <AssignmentStatus
-          assigned={Boolean(school.evaluator_id)}
-          needsReplacement={Boolean(school.evaluator_id) && !initialEvaluatorId}
+          assigned={Boolean(school.school_head_id)}
+          needsReplacement={Boolean(school.school_head_id) && !initialHeadId}
         />
       )}
     </form>
@@ -162,11 +154,11 @@ function SchoolAssignmentEditor({
 
 export function SchoolDirectory({
   schools,
-  evaluators,
+  accounts,
   initialUnassignedOnly = false,
 }: {
   schools: School[];
-  evaluators: Evaluator[];
+  accounts: SchoolHeadAccount[];
   initialUnassignedOnly?: boolean;
 }) {
   const router = useRouter();
@@ -213,20 +205,21 @@ export function SchoolDirectory({
     return availableSchools.filter((school) => {
       const matchesDistrict = district === "all" || school.district === district;
       const matchesCoverage = coverage === "all"
-        || (coverage === "unassigned" ? !school.evaluator_id : Boolean(school.evaluator_id));
+        || (coverage === "unassigned" ? !school.school_head_id : Boolean(school.school_head_id));
       const searchText = [
         school.name,
         school.school_code ?? "",
         school.district,
         school.level,
-        school.evaluator_email ?? "",
+        school.school_head_name ?? "",
+        school.school_head_email ?? "",
       ].join(" ").toLocaleLowerCase();
       return matchesDistrict && matchesCoverage
         && (!normalizedSearch || searchText.includes(normalizedSearch));
     });
   }, [availableSchools, coverage, district, search]);
 
-  const unassignedCount = schools.filter((school) => !school.evaluator_id).length;
+  const unassignedCount = schools.filter((school) => !school.school_head_id).length;
   const totalPages = Math.max(1, Math.ceil(filteredSchools.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageSchools = filteredSchools.slice(
@@ -239,11 +232,8 @@ export function SchoolDirectory({
     && selectedOnPage.length === pageSchoolIds.length;
 
   const showAssignmentResult = (result: AssignmentResult) => {
-    if (result.success) {
-      messageApi.success(result.message);
-    } else {
-      messageApi.error(result.message);
-    }
+    if (result.success) messageApi.success(result.message);
+    else messageApi.error(result.message);
   };
 
   const togglePageSelection = (checked: boolean) => {
@@ -260,10 +250,7 @@ export function SchoolDirectory({
       try {
         results.push({
           schoolId,
-          result: await assignSchoolEvaluator({
-            schoolId,
-            evaluatorId: UNASSIGNED_SCHOOL_EVALUATOR,
-          }),
+          result: await assignSchoolHead({ schoolId, headId: UNASSIGNED_SCHOOL_HEAD }),
         });
       } catch {
         results.push({
@@ -285,7 +272,7 @@ export function SchoolDirectory({
       );
       setSelectedSchoolIds(failed.map(({ schoolId }) => schoolId));
     } else {
-      messageApi.success(`Evaluator removed from ${succeeded} ${succeeded === 1 ? "school" : "schools"}.`);
+      messageApi.success(`School Head removed from ${succeeded} ${succeeded === 1 ? "school" : "schools"}.`);
       setSelectedSchoolIds([]);
     }
     setIsBulkUnassigning(false);
@@ -322,13 +309,13 @@ export function SchoolDirectory({
           />
           <FormSelect
             control={control}
-            label="Evaluator coverage"
+            label="School Head coverage"
             name="coverage"
             onValueChange={resetPagination}
             options={[
               { label: "All schools", value: "all" },
-              { label: "Needs evaluator", value: "unassigned" },
-              { label: "Evaluator assigned", value: "assigned" },
+              { label: "Needs School Head", value: "unassigned" },
+              { label: "School Head assigned", value: "assigned" },
             ]}
           />
           <FormInput
@@ -336,7 +323,7 @@ export function SchoolDirectory({
             label="Search schools"
             name="search"
             onValueChange={resetPagination}
-            placeholder="School, code, district, evaluator"
+            placeholder="School, code, district, School Head"
           />
         </div>
 
@@ -345,7 +332,7 @@ export function SchoolDirectory({
             Showing <span className="font-semibold text-ink">{filteredSchools.length}</span> of {schools.length} schools
           </p>
           <span className="rounded-full bg-status-warn-bg px-2.5 py-1 text-xs font-medium text-status-warn-fg">
-            {unassignedCount} need an evaluator
+            {unassignedCount} need a School Head
           </span>
         </div>
 
@@ -356,7 +343,7 @@ export function SchoolDirectory({
                 {selectedSchoolIds.length} {selectedSchoolIds.length === 1 ? "school" : "schools"} selected on this page
               </p>
               <p className="mt-1 text-xs text-muted">
-                Assign evaluators from each school’s individual list. This bulk action only unassigns.
+                Assign a School Head from each school’s staff list. This bulk action removes assignments.
               </p>
             </div>
             <Button
@@ -365,7 +352,7 @@ export function SchoolDirectory({
               onClick={() => void unassignSelectedSchools()}
               type="button"
             >
-              Unassign selected
+              Remove selected
             </Button>
             <Button
               className="min-h-11"
@@ -401,7 +388,7 @@ export function SchoolDirectory({
                   <th className="px-4 py-3 font-semibold" scope="col">School</th>
                   <th className="px-4 py-3 font-semibold" scope="col">IAD / district</th>
                   <th className="px-4 py-3 font-semibold" scope="col">Level</th>
-                  <th className="px-4 py-3 font-semibold" scope="col">Evaluator</th>
+                  <th className="px-4 py-3 font-semibold" scope="col">School Head</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-subtle">
@@ -438,8 +425,8 @@ export function SchoolDirectory({
                         <p className="mt-0.5 text-xs text-muted">{school.sector}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <SchoolAssignmentEditor
-                          evaluators={evaluators}
+                        <SchoolHeadAssignmentEditor
+                          accounts={accounts}
                           onResult={showAssignmentResult}
                           school={school}
                         />

@@ -30,7 +30,7 @@ export default async function AdminRoleAccessPage() {
         title="Account roles"
       />
       <div className="mt-6 rounded-lg border border-primary/15 bg-primary/5 p-4 text-sm leading-6 text-muted">
-        Accounts may hold more than one role. DepEd employees can access Ranking Up applications with the DepEd employee role; remove their evaluator assignment before removing that role. HR assigns one evaluator to each school from the school directory.
+        Accounts may hold more than one global role. HR assigns one School Head to each school; School Heads manage the school-scoped reviewer and scorer roster from their school workspace.
       </div>
       <div className="mt-5">
         <RoleAccessManager accounts={accounts ?? []} currentProfileId={admin.user.id} />

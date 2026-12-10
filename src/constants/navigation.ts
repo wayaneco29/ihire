@@ -95,20 +95,8 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
       ],
     },
   ],
-  EVALUATOR: [
-    {
-      title: "Evaluation",
-      items: [
-        {
-          label: "Assigned applicants",
-          href: "/evaluator/evaluation-schedules",
-          icon: AcademicCapIcon,
-          available: true,
-          activePathPrefixes: ["/evaluator/applications"],
-        },
-      ],
-    },
-  ],
+  EVALUATOR: [],
+  SCHOOL_HEAD: [],
   DOCUMENT_REVIEWER: [
     {
       title: "Documents",
@@ -153,7 +141,7 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           available: true,
         },
         {
-          label: "Schools and evaluators",
+          label: "Schools and School Heads",
           href: "/hr/schools",
           icon: AcademicCapIcon,
           available: true,
@@ -199,12 +187,6 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
       title: "Administration",
       items: [
         {
-          label: "Evaluator assignments",
-          href: "/admin/assignments?filter=unassigned",
-          icon: ClipboardDocumentCheckIcon,
-          available: true,
-        },
-        {
           label: "Invitations",
           href: "/admin/invitations",
           icon: EnvelopeIcon,
@@ -224,4 +206,36 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
 export function getNavigation(role: UserRole | null) {
   if (!role) return publicNavigation;
   return roleNavigation[role === "DEPED_EMPLOYEE" ? "APPLICANT" : role];
+}
+
+export function getSchoolNavigation(isHead: boolean): NavigationSection[] {
+  return [
+    {
+      title: isHead ? "School Head" : "School review",
+      items: [
+        {
+          label: isHead ? "School Head workspace" : "Assigned applications",
+          href: "/school-work",
+          icon: AcademicCapIcon,
+          available: true,
+          activePathPrefixes: ["/school-work/applications"],
+        },
+      ],
+    },
+    ...(isHead
+      ? [
+          {
+            title: "School team",
+            items: [
+              {
+                label: "Role assignments",
+                href: "/school-work/team",
+                icon: UserIcon,
+                available: true,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
 }

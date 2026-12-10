@@ -39,11 +39,6 @@ const INVITATION_ROLES: {
   description: string;
 }[] = [
   {
-    value: "EVALUATOR",
-    title: "Evaluator",
-    description: "Scores applicants against criteria",
-  },
-  {
     value: "DOCUMENT_REVIEWER",
     title: "Document reviewer",
     description: "Checks submitted documents",
@@ -80,6 +75,7 @@ function inviteStatus(invitation: Invitation): InvitationStatus {
 }
 
 function roleLabel(role: Invitation["role"]) {
+  if (role === "EVALUATOR") return "Retired evaluator";
   return (
     INVITATION_ROLES.find((option) => option.value === role)?.title ?? role
   );

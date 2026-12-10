@@ -11,8 +11,15 @@ import { getApplicantReviewDocuments } from "@/lib/document-reviewer/documents";
 import { DOCUMENT_REVIEW_STATUSES } from "./documents/schema";
 
 export async function loadApplicantReviewDocuments(applicantNumber: string) {
-  if (typeof applicantNumber !== "string" || !applicantNumber.trim() || applicantNumber.length > 100) {
-    return { success: false as const, message: "Enter a valid applicant number." };
+  if (
+    typeof applicantNumber !== "string" ||
+    !applicantNumber.trim() ||
+    applicantNumber.length > 100
+  ) {
+    return {
+      success: false as const,
+      message: "Enter a valid applicant number.",
+    };
   }
   return getApplicantReviewDocuments(applicantNumber);
 }
@@ -143,19 +150,22 @@ export async function submitDocumentReview(input: {
 
   const includesTrainingHours =
     document.document_type === TRAINING_CERTIFICATE_DOCUMENT_TYPE;
-  const includesTotalUnits = document.document_type === TRANSCRIPT_DOCUMENT_TYPE;
+  const includesTotalUnits =
+    document.document_type === TRANSCRIPT_DOCUMENT_TYPE;
   let requiresConfirmedTotalUnits = false;
   let requiresWholeConfirmedTotalUnits = false;
   if (includesTotalUnits) {
-    const { data: transcriptMetrics, error: metricsError } = await reviewer.supabase
-      .from("v_anonymized_document_metrics")
-      .select("is_graduated, education_details")
-      .eq("document_id", input.documentId)
-      .maybeSingle();
+    const { data: transcriptMetrics, error: metricsError } =
+      await reviewer.supabase
+        .from("v_anonymized_document_metrics")
+        .select("is_graduated, education_details")
+        .eq("document_id", input.documentId)
+        .maybeSingle();
     if (metricsError || !transcriptMetrics) {
       return {
         success: false,
-        message: "Transcript values could not be loaded. Refresh and try again.",
+        message:
+          "Transcript values could not be loaded. Refresh and try again.",
       };
     }
     const educationDetails =
@@ -213,6 +223,7 @@ export async function submitDocumentReview(input: {
         : null,
   });
 
+  console.log(error);
   if (error) {
     return {
       success: false,

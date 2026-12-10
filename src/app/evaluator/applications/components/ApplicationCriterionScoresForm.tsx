@@ -17,14 +17,14 @@ import {
 
 export function ApplicationCriterionScoresForm({
   applicationId,
-  applicationStatus,
+  isFinal,
   returnHref,
   criteria,
   existingScores,
   scoresUnavailable,
 }: {
   applicationId: string;
-  applicationStatus: string;
+  isFinal: boolean;
   returnHref: string;
   criteria: ManualScoringCriterion[];
   existingScores: Record<string, number | null>;
@@ -52,15 +52,6 @@ export function ApplicationCriterionScoresForm({
     mode: "onChange",
     reValidateMode: "onChange",
   });
-  const isFinal = [
-    "ASSESSMENT_SCORED",
-    "QUALIFIED",
-    "NOT_QUALIFIED",
-    "HIRED",
-    "NOT_SELECTED",
-    "REJECTED",
-  ].includes(applicationStatus);
-
   function submit(values: ApplicationCriterionScoresValues) {
     setMessage(null);
     startTransition(async () => {

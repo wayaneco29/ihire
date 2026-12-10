@@ -3,7 +3,8 @@ import { USER_ROLES, type UserRole } from "@/constants/roles";
 export const ROLE_HOME: Record<UserRole, string> = {
   APPLICANT: "/applicant/dashboard",
   DEPED_EMPLOYEE: "/applicant",
-  EVALUATOR: "/evaluator/evaluation-schedules",
+  EVALUATOR: "/role-retired",
+  SCHOOL_HEAD: "/school-work",
   DOCUMENT_REVIEWER: "/document-reviewer/documents",
   HR: "/hr/dashboard",
   SDS: "/sds/postings",
@@ -15,6 +16,7 @@ const ROLE_PATH_PREFIX: Record<UserRole, string> = {
   APPLICANT: "/applicant",
   DEPED_EMPLOYEE: "/applicant",
   EVALUATOR: "/evaluator",
+  SCHOOL_HEAD: "/school-work",
   DOCUMENT_REVIEWER: "/document-reviewer",
   HR: "/hr",
   SDS: "/sds",

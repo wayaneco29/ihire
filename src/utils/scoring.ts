@@ -3,6 +3,12 @@ import type { ScoringBand, ScoringRule } from "@/types/scoring";
 export const AUTOMATIC_CRITERIA = ["EDUCATION", "TRAINING", "EXPERIENCE"];
 export function isAutomaticCriterion(key: string) { return AUTOMATIC_CRITERIA.includes(key); }
 
+export function averageScore(points: number[]): number | null {
+  if (!points.length || points.some((point) => !Number.isFinite(point))) return null;
+  const totalHundredths = points.reduce((total, point) => total + Math.round(point * 100), 0);
+  return Math.round(totalHundredths / points.length) / 100;
+}
+
 export function readBands(value: unknown): ScoringBand[] {
   if (!Array.isArray(value)) return [];
   return value.filter((band): band is ScoringBand => band !== null &&

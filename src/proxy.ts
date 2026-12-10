@@ -6,7 +6,6 @@ import type { Database } from "@/types/database";
 
 const PROTECTED_AREAS: { prefix: string; role: UserRole }[] = [
   { prefix: "/applicant", role: "APPLICANT" },
-  { prefix: "/evaluator", role: "EVALUATOR" },
   { prefix: "/document-reviewer", role: "DOCUMENT_REVIEWER" },
   { prefix: "/hr", role: "HR" },
   { prefix: "/sds", role: "SDS" },
@@ -58,6 +57,9 @@ export async function proxy(request: NextRequest) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   const isSignedIn = !authError && Boolean(user);
   const pathname = request.nextUrl.pathname;
+  if (pathname === "/evaluator" || pathname.startsWith("/evaluator/")) {
+    return copyCookies(response, NextResponse.redirect(new URL("/role-retired", request.url)));
+  }
   const roleClaim = normalizedRole(user?.app_metadata?.role);
   let role: UserRole | null = null;
   let roles: UserRole[] = [];
@@ -81,17 +83,22 @@ export async function proxy(request: NextRequest) {
     if (role && !roles.includes(role)) roles.push(role);
     if (!roles.length && roleClaim) roles = [roleClaim];
 
-    if (roles.includes("DEPED_EMPLOYEE")) {
-      if (!roles.includes("APPLICANT")) roles.push("APPLICANT");
-      const { data: assignment, error: assignmentError } = await supabase
-        .from("school_evaluator_assignments")
-        .select("school_id")
-        .eq("evaluator_id", user.id)
-        .limit(1)
-        .maybeSingle();
-      if (!assignmentError && assignment && !roles.includes("EVALUATOR")) {
-        roles.push("EVALUATOR");
-      }
+    if (roles.includes("DEPED_EMPLOYEE") && !roles.includes("APPLICANT")) {
+      roles.push("APPLICANT");
+    }
+  }
+  const isSchoolWorkspaceRoute = pathname === "/school-work" || pathname.startsWith("/school-work/");
+  if (isSchoolWorkspaceRoute) {
+    if (!isSignedIn || !user) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/";
+      loginUrl.search = "";
+      loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+      return copyCookies(response, NextResponse.redirect(loginUrl));
+    }
+    const { data: workspace, error: workspaceError } = await supabase.rpc("get_my_school_workspace");
+    if (workspaceError || !workspace?.length) {
+      return copyCookies(response, NextResponse.redirect(new URL(role ? ROLE_HOME[role] : "/", request.url)));
     }
   }
   const protectedArea = PROTECTED_AREAS.find(
@@ -168,6 +175,7 @@ export const config = {
     "/register",
     "/applicant/:path*",
     "/evaluator/:path*",
+    "/school-work/:path*",
     "/document-reviewer/:path*",
     "/hr/:path*",
     "/sds/:path*",

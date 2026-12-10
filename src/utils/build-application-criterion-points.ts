@@ -27,6 +27,8 @@ export function buildApplicationCriterionPoints({
   experiencePoints,
   experienceUnavailable,
   scoresUnavailable,
+  automaticScoresPending = false,
+  pendingAutomaticScoresDetail = "Pending central online document verification.",
 }: Readonly<{
   criteria: Criterion[];
   weights: CriterionWeight[];
@@ -45,6 +47,8 @@ export function buildApplicationCriterionPoints({
   };
   experienceUnavailable: boolean;
   scoresUnavailable: boolean;
+  automaticScoresPending?: boolean;
+  pendingAutomaticScoresDetail?: string;
 }>): ApplicationCriterionPointsRow[] {
   const weightsByCriterion = new Map(
     weights.map((weight) => [weight.criterion_id, weight.points]),
@@ -58,7 +62,9 @@ export function buildApplicationCriterionPoints({
     if (maximumPoints === undefined) return [];
 
     if (criterion.criterion_key === "EDUCATION") {
-      const earnedPoints = educationPoints?.education_points ?? null;
+      const earnedPoints = automaticScoresPending
+        ? null
+        : educationPoints?.education_points ?? null;
       return [
         {
           id: criterion.id,
@@ -70,12 +76,17 @@ export function buildApplicationCriterionPoints({
             : earnedPoints === null
               ? "not_scored"
               : "scored",
+          detail: automaticScoresPending
+            ? pendingAutomaticScoresDetail
+            : undefined,
         },
       ];
     }
 
     if (criterion.criterion_key === "TRAINING") {
-      const earnedPoints = trainingPoints?.training_points ?? null;
+      const earnedPoints = automaticScoresPending
+        ? null
+        : trainingPoints?.training_points ?? null;
       return [
         {
           id: criterion.id,
@@ -87,9 +98,10 @@ export function buildApplicationCriterionPoints({
             : earnedPoints === null
               ? "not_scored"
               : "scored",
-          detail:
-            trainingPoints?.training_hours !== null &&
-            trainingPoints?.training_hours !== undefined
+          detail: automaticScoresPending
+            ? pendingAutomaticScoresDetail
+            : trainingPoints?.training_hours !== null &&
+                trainingPoints?.training_hours !== undefined
               ? `${trainingPoints.training_hours} submitted training hours.`
               : undefined,
         },
@@ -97,7 +109,9 @@ export function buildApplicationCriterionPoints({
     }
 
     if (criterion.criterion_key === "EXPERIENCE") {
-      const earnedPoints = experiencePoints.points;
+      const earnedPoints = automaticScoresPending
+        ? null
+        : experiencePoints.points;
       return [
         {
           id: criterion.id,
@@ -109,6 +123,9 @@ export function buildApplicationCriterionPoints({
             : earnedPoints === null
               ? "not_scored"
               : "scored",
+          detail: automaticScoresPending
+            ? pendingAutomaticScoresDetail
+            : undefined,
         },
       ];
     }

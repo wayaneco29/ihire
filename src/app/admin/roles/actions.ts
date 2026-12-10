@@ -69,8 +69,10 @@ export async function revokeAccountRole(input: unknown): Promise<RoleGrantResult
   if (error) {
     const message = error.message.includes("retain at least one role")
       ? "Each account must keep at least one role."
-      : error.message.includes("Remove the school evaluator assignment")
-        ? "Unassign this user from their school before removing this role."
+      : error.message.includes("Remove this account from its school head and review rosters")
+        ? "Remove this account from school head and reviewer rosters before removing the DepEd employee role."
+        : error.message.includes("Reassign the School Head from HR")
+          ? "HR must assign another School Head before this role can be removed."
         : error.message.includes("cannot remove your own Super Administrator role")
           ? "You cannot remove your own Super Administrator role."
           : error.message.includes("selected account is unavailable")

@@ -1,64 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ValidationError } from "yup";
-import { canReplaceVerifiedDocumentType } from "@/constants/documents";
 import { getEvaluatorContext } from "@/lib/auth/server";
 import type { Json } from "@/types/database";
-import { documentAuthenticityFindingSchema } from "./schema";
-
-export async function recordApplicationDocumentAuthenticityFinding(input: unknown): Promise<{
-  success: boolean;
-  message: string;
-}> {
-  if (!input || typeof input !== "object") {
-    return { success: false, message: "Choose a document and finding." };
-  }
-  const value = input as Record<string, unknown>;
-  if (
-    typeof value.applicationId !== "string" ||
-    !/^[0-9a-f-]{36}$/i.test(value.applicationId) ||
-    typeof value.documentId !== "string" ||
-    !/^[0-9a-f-]{36}$/i.test(value.documentId)
-  ) {
-    return { success: false, message: "Choose a valid document." };
-  }
-
-  let findingValues;
-  try {
-    findingValues = await documentAuthenticityFindingSchema.validate(
-      { finding: value.finding, remarks: value.remarks },
-      { abortEarly: false, stripUnknown: true },
-    );
-  } catch (error) {
-    return {
-      success: false,
-      message: error instanceof ValidationError
-        ? error.errors[0] ?? "Choose a finding."
-        : "Choose a finding.",
-    };
-  }
-
-  const evaluator = await getEvaluatorContext();
-  if (!evaluator) return { success: false, message: "School evaluator access is required." };
-  const { error } = await evaluator.supabase.rpc("record_application_document_authenticity_finding", {
-    p_application_id: value.applicationId,
-    p_document_id: value.documentId,
-    p_finding: findingValues.finding,
-    p_remarks: findingValues.remarks || null,
-  });
-  if (error) {
-    return {
-      success: false,
-      message: error.message.includes("not assigned to you")
-        ? "This application is no longer assigned to your school account."
-        : "The document finding could not be saved. Refresh and try again.",
-    };
-  }
-
-  revalidatePath(`/evaluator/applications/${value.applicationId}`);
-  return { success: true, message: "Document authenticity finding saved." };
-}
+import {
+  areRequiredDocumentsVerified,
+  getEffectiveRequiredDocuments,
+} from "@/utils/required-document-review";
 
 export async function submitApplicationEvaluation(input: {
   applicationId: string;
@@ -110,7 +58,7 @@ export async function submitApplicationEvaluation(input: {
       .eq("is_required", true),
     evaluator.supabase
       .from("v_anonymized_documents")
-      .select("document_type, document_status, uploaded_at")
+      .select("document_id, document_type, document_status, uploaded_at")
       .eq("application_id", input.applicationId)
       .order("uploaded_at", { ascending: false }),
   ]);
@@ -119,28 +67,16 @@ export async function submitApplicationEvaluation(input: {
     return { success: false, message: "Required document statuses could not be checked. Refresh and try again." };
   }
 
-  const latestByType = new Map<string, string>();
-  const verifiedEducationTypes = new Set<string>();
-  for (const document of documentsResult.data ?? []) {
-    if (!latestByType.has(document.document_type)) {
-      latestByType.set(document.document_type, document.document_status);
-    }
-    if (
-      document.document_status === "VERIFIED" &&
-      canReplaceVerifiedDocumentType(document.document_type)
-    ) {
-      verifiedEducationTypes.add(document.document_type);
-    }
-  }
-  const missingTypes = (requiredTypesResult.data ?? [])
-    .filter((type) =>
-      canReplaceVerifiedDocumentType(type.name)
-        ? !verifiedEducationTypes.has(type.name)
-        : latestByType.get(type.name) !== "VERIFIED",
-    )
-    .map((type) => type.name);
+  const requiredTypes = requiredTypesResult.data ?? [];
+  const effectiveDocuments = getEffectiveRequiredDocuments(
+    requiredTypes,
+    documentsResult.data ?? [],
+  );
+  const missingTypes = requiredTypes.flatMap((type, index) =>
+    effectiveDocuments[index]?.document_status === "VERIFIED" ? [] : [type.name],
+  );
 
-  if (missingTypes.length) {
+  if (!areRequiredDocumentsVerified(requiredTypes, documentsResult.data ?? [])) {
     return {
       success: false,
       message: `Required documents must be approved first: ${missingTypes.join(", ")}.`,

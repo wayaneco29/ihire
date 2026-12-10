@@ -28,6 +28,18 @@ import type {
 } from "@/types/tor-education-details";
 
 const ALLOWED_TYPES = new Set<string>(ALLOWED_DOCUMENT_MIME_TYPES);
+const TRANSCRIPT_MANUAL_INPUT_KEYS = [
+  "total_units",
+  "is_graduated",
+  "school_name",
+  "degree_course",
+  "period_from",
+  "period_to",
+  "highest_level_units_earned",
+  "college_degree_completed",
+  "honors_received",
+  "graduate_degree_type",
+] as const;
 
 type PdsEducationRow = Tables<"pds_education">;
 type PdsEducationDraftRow = Pick<
@@ -508,6 +520,12 @@ export async function uploadApplicantDocument(
     "honors_received",
     "graduate_degree_type",
   ].some((key) => formData.has(key));
+  const isManualTranscriptEntry =
+    isTranscript &&
+    formData.get("pds_education_id") === PDS_EDUCATION_NOT_LINKED_VALUE;
+  const hasManualTranscriptInput = TRANSCRIPT_MANUAL_INPUT_KEYS.some((key) =>
+    formData.has(key),
+  );
   if (
     (isTrainingCertificate &&
       (formData.has("total_units") ||
@@ -530,13 +548,7 @@ export async function uploadApplicantDocument(
         formData.has("certificate_date") ||
         formData.has("training_hours") ||
         formData.has("pds_learning_development_id") ||
-        formData.has("school_name") ||
-        formData.has("degree_course") ||
-        formData.has("period_from") ||
-        formData.has("period_to") ||
-        formData.has("highest_level_units_earned") ||
-        formData.has("honors_received") ||
-        formData.has("graduate_degree_type") ||
+        (!isManualTranscriptEntry && hasManualTranscriptInput) ||
         formData.has("ocr_training_hours"))) ||
     (!isTrainingCertificate &&
       !isTranscript &&
@@ -603,8 +615,7 @@ export async function uploadApplicantDocument(
     };
   }
   const pdsEntryId = typeof rawPdsEntryId === "string" ? rawPdsEntryId : null;
-  const isManualEducationEntry =
-    isTranscript && pdsEntryId === PDS_EDUCATION_NOT_LINKED_VALUE;
+  const isManualEducationEntry = isManualTranscriptEntry;
   const isManualCollegeEntry =
     isManualEducationEntry && currentHighestEducationLevel === "COLLEGE";
   const rawCollegeDegreeCompleted = isManualCollegeEntry
@@ -1084,13 +1095,16 @@ export async function uploadApplicantDocument(
       pdsEducationDraftVersionId &&
       pdsEducationDraftDataSnapshot !== undefined
     ) {
-      const { data, error } = await applicantSupabase
-        .from("pds_versions")
-        .update({ draft_data: pdsEducationDraftDataSnapshot })
-        .eq("id", pdsEducationDraftVersionId)
-        .eq("status", "DRAFT")
-        .select("id")
-        .maybeSingle();
+      const previousDraft = asJsonRecord(pdsEducationDraftDataSnapshot);
+      const previousStepThree = asJsonRecord(previousDraft["3"]);
+      const { data, error } = await applicantSupabase.rpc(
+        "save_pds_step_draft_v2",
+        {
+          p_pds_version_id: pdsEducationDraftVersionId,
+          p_step_number: 3,
+          p_payload: previousStepThree,
+        },
+      );
       if (error || !data) rollbackSucceeded = false;
     }
 
@@ -1294,14 +1308,16 @@ export async function uploadApplicantDocument(
       toPdsEducationDraftRow(savedEducation),
       currentHighestEducationLevel === "GRADUATE_STUDIES",
     );
-    const { data: updatedPds, error: draftDataError } = await applicant.supabase
-      .from("pds_versions")
-      .update({ draft_data: updatedDraftData })
-      .eq("id", draftVersionId)
-      .eq("status", "DRAFT")
-      .select("id")
-      .maybeSingle();
-    if (draftDataError || !updatedPds) {
+    const updatedStepThree = asJsonRecord(
+      asJsonRecord(updatedDraftData)["3"],
+    );
+    const { data: savedDraftAt, error: draftDataError } =
+      await applicant.supabase.rpc("save_pds_step_draft_v2", {
+        p_pds_version_id: draftVersionId,
+        p_step_number: 3,
+        p_payload: updatedStepThree,
+      });
+    if (draftDataError || !savedDraftAt) {
       const rolledBack = await rollbackPdsEducationSync();
       await admin.storage.from("applicant-documents").remove([filePath]);
       return {

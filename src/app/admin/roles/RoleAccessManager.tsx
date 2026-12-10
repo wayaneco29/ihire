@@ -38,7 +38,10 @@ function RoleGrantEditor({
   const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
   const router = useRouter();
   const availableRoles = USER_ROLES.filter((role) =>
-    role !== "DEPED_EMPLOYEE" && !account.roles.includes(role),
+    role !== "DEPED_EMPLOYEE"
+      && role !== "EVALUATOR"
+      && role !== "SCHOOL_HEAD"
+      && !account.roles.includes(role),
   );
   const { control, handleSubmit, reset, formState: { isSubmitting } } = useForm<RoleGrantValues>({
     resolver: yupResolver(roleGrantSchema),
@@ -156,6 +159,7 @@ export function RoleAccessManager({
                     {account.roles.map((value) => {
                       const role = value as UserRole;
                       const canRemove = USER_ROLES.includes(role)
+                        && role !== "SCHOOL_HEAD"
                         && account.roles.length > 1
                         && !(account.profile_id === currentProfileId && role === "SUPER_ADMIN");
                       return (

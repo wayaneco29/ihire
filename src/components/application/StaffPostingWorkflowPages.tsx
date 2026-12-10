@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { Database } from "@/types/database";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { getAllSupabaseRows } from "@/utils/supabase-pagination";
+import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import {
   StaffDecisionHistoryTable,
   StaffJobPostingTable,
@@ -397,6 +398,7 @@ export async function StaffJobPostingApplicantsPage({
   }
   const rankedApplicants = orderedApplicants.map((applicant) => ({
     ...applicant,
+    application_status: getNonHrApplicationStatusForDisplay(applicant.application_status),
     rank: rankByApplication.get(applicant.application_id) ?? null,
   }));
 

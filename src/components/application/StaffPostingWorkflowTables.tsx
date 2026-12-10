@@ -22,7 +22,7 @@ type StaffBasePath = "/sds" | "/asds";
 
 const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilter }[] = [
   { label: "All statuses", value: "ALL" },
-  ...APPLICATION_STATUSES.map((status) => ({
+  ...APPLICATION_STATUSES.filter((status) => status !== "ASSESSMENT_SCORED").map((status) => ({
     label: formatStatusLabel(status),
     value: status,
   })),

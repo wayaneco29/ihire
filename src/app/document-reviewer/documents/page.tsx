@@ -58,7 +58,7 @@ export default async function DocumentReviewQueuePage() {
   return (
     <>
       <PageHeader
-        description="Review and verify applicant documents before they can apply for jobs."
+        description="Review and verify applicant documents online. Complete required reviews before the scheduled evaluation so school evaluators can focus on ratings."
         eyebrow="Document Reviewer"
         title="Review queue"
       />

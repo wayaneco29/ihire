@@ -65,24 +65,3 @@ export type ApplicationCriterionScoresValues = yup.InferType<
   ReturnType<typeof applicationCriterionScoresSchema>
 >;
 
-export const documentAuthenticityFindingSchema = yup.object({
-  finding: yup
-    .mixed<
-      "LEGITIMATE" | "NEEDS_CLOSER_LOOK" | "NOT_LEGITIMATE" | ""
-    >()
-    .oneOf(["LEGITIMATE", "NEEDS_CLOSER_LOOK", "NOT_LEGITIMATE", ""])
-    .test(
-      "finding-selected",
-      "Choose a finding.",
-      (value) =>
-        value === "LEGITIMATE" ||
-        value === "NEEDS_CLOSER_LOOK" ||
-        value === "NOT_LEGITIMATE",
-    )
-    .required("Choose a finding."),
-  remarks: yup.string().trim().max(2000, "Remarks must be 2,000 characters or fewer.").defined(),
-});
-
-export type DocumentAuthenticityFindingValues = yup.InferType<
-  typeof documentAuthenticityFindingSchema
->;

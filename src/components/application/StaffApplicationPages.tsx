@@ -8,6 +8,7 @@ import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { HiringRemarksForm } from "@/app/sds/applications/components/HiringRemarksForm";
 import { formatDate } from "@/utils/format-date";
 import { getHrApplicationStatusDescription } from "@/utils/hr-application-status";
+import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import type { Database } from "@/types/database";
 
 type StaffSupabase = SupabaseClient<Database>;
@@ -46,6 +47,9 @@ export async function StaffApplicationDetailPage({
   const scoreRows = scoreResult.data ?? [];
   const scoreSummary = scoreRows[0] ?? null;
   const workspaceLabel = workspace ?? (canHire ? "SDS" : "ASDS");
+  const displayedStatus = workspaceLabel === "HR"
+    ? application.application_status
+    : getNonHrApplicationStatusForDisplay(application.application_status);
   const backHref =
     workspaceLabel === "HR"
       ? `${basePath}/postings/${application.job_id}?status=${encodeURIComponent(returnStatus)}`
@@ -72,7 +76,7 @@ export async function StaffApplicationDetailPage({
       <section className="mt-7 rounded-xl border border-line bg-panel p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-ink">Application status</h2>
-          <WorkflowStatusTag status={application.application_status} />
+          <WorkflowStatusTag status={displayedStatus} />
         </div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
           {getHrApplicationStatusDescription(application.application_status)}

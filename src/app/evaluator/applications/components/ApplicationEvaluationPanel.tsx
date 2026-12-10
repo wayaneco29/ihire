@@ -16,11 +16,13 @@ import {
 
 export function ApplicationEvaluationPanel({
   applicationId,
-  applicationStatus,
+  isFinal,
+  showPreviousEvaluationResult,
   previousEvaluation,
 }: {
   applicationId: string;
-  applicationStatus: string;
+  isFinal: boolean;
+  showPreviousEvaluationResult: boolean;
   previousEvaluation: {
     result: string;
     remarks: string | null;
@@ -47,11 +49,6 @@ export function ApplicationEvaluationPanel({
     });
   }
 
-  const isFinal =
-    applicationStatus === "HIRED" ||
-    applicationStatus === "NOT_SELECTED" ||
-    applicationStatus === "REJECTED";
-
   return (
     <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -61,8 +58,7 @@ export function ApplicationEvaluationPanel({
             Qualifying the applicant forwards them to HR for ranking.
           </p>
         </div>
-        {previousEvaluation &&
-          previousEvaluation.result !== applicationStatus && (
+        {previousEvaluation && showPreviousEvaluationResult && (
             <WorkflowStatusTag status={previousEvaluation.result} />
           )}
       </div>

@@ -2,6 +2,7 @@ export const USER_ROLES = [
   "APPLICANT",
   "DEPED_EMPLOYEE",
   "EVALUATOR",
+  "SCHOOL_HEAD",
   "DOCUMENT_REVIEWER",
   "HR",
   "SDS",
@@ -14,7 +15,8 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const ROLE_LABELS: Record<UserRole, string> = {
   APPLICANT: "Applicant",
   DEPED_EMPLOYEE: "DepEd employee",
-  EVALUATOR: "School evaluator",
+  EVALUATOR: "Retired evaluator",
+  SCHOOL_HEAD: "School Head",
   DOCUMENT_REVIEWER: "Document reviewer",
   HR: "Human resources",
   SDS: "School Division Superintendent",

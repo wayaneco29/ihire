@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { USER_ROLES, type UserRole } from "@/constants/roles";
+import { isSchoolRole, type SchoolRole } from "@/constants/school-roles";
 import { createClient } from "@/lib/supabase/client";
 import type { Tables } from "@/types/database";
 
@@ -21,6 +22,12 @@ type AuthContextValue = {
   profile: AuthProfile | null;
   role: UserRole | null;
   roles: UserRole[];
+  schoolWorkspace: {
+    schoolId: string;
+    schoolName: string;
+    isHead: boolean;
+    schoolRoles: SchoolRole[];
+  } | null;
   hasSubmittedPds: boolean;
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -49,6 +56,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
+  const [schoolWorkspace, setSchoolWorkspace] = useState<AuthContextValue["schoolWorkspace"]>(null);
   const [hasSubmittedPds, setHasSubmittedPds] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -63,6 +71,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         setProfile(null);
         setRole(null);
         setRoles([]);
+        setSchoolWorkspace(null);
         setHasSubmittedPds(false);
         setLoading(false);
         return;
@@ -78,11 +87,11 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       let profileData: AuthProfile | null = null;
       let profileRoles: UserRole[] = [];
       let profileRolesLoaded = false;
-      let hasSchoolEvaluatorAssignment = false;
+      let currentSchoolWorkspace: AuthContextValue["schoolWorkspace"] = null;
       const profileAbortController = new AbortController();
       const profileTimeout = setTimeout(() => profileAbortController.abort(), 10_000);
       try {
-        const [profileResult, rolesResult] = await Promise.all([
+        const [profileResult, rolesResult, workspaceResult] = await Promise.all([
           client
             .from("profiles")
             .select("id, role, email, has_submitted_pds, created_at, phone_number, phone_verified_at")
@@ -94,6 +103,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
             .select("role")
             .eq("profile_id", user.id)
             .abortSignal(profileAbortController.signal),
+          client.rpc("get_my_school_workspace").abortSignal(profileAbortController.signal),
         ]);
         const data = profileResult.data;
         profileRolesLoaded = !rolesResult.error;
@@ -106,15 +116,14 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
           profileRoles.push(profileRole);
         }
 
-        if (profileRoles.includes("DEPED_EMPLOYEE")) {
-          const { data: assignment, error: assignmentError } = await client
-            .from("school_evaluator_assignments")
-            .select("school_id")
-            .eq("evaluator_id", user.id)
-            .abortSignal(profileAbortController.signal)
-            .limit(1)
-            .maybeSingle();
-          hasSchoolEvaluatorAssignment = !assignmentError && Boolean(assignment);
+        const workspace = workspaceResult.data?.[0];
+        if (!workspaceResult.error && workspace) {
+          currentSchoolWorkspace = {
+            schoolId: workspace.school_id,
+            schoolName: workspace.school_name,
+            isHead: workspace.is_head,
+            schoolRoles: workspace.school_roles.filter(isSchoolRole),
+          };
         }
       } catch {
         // Keep the trusted Auth role available if the profile lookup is offline.
@@ -139,13 +148,13 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
           : null);
 
       setProfile(currentProfile);
+      setSchoolWorkspace(currentSchoolWorkspace);
       setRole(currentProfile?.role ?? metadataRole);
       const resolvedRoles = new Set(profileRoles);
       if (currentProfile?.role) resolvedRoles.add(currentProfile.role);
       if (metadataRole && (!profileData || !profileRolesLoaded)) {
         resolvedRoles.add(metadataRole);
       }
-      if (hasSchoolEvaluatorAssignment) resolvedRoles.add("EVALUATOR");
       setRoles(USER_ROLES.filter((value) => resolvedRoles.has(value)));
       setHasSubmittedPds(currentProfile?.has_submitted_pds ?? false);
       setLoading(false);
@@ -208,12 +217,13 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       profile,
       role,
       roles,
+      schoolWorkspace,
       hasSubmittedPds,
       loading,
       refreshProfile,
       signOut,
     }),
-    [session, profile, role, roles, hasSubmittedPds, loading, refreshProfile, signOut],
+    [session, profile, role, roles, schoolWorkspace, hasSubmittedPds, loading, refreshProfile, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

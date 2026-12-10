@@ -332,43 +332,39 @@ export function DocumentUploadForm({
     if (isTranscript) {
       const manualEducationEntry =
         values.pdsEducationId === PDS_EDUCATION_NOT_LINKED_VALUE;
-      formData.set(
-        "is_graduated",
-        isGraduateStudies && manualEducationEntry
-          ? String(values.isGraduated)
-          : "",
-      );
-      formData.set(
-        "total_units",
-        isGraduateStudies && manualEducationEntry && !values.isGraduated
-          ? String(values.totalUnits)
-          : "",
-      );
       formData.set("pds_education_id", values.pdsEducationId ?? "");
       formData.set(
         "current_highest_education_level",
         values.currentHighestEducationLevel ?? "",
       );
-      formData.set("school_name", values.schoolName ?? "");
-      formData.set("degree_course", values.degreeCourse ?? "");
-      formData.set("period_from", String(values.periodFrom ?? ""));
-      formData.set("period_to", String(values.periodTo ?? ""));
-      formData.set(
-        "highest_level_units_earned",
-        values.highestLevelUnitsEarned ?? "",
-      );
-      formData.set("honors_received", values.honorsReceived ?? "");
-      formData.set(
-        "graduate_degree_type",
-        isGraduateStudies && manualEducationEntry
-          ? (values.graduateDegreeType ?? "")
-          : "",
-      );
-      if (currentHighestEducationLevel === "COLLEGE" && manualEducationEntry) {
+      if (manualEducationEntry) {
+        formData.set("school_name", values.schoolName ?? "");
+        formData.set("degree_course", values.degreeCourse ?? "");
+        formData.set("period_from", String(values.periodFrom ?? ""));
+        formData.set("period_to", String(values.periodTo ?? ""));
         formData.set(
-          "college_degree_completed",
-          String(values.collegeDegreeCompleted),
+          "highest_level_units_earned",
+          values.highestLevelUnitsEarned ?? "",
         );
+        formData.set("honors_received", values.honorsReceived ?? "");
+
+        if (values.currentHighestEducationLevel === "GRADUATE_STUDIES") {
+          formData.set("is_graduated", String(values.isGraduated));
+          if (!values.isGraduated) {
+            formData.set("total_units", String(values.totalUnits));
+          }
+          formData.set(
+            "graduate_degree_type",
+            values.graduateDegreeType ?? "",
+          );
+        }
+
+        if (values.currentHighestEducationLevel === "COLLEGE") {
+          formData.set(
+            "college_degree_completed",
+            String(values.collegeDegreeCompleted),
+          );
+        }
       }
     }
     if (ocrResult) {

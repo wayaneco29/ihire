@@ -46,6 +46,16 @@ export function ApplicationCriteriaPoints({
                     {row.detail}
                   </p>
                 )}
+                {row.raters && row.raters.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-xs text-muted" aria-label={`${row.title} raters`}>
+                    {row.raters.map((rater, index) => (
+                      <li className="flex flex-wrap justify-between gap-x-3" key={`${rater.name}-${index}`}>
+                        <span>{rater.name}</span>
+                        <span>{rater.points === null ? "Awaiting rating" : `${rater.points.toFixed(2)} points`}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <span className="shrink-0 text-sm text-muted sm:text-right">
                 {row.earnedStatus === "scored" &&
@@ -74,7 +84,7 @@ export function ApplicationProvisionalTotal({
   rows,
   unavailable = false,
   title = "Provisional total",
-  note = "This is not a final score. Evaluator review may change it.",
+  note = "This is not a final score. School scoring and the School Head decision may change the outcome.",
 }: Readonly<{
   rows: ApplicationCriterionPointsRow[];
   unavailable?: boolean;

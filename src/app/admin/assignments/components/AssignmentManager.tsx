@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
+import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import { formatDate } from "@/utils/format-date";
 import type { PublicViews } from "@/types/database-views";
 import { reassignApplication } from "../actions";
@@ -258,7 +259,7 @@ export function AssignmentManager({
                       {application.applicant_number}
                     </p>
                     <WorkflowStatusTag
-                      status={application.application_status}
+                      status={getNonHrApplicationStatusForDisplay(application.application_status)}
                     />
                     {application.assigned_evaluator_id ? (
                       <Tag color="green">Assigned</Tag>

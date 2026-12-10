@@ -15,8 +15,9 @@ export type PublicViews = {
             longitude: number | null;
             coordinate_precision: string | null;
             is_active: boolean;
-            evaluator_id: string | null;
-            evaluator_email: string | null;
+            school_head_id: string | null;
+            school_head_name: string | null;
+            school_head_email: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -123,6 +124,83 @@ export type PublicViews = {
             "minimum_total_points": number | null;
             "points": number | null;
             "total_points": number;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_hr_school_head_accounts": {
+        Row: { head_id: string; email: string; staff_display_name: string | null; work_school_id: string | null };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_school_head_staff_accounts": {
+        Row: { profile_id: string; email: string; staff_display_name: string | null; school_roles: string[] };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_school_application_queue": {
+        Row: {
+            application_id: string;
+            applicant_number: string;
+            job_id: string;
+            job_title: string;
+            position_title: string | null;
+            application_status: PublicEnums["application_status"];
+            applied_at: string;
+            school_role: string;
+            is_head_review: boolean;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_school_application_role_assignments": {
+        Row: {
+            application_id: string;
+            school_role: string;
+            assignee_profile_id: string;
+            display_name_snapshot: string;
+            assigned_at: string;
+            submitted_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_school_application_document_findings": {
+        Row: {
+            application_id: string;
+            document_id: string;
+            finding: string;
+            remarks: string | null;
+            reviewed_at: string;
+            reviewer_name: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_application_criterion_raters": {
+        Row: {
+            application_id: string;
+            criterion_id: string;
+            criterion_key: string;
+            school_role: string;
+            scorer_name: string;
+            points: number | null;
+            submitted_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
+    "v_school_application_score_summary": {
+        Row: {
+            application_id: string;
+            criterion_id: string;
+            criterion_key: string;
+            criterion_title: string;
+            maximum_points: number;
+            points: number | null;
+            is_complete: boolean;
+            total_points: number;
+            minimum_total_points: number | null;
         };
         ComputedFields: never;
         Relationships: [];

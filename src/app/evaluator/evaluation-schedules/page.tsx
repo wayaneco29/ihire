@@ -6,6 +6,7 @@ import { TableEmptyRow } from "@/components/ui/TableEmptyState";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { getEvaluatorContext } from "@/lib/auth/server";
 import { getAllSupabaseRows } from "@/utils/supabase-pagination";
+import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { ApplicantNumberLookup } from "./components/ApplicantNumberLookup";
@@ -196,7 +197,7 @@ export default async function EvaluationSchedulesPage({
                         : "Not scheduled by HR"}
                     </td>
                     <td className="px-5 py-4">
-                      <WorkflowStatusTag status={row.status} />
+                      <WorkflowStatusTag status={getNonHrApplicationStatusForDisplay(row.status)} />
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Link

@@ -14,20 +14,32 @@ import { useAppShell } from "@/context/AppShellContext";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS } from "@/constants/roles";
 import { roleForPathname } from "@/lib/auth/role-routing";
-import { getNavigation } from "@/constants/navigation";
+import { getNavigation, getSchoolNavigation } from "@/constants/navigation";
 import { useAccountSecurity } from "./AccountSecurityProvider";
 import { cn } from "@/utils/cn";
 
 export function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const { setMobileNavOpen } = useAppShell();
   const { openChangePassword } = useAccountSecurity();
-  const { user, role, roles, loading, signOut } = useAuth();
+  const { user, role, roles, schoolWorkspace, loading, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [signOutError, setSignOutError] = useState(false);
   const routeRole = roleForPathname(pathname);
   const activeRole = routeRole && roles.includes(routeRole) ? routeRole : role;
-  const sections = loading ? [] : getNavigation(activeRole);
+  const isSchoolHead = roles.includes("SCHOOL_HEAD") || schoolWorkspace?.isHead === true;
+  const isSchoolWorkspaceRoute = pathname.startsWith("/school-work");
+  const schoolNavigation = schoolWorkspace || isSchoolHead
+    ? getSchoolNavigation(isSchoolHead)
+    : [];
+  const sections = loading
+    ? []
+    : isSchoolWorkspaceRoute && schoolWorkspace
+        ? getSchoolNavigation(schoolWorkspace.isHead)
+        : [
+            ...getNavigation(activeRole),
+            ...(activeRole === "SCHOOL_HEAD" ? schoolNavigation : []),
+          ];
 
   async function handleSignOut() {
     setSignOutError(false);
@@ -101,6 +113,10 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
                   const activePaths = [hrefPath, ...(activePathPrefixes ?? [])];
                   const isActive = isApplicantOverview
                     ? pathname === hrefPath || pathname === "/applicant"
+                    : hrefPath === "/school-work"
+                      ? pathname === hrefPath || (activePathPrefixes ?? []).some(
+                          (path) => pathname === path || pathname.startsWith(`${path}/`),
+                        )
                     : activePaths.some(
                         (path) =>
                           pathname === path || pathname.startsWith(`${path}/`),
@@ -188,6 +204,8 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
             <p className="truncate text-sm font-semibold text-ink">
               {loading
                 ? "Loading your account…"
+              : pathname.startsWith("/school-work")
+                ? schoolWorkspace?.isHead ? "School Head" : "School review staff"
                 : activeRole
                   ? ROLE_LABELS[activeRole]
                   : "Recruitment portal"}
