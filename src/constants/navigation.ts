@@ -36,7 +36,7 @@ const publicNavigation: NavigationSection[] = [
     items: [
       { label: "Sign in", href: "/", icon: UserIcon, available: true },
       {
-        label: "Applicant registration",
+        label: "Create account",
         href: "/register",
         icon: DocumentTextIcon,
         available: true,

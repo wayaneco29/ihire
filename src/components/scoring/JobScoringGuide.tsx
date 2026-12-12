@@ -2,10 +2,7 @@
 
 import { Tabs } from "antd";
 import type { EducationLevel, ScoringRule } from "@/types/scoring";
-import {
-  QualificationReference,
-  ScoringRulesTable,
-} from "./ScoringRulesTable";
+import { QualificationReference, ScoringRulesTable } from "./ScoringRulesTable";
 
 export function JobScoringGuide({
   positions,

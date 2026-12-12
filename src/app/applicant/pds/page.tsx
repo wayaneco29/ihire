@@ -18,7 +18,7 @@ function PdsUnavailable() {
   return (
     <>
       <PageHeader
-        eyebrow="Applicant workspace"
+        eyebrow="Recruitment workspace"
         title="Personal Data Sheet"
         description="We could not load your saved PDS right now. Please try again."
       />

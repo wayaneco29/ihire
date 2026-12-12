@@ -29,13 +29,18 @@ type Challenge = {
 };
 
 type SchoolOption = { label: string; value: string };
+type PositionOption = { label: string; value: string };
 
 export function RegisterForm({
   schoolOptions,
   schoolOptionsUnavailable,
+  positionOptions,
+  positionOptionsUnavailable,
 }: {
   schoolOptions: SchoolOption[];
   schoolOptionsUnavailable: boolean;
+  positionOptions: PositionOption[];
+  positionOptionsUnavailable: boolean;
 }) {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [now, setNow] = useState(0);
@@ -52,6 +57,7 @@ export function RegisterForm({
       confirmPassword: "",
       isDepedEmployee: undefined,
       workSchoolId: null,
+      currentPositionId: null,
     },
   });
   const isDepedEmployee = useWatch({
@@ -85,6 +91,7 @@ export function RegisterForm({
   useEffect(() => {
     if (isDepedEmployee === false) {
       setValue("workSchoolId", null, { shouldValidate: true });
+      setValue("currentPositionId", null, { shouldValidate: true });
     }
   }, [isDepedEmployee, setValue]);
 
@@ -180,7 +187,7 @@ export function RegisterForm({
             ? accountReady
             : challenge
               ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
-              : "Create your applicant account with a verified Philippine mobile number."}
+              : "Create your account with a verified Philippine mobile number."}
         </p>
 
         {!accountReady &&
@@ -237,22 +244,40 @@ export function RegisterForm({
                 hint="DepEd employees can use this account to apply for ranking-up positions. HR activates school evaluator access by assigning you to your reported school."
               />
               {isDepedEmployee === true && (
-                <FormSelect
-                  control={form.control}
-                  label="Which school are you assigned to?"
-                  name="workSchoolId"
-                  options={schoolOptions}
-                  placeholder={schoolOptionsUnavailable
-                    ? "School list unavailable"
-                    : "Select your school..."}
-                  disabled={busy || schoolOptionsUnavailable}
-                  required
-                  showSearch
-                  optionFilterProp="label"
-                  hint={schoolOptionsUnavailable
-                    ? "The active school directory is unavailable. Refresh this page and try again."
-                    : "Choose your current school from the active school directory."}
-                />
+                <>
+                  <FormSelect
+                    control={form.control}
+                    label="Which school are you assigned to?"
+                    name="workSchoolId"
+                    options={schoolOptions}
+                    placeholder={schoolOptionsUnavailable
+                      ? "School list unavailable"
+                      : "Select your school..."}
+                    disabled={busy || schoolOptionsUnavailable}
+                    required
+                    showSearch
+                    optionFilterProp="label"
+                    hint={schoolOptionsUnavailable
+                      ? "The active school directory is unavailable. Refresh this page and try again."
+                      : "Choose your current school from the active school directory."}
+                  />
+                  <FormSelect
+                    control={form.control}
+                    label="What is your current position?"
+                    name="currentPositionId"
+                    options={positionOptions}
+                    placeholder={positionOptionsUnavailable
+                      ? "Position list unavailable"
+                      : "Select your current position..."}
+                    disabled={busy || positionOptionsUnavailable}
+                    required
+                    showSearch
+                    optionFilterProp="label"
+                    hint={positionOptionsUnavailable
+                      ? "No active positions are available. Refresh this page or contact HR."
+                      : "Choose your current position from the active HR position list."}
+                  />
+                </>
               )}
               <Button
                 block

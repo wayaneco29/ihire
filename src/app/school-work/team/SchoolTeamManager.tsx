@@ -72,13 +72,6 @@ function RoleIcon({
 function coverageHint(role: SchoolRole, count: number) {
   if (count === 0) return "Needs a first assignment.";
   if (count !== 1) return null;
-  if (role === "DOCUMENT_REVIEWER") {
-    return "Add a backup reviewer to avoid delays.";
-  }
-  if (role === "DEMO_TEACHING_SCORER") {
-    return "A second scorer lets the school average ratings.";
-  }
-  return "Add a scorer to share the workload.";
 }
 
 function CoverageMetric({
@@ -266,10 +259,7 @@ export function SchoolTeamManager({
       label: "Staff without a role",
       count: unassignedCount,
       suffix: unassignedCount === 1 ? "employee" : "employees",
-      hint:
-        unassignedCount > 0
-          ? "Ready to be assigned."
-          : "Everyone has a role.",
+      hint: unassignedCount > 0 ? "Ready to be assigned." : "",
       role: undefined,
     },
   ];
@@ -557,8 +547,9 @@ export function SchoolTeamManager({
                   School staff
                 </h2>
                 <p className="mt-1 text-sm leading-5 text-muted">
-                  {staff.length} eligible {staff.length === 1 ? "employee" : "employees"}.
-                  {" "}Remove a role to return unfinished reviews to the queue.
+                  {staff.length} eligible{" "}
+                  {staff.length === 1 ? "employee" : "employees"}. Remove a role
+                  to return unfinished reviews to the queue.
                 </p>
               </div>
             </div>
@@ -627,7 +618,10 @@ export function SchoolTeamManager({
                           </div>
                           {account.openReviewCount !== null && (
                             <span className="inline-flex min-h-8 w-fit shrink-0 items-center rounded-sm bg-panel-muted px-2.5 text-xs font-medium text-muted">
-                              {account.openReviewCount} open {account.openReviewCount === 1 ? "review" : "reviews"}
+                              {account.openReviewCount} open{" "}
+                              {account.openReviewCount === 1
+                                ? "review"
+                                : "reviews"}
                             </span>
                           )}
                         </div>
@@ -637,7 +631,9 @@ export function SchoolTeamManager({
                               <RoleBadge
                                 disabled={pending}
                                 key={role}
-                                onRemove={() => remove(account.profile_id, role)}
+                                onRemove={() =>
+                                  remove(account.profile_id, role)
+                                }
                                 role={role}
                                 staffName={staffName}
                               />

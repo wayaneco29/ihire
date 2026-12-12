@@ -71,19 +71,6 @@ export function ScoringRulesTable({
             <h3 className="font-semibold text-ink">
               {rule.title} - {rule.points} maximum points
             </h3>
-            <p className="mt-1 text-sm text-muted">
-              Minimum:{" "}
-              {rule.minimum_level === null
-                ? "Not configured"
-                : `${
-                    rule.criterion_key === "EDUCATION"
-                      ? (educationLevels.find(
-                          (level) =>
-                            level.qualification_level === rule.minimum_level,
-                        )?.description ?? "Education qualification")
-                      : levelDescription(rule.criterion_key, rule.minimum_level)
-                  } (level ${rule.minimum_level})`}
-            </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">
@@ -92,10 +79,7 @@ export function ScoringRulesTable({
                 <thead className="border-b border-line text-muted">
                   <tr>
                     <th className="p-2" scope="col">
-                      Applicant level threshold
-                    </th>
-                    <th className="p-2" scope="col">
-                      Applicable applicant levels
+                      Score
                     </th>
                     <th className="p-2" scope="col">
                       Points
@@ -103,38 +87,10 @@ export function ScoringRulesTable({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  <tr>
-                    <td className="p-2">-</td>
-                    <td className="p-2">
-                      {rule.minimum_level === null
-                        ? "Below minimum"
-                        : `Below level ${rule.minimum_level}`}
-                    </td>
-                    <td className="p-2">0</td>
-                  </tr>
-                  {rule.bands.map((band, index) => {
-                    const nextThreshold = rule.bands[index + 1]?.threshold;
-                    const startLevel = Math.max(
-                      band.threshold,
-                      rule.minimum_level ?? 1,
-                    );
-                    const endLevel = Math.min(
-                      31,
-                      nextThreshold === undefined ? 31 : nextThreshold - 1,
-                    );
-                    const levelRange =
-                      rule.minimum_level === null
-                        ? "-"
-                        : startLevel > endLevel
-                          ? "No eligible level"
-                          : startLevel === endLevel
-                            ? `Level ${startLevel}`
-                            : `Levels ${startLevel}-${endLevel}`;
-
+                  {rule.bands.map((band) => {
                     return (
                       <tr key={band.threshold}>
                         <td className="p-2">{band.threshold}</td>
-                        <td className="p-2">{levelRange}</td>
                         <td className="p-2 font-semibold">{band.points}</td>
                       </tr>
                     );
@@ -154,7 +110,7 @@ export function QualificationReference({
   educationLevels: EducationLevel[];
 }) {
   return (
-    <details open className="rounded-xl border border-line p-4 mt-5">
+    <details className="rounded-xl border border-line p-4 mt-5">
       <summary className="cursor-pointer font-semibold text-ink">
         Education, training, and experience level reference
       </summary>

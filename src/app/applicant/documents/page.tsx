@@ -67,7 +67,7 @@ export default async function ApplicantDocumentsPage() {
       <>
         <PageHeader
           description="Upload and track your supporting documents."
-          eyebrow="Applicant workspace"
+          eyebrow="Recruitment workspace"
           title="Documents"
         />
         <div className="mt-7">

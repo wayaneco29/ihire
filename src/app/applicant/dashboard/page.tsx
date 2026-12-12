@@ -196,7 +196,11 @@ export default async function ApplicantDashboardPage() {
       <PageHeader
         divider={false}
         description="Track your applications, Personal Data Sheet, documents, and notifications."
-        title="Applicant dashboard"
+        title={
+          applicant.profile.is_deped_employee
+            ? "DepEd employee dashboard"
+            : "Applicant dashboard"
+        }
       />
 
       <section
@@ -241,7 +245,7 @@ export default async function ApplicantDashboardPage() {
                 ? `Draft version ${draft.version_no} · Last saved ${formatDate(draft.updated_at)}`
                 : submitted
                   ? `Version ${submitted.version_no} · Submitted ${formatDate(submitted.submitted_at)}`
-                  : "Complete your applicant profile"}
+                  : "Complete your profile"}
           </p>
         </div>
         <Link

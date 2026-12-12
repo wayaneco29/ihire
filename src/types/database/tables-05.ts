@@ -166,6 +166,7 @@ export type ProfilesTable = {
         "has_submitted_pds": boolean;
         "id": string;
         "is_deped_employee": boolean;
+        "current_position_id": string | null;
         "phone_number": string | null;
         "phone_verified_at": string | null;
         "role": PublicEnums["user_role"];
@@ -178,6 +179,7 @@ export type ProfilesTable = {
         "has_submitted_pds"?: boolean;
         "id": string;
         "is_deped_employee"?: boolean;
+        "current_position_id"?: string | null;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
@@ -189,6 +191,7 @@ export type ProfilesTable = {
         "has_submitted_pds"?: boolean;
         "id"?: string;
         "is_deped_employee"?: boolean;
+        "current_position_id"?: string | null;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
@@ -200,6 +203,13 @@ export type ProfilesTable = {
             columns: ["work_school_id"];
             isOneToOne: false;
             referencedRelation: "schools";
+            referencedColumns: ["id"];
+        },
+        {
+            foreignKeyName: "profiles_current_position_id_fkey";
+            columns: ["current_position_id"];
+            isOneToOne: false;
+            referencedRelation: "positions";
             referencedColumns: ["id"];
         }
     ];

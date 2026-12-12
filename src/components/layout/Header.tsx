@@ -54,8 +54,11 @@ function isWorkspaceRole(role: UserRole): role is WorkspaceRole {
   return role !== "EVALUATOR";
 }
 
-function workspaceLabel(role: UserRole) {
-  return role === "DEPED_EMPLOYEE" ? ROLE_LABELS.APPLICANT : ROLE_LABELS[role];
+function workspaceLabel(role: UserRole, isDepedEmployee: boolean) {
+  if (role === "DEPED_EMPLOYEE" || (role === "APPLICANT" && isDepedEmployee)) {
+    return ROLE_LABELS.DEPED_EMPLOYEE;
+  }
+  return ROLE_LABELS[role];
 }
 
 function workspaceIconKindForRole(role: WorkspaceRole): WorkspaceIconKind {
@@ -87,7 +90,10 @@ function WorkspaceIcon({
 
 export function Header() {
   const { mobileNavOpen, setMobileNavOpen, mobileHeaderContent } = useAppShell();
-  const { user, role, roles, schoolWorkspace, loading } = useAuth();
+  const { user, profile, role, roles, schoolWorkspace, loading } = useAuth();
+  const isDepedEmployee =
+    profile?.is_deped_employee ??
+    (user?.app_metadata?.is_deped_employee === true);
   const pathname = usePathname();
   const router = useRouter();
   const [isSwitching, startSwitchTransition] = useTransition();
@@ -108,8 +114,12 @@ export function Header() {
     )
     .map((availableRole) => ({
       key: "role:" + availableRole,
-      label: workspaceLabel(availableRole),
-      description: WORKSPACE_DESCRIPTIONS[availableRole],
+      label: workspaceLabel(availableRole, isDepedEmployee),
+      description:
+        (availableRole === "DEPED_EMPLOYEE" ||
+          (availableRole === "APPLICANT" && isDepedEmployee))
+          ? WORKSPACE_DESCRIPTIONS.DEPED_EMPLOYEE
+          : WORKSPACE_DESCRIPTIONS[availableRole],
       href: ROLE_HOME[availableRole],
       icon: workspaceIconKindForRole(availableRole),
       isCurrent:
@@ -172,7 +182,10 @@ export function Header() {
       ? "School review workspace"
       : "Recruitment portal";
   const mobileSubtitle = isPdsPage
-    ? mobileHeaderContent?.subtitle ?? (activeRole ? workspaceLabel(activeRole) : "Applicant")
+    ? mobileHeaderContent?.subtitle ??
+      (activeRole
+        ? workspaceLabel(activeRole, isDepedEmployee)
+        : "Recruitment workspace")
     : pathname.startsWith("/school-work")
       ? schoolWorkspace?.isHead
         ? "School Head"
@@ -180,7 +193,7 @@ export function Header() {
       : loading
         ? "Loading your account..."
         : activeRole
-          ? workspaceLabel(activeRole)
+          ? workspaceLabel(activeRole, isDepedEmployee)
           : "Division of Southern Leyte";
 
   function openWorkspacePicker() {
@@ -240,7 +253,7 @@ export function Header() {
                       ? "School Head"
                       : "School review staff"
                     : activeRole
-                      ? workspaceLabel(activeRole)
+                      ? workspaceLabel(activeRole, isDepedEmployee)
                       : "Division of Southern Leyte"}
               </span>
             </p>

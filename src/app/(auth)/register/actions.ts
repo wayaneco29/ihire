@@ -35,6 +35,20 @@ async function isActiveWorkSchool(
   return !error && Boolean(data);
 }
 
+async function isActiveCurrentPosition(
+  admin: ReturnType<typeof createAdminClient>,
+  positionId: string | null | undefined,
+) {
+  if (!positionId) return false;
+  const { data, error } = await admin
+    .from("positions")
+    .select("id")
+    .eq("id", positionId)
+    .eq("is_active", true)
+    .maybeSingle();
+  return !error && Boolean(data);
+}
+
 export async function requestApplicantSignupOtp(input: unknown) {
   let values;
   try {
@@ -51,6 +65,12 @@ export async function requestApplicantSignupOtp(input: unknown) {
       return {
         success: false as const,
         message: "Choose an active school from the directory.",
+      };
+    }
+    if (!(await isActiveCurrentPosition(admin, values.currentPositionId))) {
+      return {
+        success: false as const,
+        message: "Choose an active position from HR's list.",
       };
     }
   }
@@ -85,6 +105,7 @@ export async function createApplicantAccount(input: {
   phoneNumber: string;
   isDepedEmployee?: boolean;
   workSchoolId?: string | null;
+  currentPositionId?: string | null;
   challengeId: string;
   code: string;
 }) {
@@ -105,6 +126,15 @@ export async function createApplicantAccount(input: {
     return {
       success: false as const,
       message: "Choose an active school from the directory.",
+    };
+  }
+  if (
+    values.isDepedEmployee &&
+    !(await isActiveCurrentPosition(admin, values.currentPositionId))
+  ) {
+    return {
+      success: false as const,
+      message: "Choose an active position from HR's list.",
     };
   }
   if (
@@ -153,6 +183,9 @@ export async function createApplicantAccount(input: {
       phone_verified: true,
       is_deped_employee: values.isDepedEmployee,
       work_school_id: values.isDepedEmployee ? values.workSchoolId ?? null : null,
+      current_position_id: values.isDepedEmployee
+        ? values.currentPositionId ?? null
+        : null,
     },
   });
 

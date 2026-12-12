@@ -45,7 +45,7 @@ export async function getApplicantContext() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, role, has_submitted_pds")
+    .select("id, role, has_submitted_pds, is_deped_employee")
     .eq("id", user.id)
     .maybeSingle();
   if (

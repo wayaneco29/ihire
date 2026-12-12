@@ -32,7 +32,7 @@ export async function StaffApplicationDetailPage({
   const { data: application, error } = await supabase
     .from("v_staff_application_reviews")
     .select(
-      "application_id, applicant_name, applicant_number, application_status, applied_at, job_id, job_title, position_title",
+      "application_id, applicant_name, applicant_number, application_status, applied_at, job_id, job_title, position_title, current_position_title",
     )
     .eq("application_id", applicationId)
     .maybeSingle();
@@ -108,6 +108,14 @@ export async function StaffApplicationDetailPage({
               {application.position_title ?? "Position not recorded"}
             </dd>
           </div>
+          {workspaceLabel === "HR" && (
+            <div>
+              <dt className="text-xs font-medium text-muted">Current position</dt>
+              <dd className="mt-1 text-sm font-semibold text-ink">
+                {application.current_position_title ?? "Not recorded"}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs font-medium text-muted">Applied</dt>
             <dd className="mt-1 text-sm font-semibold text-ink">

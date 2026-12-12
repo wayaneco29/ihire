@@ -1,4 +1,3 @@
-
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { ApplicationCriterionPointsRow } from "@/types/application-criterion-points";
 
@@ -29,7 +28,11 @@ export function ApplicationCriteriaPoints({
           {unavailableMessage}
         </p>
       ) : rows.length === 0 ? (
-        <EmptyState compact title="No scoring criteria configured" description="No scoring criteria are configured for this position." />
+        <EmptyState
+          compact
+          title="No scoring criteria configured"
+          description="No scoring criteria are configured for this position."
+        />
       ) : (
         <ul className="mt-4 divide-y divide-line-subtle">
           {rows.map((row) => (
@@ -41,25 +44,29 @@ export function ApplicationCriteriaPoints({
                 <span className="text-sm font-medium text-ink">
                   {row.title}
                 </span>
-                {row.detail && (
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {row.detail}
-                  </p>
-                )}
                 {row.raters && row.raters.length > 0 && (
-                  <ul className="mt-2 space-y-1 text-xs text-muted" aria-label={`${row.title} raters`}>
+                  <ul
+                    className="mt-2 space-y-1 text-xs text-muted"
+                    aria-label={`${row.title} raters`}
+                  >
                     {row.raters.map((rater, index) => (
-                      <li className="flex flex-wrap justify-between gap-x-3" key={`${rater.name}-${index}`}>
+                      <li
+                        className="flex flex-wrap justify-between gap-x-3"
+                        key={`${rater.name}-${index}`}
+                      >
                         <span>{rater.name}</span>
-                        <span>{rater.points === null ? "Awaiting rating" : `${rater.points.toFixed(2)} points`}</span>
+                        <span>
+                          {rater.points === null
+                            ? "Awaiting rating"
+                            : `${rater.points.toFixed(2)} points`}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
               <span className="shrink-0 text-sm text-muted sm:text-right">
-                {row.earnedStatus === "scored" &&
-                row.earnedPoints !== null ? (
+                {row.earnedStatus === "scored" && row.earnedPoints !== null ? (
                   <>
                     <strong className="font-bold text-ink">
                       {row.earnedPoints.toFixed(2)}
@@ -127,7 +134,11 @@ export function ApplicationProvisionalTotal({
           <p className="mt-2 text-xs leading-5 text-muted">{note}</p>
         </>
       ) : (
-        <EmptyState compact title="No criteria available" description="No criteria are available to score this application." />
+        <EmptyState
+          compact
+          title="No criteria available"
+          description="No criteria are available to score this application."
+        />
       )}
     </section>
   );

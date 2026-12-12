@@ -36,6 +36,18 @@ export const registerSchema = yup.object({
         schema.uuid("Select a valid school.").required("Select your school."),
       otherwise: (schema) => schema.nullable().notRequired(),
     }),
+  currentPositionId: yup
+    .string()
+    .transform((value, originalValue) => originalValue === "" ? null : value)
+    .nullable()
+    .when("isDepedEmployee", {
+      is: true,
+      then: (schema) =>
+        schema
+          .uuid("Select a valid current position.")
+          .required("Select your current position."),
+      otherwise: (schema) => schema.nullable().notRequired(),
+    }),
 });
 
 export type RegisterValues = yup.InferType<typeof registerSchema>;

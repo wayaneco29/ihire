@@ -10,7 +10,7 @@ import { SurfaceCard } from "./SurfaceCard";
 
 const workspaces = [
   {
-    title: "Applicant workspace",
+    title: "Recruitment workspace",
     description:
       "Keep your PDS, job search, applications, and documents together.",
     icon: FileProtectOutlined,

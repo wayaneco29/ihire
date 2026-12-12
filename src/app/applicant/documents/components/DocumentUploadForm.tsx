@@ -426,7 +426,7 @@ export function DocumentUploadForm({
         ? " Your corrected document was sent to the Document Reviewer immediately."
         : " It will be submitted automatically at midnight Philippine time, even if you close your browser. Use Submit all for review to send it sooner.";
       const successMessage = `${uploadSuccessMessage}${submissionMessage}${pdsSyncMessage}${pdsEducationSyncMessage}`;
-      if (onSuccess) onSuccess(successMessage);
+      if (onSuccess) onSuccess("Upload complete.");
       else setMessage(successMessage);
       router.refresh();
     });

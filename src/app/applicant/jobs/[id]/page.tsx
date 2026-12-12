@@ -497,143 +497,149 @@ export default async function ApplicantJobDetailPage({
           </div>
         </dl>
 
-        <div className="px-5 pb-6 sm:px-7 sm:pb-7">
-          <JobPostingContent
-            description={job.description}
-            requirements={requirements}
-            requirementsPdfUrl={requirementsPdfUrl}
-          />
+        <div className="px-5 pb-6 pt-5 sm:px-7 sm:pb-7 sm:pt-7">
+          <div className="w-full">
+            <JobPostingContent
+              description={job.description}
+              requirements={requirements}
+              requirementsPdfUrl={requirementsPdfUrl}
+            />
 
-          <JobScoringGuide
-            positions={positions}
-            educationLevels={educationLevels}
-          />
+            <JobScoringGuide
+              positions={positions}
+              educationLevels={educationLevels}
+            />
 
-          <section className="border-t border-line-subtle pt-5">
-            <div className="w-full space-y-5">
-              {existingApplications.length > 0 && (
-                <div className="rounded-xl border border-line bg-panel-muted p-4 sm:p-5">
-                  <h2 className="text-sm font-semibold text-ink">
-                    Your applications for this posting
-                  </h2>
-                  <ul className="mt-3 divide-y divide-line">
-                    {existingApplications.map((application) => {
-                      const position = positions.find(
-                        (item) => item.id === application.position_id,
-                      );
-                      const canResubmit = isDocumentComplianceRejection(
-                        application.status,
-                        application.status_reason,
-                      );
-                      const positionLabel = position
-                        ? formatPositionLabel(
-                            position.title,
-                            position.application_type?.name ?? "",
-                          )
-                        : application.position_id
-                          ? "Position unavailable"
-                          : "Position not recorded";
-                      const schoolName = schools?.find(
-                        (school) => school.id === application.school_id,
-                      )?.name;
+            {existingApplications.length > 0 && (
+              <section className="mt-6 rounded-xl border border-line bg-panel-muted p-4 sm:p-5">
+                <h2 className="text-sm font-semibold text-ink">
+                  Your applications for this posting
+                </h2>
+                <ul className="mt-3 divide-y divide-line">
+                  {existingApplications.map((application) => {
+                    const position = positions.find(
+                      (item) => item.id === application.position_id,
+                    );
+                    const canResubmit = isDocumentComplianceRejection(
+                      application.status,
+                      application.status_reason,
+                    );
+                    const positionLabel = position
+                      ? formatPositionLabel(
+                          position.title,
+                          position.application_type?.name ?? "",
+                        )
+                      : application.position_id
+                        ? "Position unavailable"
+                        : "Position not recorded";
+                    const schoolName = schools?.find(
+                      (school) => school.id === application.school_id,
+                    )?.name;
 
-                      return (
-                        <li
-                          className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                          key={application.id}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm font-semibold text-ink">
-                                {positionLabel}
-                              </p>
-                              <WorkflowStatusTag status={application.status} />
-                              {canResubmit && (
-                                <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
-                                  Documents need corrections
-                                </span>
-                              )}
-                            </div>
-                            {application.school_id && (
-                              <p className="mt-1 text-xs text-muted">
-                                School: {schoolName ?? "Selected school"}
-                              </p>
-                            )}
-                            {application.status_reason && (
-                              <p className="mt-1 text-sm leading-5 text-muted">
-                                {application.status_reason}
-                              </p>
+                    return (
+                      <li
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        key={application.id}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-ink">
+                              {positionLabel}
+                            </p>
+                            <WorkflowStatusTag status={application.status} />
+                            {canResubmit && (
+                              <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                                Documents need corrections
+                              </span>
                             )}
                           </div>
-                          <Link
-                            className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-primary hover:text-primary-dark"
-                            href={`/applicant/applications/${application.id}`}
-                          >
-                            View application
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
+                          {application.school_id && (
+                            <p className="mt-1 text-xs text-muted">
+                              School: {schoolName ?? "Selected school"}
+                            </p>
+                          )}
+                          {application.status_reason && (
+                            <p className="mt-1 text-sm leading-5 text-muted">
+                              {application.status_reason}
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-primary hover:text-primary-dark"
+                          href={`/applicant/applications/${application.id}`}
+                        >
+                          View application
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
 
-              {!acceptingApplications ? (
-                <p className="text-sm text-muted">
-                  This posting is closed and no longer accepts new applications
-                  or resubmissions.
-                </p>
-              ) : !applicant.profile.has_submitted_pds ? (
-                <Link
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  href="/applicant/pds"
-                >
-                  Complete your PDS first
-                </Link>
-              ) : !requiredDocumentsReady ? (
-                <div className="max-w-md rounded-xl border border-warning/30 bg-warning/10 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-ink">
-                      Required documents
-                    </p>
-                    <WorkflowStatusTag status={documentStatus.status} />
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted">
-                    Upload every required document and submit it for review
-                    before applying or resubmitting. The Document Reviewer can
-                    finish verification after your application is filed.
+            <section className="border-t border-line-subtle pt-5">
+              <div className="w-full space-y-5">
+                {!acceptingApplications ? (
+                  <p className="text-sm text-muted">
+                    This posting is closed and no longer accepts new applications
+                    or resubmissions.
                   </p>
+                ) : !applicant.profile.has_submitted_pds ? (
                   <Link
-                    className="mt-3 inline-flex min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
-                    href="/applicant/documents"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    href="/applicant/pds"
                   >
-                    Go to documents
+                    Complete your PDS first
                   </Link>
-                </div>
-              ) : legacyApplication ? (
-                <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-ink">
-                  This existing application does not have a position recorded.
-                  Contact HR before applying for additional positions in this
-                  posting.
-                </div>
-              ) : positions.length === 0 ? (
-                <EmptyState compact title="No positions available" description="Contact HR for assistance." />
-              ) : positionsAvailableToApply.length > 0 ? (
-                <ApplyButton
-                  initialPositionIds={initialPositionIds}
-                  initialSchoolId={initialSchoolId}
-                  jobId={job.id}
-                  positions={positionsWithApplications}
-                  schools={schools ?? []}
-                />
-              ) : (
-                <p className="text-sm text-muted">
-                  You have already applied for every position available in this
-                  posting.
-                </p>
-              )}
-            </div>
-          </section>
+                ) : !requiredDocumentsReady ? (
+                  <div className="max-w-md rounded-xl border border-warning/30 bg-warning/10 p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-ink">
+                        Required documents
+                      </p>
+                      <WorkflowStatusTag status={documentStatus.status} />
+                    </div>
+                    <p className="mt-2 text-sm leading-6 text-muted">
+                      Upload every required document and submit it for review
+                      before applying or resubmitting. The Document Reviewer can
+                      finish verification after your application is filed.
+                    </p>
+                    <Link
+                      className="mt-3 inline-flex min-h-11 items-center rounded-sm bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
+                      href="/applicant/documents"
+                    >
+                      Go to documents
+                    </Link>
+                  </div>
+                ) : legacyApplication ? (
+                  <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-ink">
+                    This existing application does not have a position recorded.
+                    Contact HR before applying for additional positions in this
+                    posting.
+                  </div>
+                ) : positions.length === 0 ? (
+                  <EmptyState
+                    compact
+                    description="Contact HR for assistance."
+                    title="No positions available"
+                  />
+                ) : positionsAvailableToApply.length > 0 ? (
+                  <ApplyButton
+                    initialPositionIds={initialPositionIds}
+                    initialSchoolId={initialSchoolId}
+                    jobId={job.id}
+                    positions={positionsWithApplications}
+                    schools={schools ?? []}
+                  />
+                ) : (
+                  <p className="text-sm text-muted">
+                    You have already applied for every position available in this
+                    posting.
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
         </div>
       </article>
     </>

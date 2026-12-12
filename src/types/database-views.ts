@@ -106,6 +106,7 @@ export type PublicViews = {
             "applicant_number": string;
             "application_status": PublicEnums["application_status"];
             "applied_at": string;
+            "current_position_title": string | null;
             "job_id": string;
             "job_title": string;
             "pds_version_id": string;
