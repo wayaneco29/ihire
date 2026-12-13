@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert, message, Popconfirm, Tag } from "antd";
+import { message, Popconfirm } from "antd";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { FormInput, FormSelect } from "@/components/form";
@@ -20,28 +20,40 @@ import {
 } from "./schema";
 
 type Account = PublicViews["v_super_admin_role_accounts"]["Row"];
+type RoleActionResult = Awaited<ReturnType<typeof grantAccountRole>>;
+
+function normalizeRole(value: string): UserRole | null {
+  if (value === "ADMIN") return "SUPER_ADMIN";
+  return USER_ROLES.includes(value as UserRole) ? (value as UserRole) : null;
+}
 
 function labelForRole(role: string) {
-  if (role === "ADMIN") return ROLE_LABELS.SUPER_ADMIN;
-  return ROLE_LABELS[role as UserRole] ?? role;
+  const normalizedRole = normalizeRole(role);
+  return normalizedRole ? ROLE_LABELS[normalizedRole] : role;
 }
 
 function RoleGrantEditor({
   account,
   currentProfileId,
   refreshProfile,
+  onResult,
 }: {
   account: Account;
   currentProfileId: string;
   refreshProfile: () => Promise<void>;
+  onResult: (result: RoleActionResult) => void;
 }) {
-  const [message, setMessage] = useState<{ text: string; success: boolean } | null>(null);
   const router = useRouter();
+  const existingRoles = new Set(
+    [account.default_role, ...account.roles]
+      .map(normalizeRole)
+      .filter((role): role is UserRole => role !== null),
+  );
   const availableRoles = USER_ROLES.filter((role) =>
     role !== "DEPED_EMPLOYEE"
       && role !== "EVALUATOR"
       && role !== "SCHOOL_HEAD"
-      && !account.roles.includes(role),
+      && !existingRoles.has(role),
   );
   const { control, handleSubmit, reset, formState: { isSubmitting } } = useForm<RoleGrantValues>({
     resolver: yupResolver(roleGrantSchema),
@@ -56,12 +68,11 @@ function RoleGrantEditor({
       profileId: account.profile_id,
       role: availableRoles[0] ?? "APPLICANT",
     });
-  }, [account.profile_id, account.roles, reset]);
+  }, [account.default_role, account.profile_id, account.roles, reset]);
 
   const submit = handleSubmit(async (values) => {
-    setMessage(null);
     const result = await grantAccountRole(values);
-    setMessage({ text: result.message, success: result.success });
+    onResult(result);
     if (result.success) {
       router.refresh();
       if (values.profileId === currentProfileId) await refreshProfile();
@@ -90,9 +101,6 @@ function RoleGrantEditor({
       >
         Grant role
       </Button>
-      {message && (
-        <Alert message={message.text} showIcon type={message.success ? "success" : "error"} />
-      )}
     </form>
   );
 }
@@ -118,13 +126,18 @@ export function RoleAccessManager({
     || account.roles.some((role) => labelForRole(role).toLocaleLowerCase().includes(normalizedQuery)),
   );
 
+  function showRoleResult(result: RoleActionResult) {
+    if (result.success) messageApi.success(result.message);
+    else messageApi.error(result.message);
+  }
+
   async function removeRole(profileId: string, role: UserRole) {
     const result = await revokeAccountRole({ profileId, role });
+    showRoleResult(result);
     if (result.success) {
       router.refresh();
       if (profileId === currentProfileId) await refreshProfile();
     }
-    return result;
   }
 
   return (
@@ -157,27 +170,30 @@ export function RoleAccessManager({
                 <td className="px-4 py-4">
                   <div className="flex max-w-[420px] flex-wrap items-center gap-2">
                     {account.roles.map((value) => {
-                      const role = value as UserRole;
-                      const canRemove = USER_ROLES.includes(role)
+                      const role = normalizeRole(value);
+                      const canRemove = role !== null
                         && role !== "SCHOOL_HEAD"
                         && account.roles.length > 1
                         && !(account.profile_id === currentProfileId && role === "SUPER_ADMIN");
                       return (
                         <div className="inline-flex items-center gap-1" key={value}>
-                          <Tag>{labelForRole(value)}</Tag>
-                          {canRemove && (
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
+                              role === "SUPER_ADMIN"
+                                ? "border-status-info-fg/20 bg-status-info-bg text-status-info-fg"
+                                : "border-line bg-panel-muted text-muted"
+                            }`}
+                          >
+                            {labelForRole(value)}
+                          </span>
+                          {canRemove && role && (
                             <Popconfirm
                               cancelText="Keep role"
                               description="The account must keep at least one role. DepEd employees keep Ranking Up access even if the Applicant role is removed."
                               okText="Remove role"
-                              onConfirm={async () => {
-                                const result = await removeRole(account.profile_id, role);
-                                if (result.success) {
-                                  messageApi.success(result.message);
-                                } else {
-                                  messageApi.error(result.message);
-                                }
-                              }}
+                              onConfirm={() =>
+                                removeRole(account.profile_id, role)
+                              }
                               title={`Remove ${labelForRole(value)} from ${account.email}?`}
                             >
                               <Button
@@ -198,6 +214,7 @@ export function RoleAccessManager({
                   <RoleGrantEditor
                     account={account}
                     currentProfileId={currentProfileId}
+                    onResult={showRoleResult}
                     refreshProfile={refreshProfile}
                   />
                 </td>

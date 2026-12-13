@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert } from "antd";
+import { Alert, message } from "antd";
 import { useForm } from "react-hook-form";
 import { FormInput, FormRadio } from "@/components/form";
 import { Button } from "@/components/ui/Button";
@@ -93,10 +93,10 @@ export function InvitationManager({
   invitations,
 }: Readonly<{ invitations: Invitation[] }>) {
   const [isWorking, startTransition] = useTransition();
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("All");
+  const [messageApi, contextHolder] = message.useMessage();
   const {
     control,
     handleSubmit,
@@ -131,20 +131,18 @@ export function InvitationManager({
   function showResult(result: Awaited<ReturnType<typeof createInvitation>>) {
     if (!result.success) {
       setError(result.message);
-      setMessage(null);
       setInviteUrl(null);
       return;
     }
     setError(null);
-    setMessage(
-      `Invitation link expires ${formatDate(new Date(result.expiresAt).toLocaleString())}.`,
+    messageApi.success(
+      `Invitation link expires ${formatDate(result.expiresAt)}.`,
     );
     setInviteUrl(`${window.location.origin}${result.invitePath}`);
   }
 
   const onCreate = handleSubmit(async (values) => {
     setError(null);
-    setMessage(null);
     const result = await createInvitation(values);
     showResult(result);
     if (result.success) reset({ email: "", role: "HR" });
@@ -156,11 +154,10 @@ export function InvitationManager({
   ) {
     startTransition(async () => {
       setError(null);
-      setMessage(null);
       setInviteUrl(null);
       const result = await action(id);
       if (result.success && "invitePath" in result) showResult(result);
-      else if (result.success) setMessage(result.message);
+      else if (result.success) messageApi.success(result.message);
       else setError(result.message);
     });
   }
@@ -169,14 +166,15 @@ export function InvitationManager({
     if (!inviteUrl) return;
     try {
       await navigator.clipboard.writeText(inviteUrl);
-      setMessage("Invitation link copied.");
+      messageApi.success("Invitation link copied.");
     } catch {
-      setMessage("Copy was unavailable. Select and copy the link below.");
+      messageApi.error("Copy was unavailable. Select and copy the link below.");
     }
   }
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
+      {contextHolder}
       <SurfaceCard as="section" className="min-w-0 p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">Create invitation</h2>
         <p className="mt-1 text-sm leading-6 text-muted">
@@ -199,15 +197,15 @@ export function InvitationManager({
               label="Role"
               layout="cards"
               name="role"
-              className="w-full [&_.ant-radio-wrapper]:px-4! [&_.ant-radio-wrapper]:py-2! [&_.ant-radio-wrapper]:gap-2!"
+              className="w-full [&_.ant-radio-wrapper]:justify-start! [&_.ant-radio-wrapper]:px-4! [&_.ant-radio-wrapper]:py-2!  [&_.ant-radio-wrapper]:gap-2!"
               options={INVITATION_ROLES.map((role) => ({
                 value: role.value,
                 label: (
                   <span className="flex flex-col gap-0.5 py-0.5">
-                    <span className="text-sm font-semibold text-ink">
+                    <span className="text-sm font-semibold text-ink text-start">
                       {role.title}
                     </span>
-                    <span className="text-xs leading-5 text-muted">
+                    <span className="text-xs leading-5 text-muted text-start">
                       {role.description}
                     </span>
                   </span>
@@ -233,14 +231,6 @@ export function InvitationManager({
             message={error}
             showIcon
             type="error"
-          />
-        )}
-        {message && (
-          <Alert
-            className="mt-4! rounded-sm!"
-            message={message}
-            showIcon
-            type="success"
           />
         )}
         {inviteUrl && (
