@@ -46,9 +46,7 @@ export default async function HrPostingDetailPage({
 
   const { data: posting, error: postingError } = await hr.supabase
     .from("job_postings")
-    .select(
-      "id, title, description, slots, status, deadline, created_at",
-    )
+    .select("id, title, description, slots, status, deadline, created_at")
     .eq("id", id)
     .maybeSingle();
   if (postingError || !posting) notFound();
@@ -104,11 +102,15 @@ export default async function HrPostingDetailPage({
       hr.supabase
         .from("v_staff_application_reviews")
         .select("application_id, applicant_name")
-        .in("application_id", applicantIds.slice(index * 100, (index + 1) * 100)),
+        .in(
+          "application_id",
+          applicantIds.slice(index * 100, (index + 1) * 100),
+        ),
     ),
   );
   if (!applicantsError) {
-    applicantsError = applicantNameBatches.find((batch) => batch.error)?.error ?? null;
+    applicantsError =
+      applicantNameBatches.find((batch) => batch.error)?.error ?? null;
   }
 
   const scoreApplicantIdBatches = Array.from(
@@ -245,8 +247,9 @@ export default async function HrPostingDetailPage({
       totalPointsByApplication.has(applicant.application_id),
     )
     .sort((a, b) => {
-      const positionDifference = (positionByApplication.get(a.application_id) ?? "")
-        .localeCompare(positionByApplication.get(b.application_id) ?? "");
+      const positionDifference = (
+        positionByApplication.get(a.application_id) ?? ""
+      ).localeCompare(positionByApplication.get(b.application_id) ?? "");
       if (positionDifference) return positionDifference;
       const pointDifference =
         totalPointsByApplication.get(b.application_id)! -
@@ -268,7 +271,8 @@ export default async function HrPostingDetailPage({
     rankByApplicantId.set(applicant.application_id, rank);
   }
   const applicantNameById = new Map(
-    applicantNameBatches.flatMap((batch) => batch.data ?? [])
+    applicantNameBatches
+      .flatMap((batch) => batch.data ?? [])
       .map((row) => [row.application_id, row.applicant_name] as const),
   );
   const applicantItems = applicants.map((applicant) => {
@@ -288,7 +292,7 @@ export default async function HrPostingDetailPage({
       : null;
     const assessmentIsComplete = Boolean(
       configuredCriteria?.size &&
-        [...configuredCriteria.keys()].every((key) => applicantPoints.has(key)),
+      [...configuredCriteria.keys()].every((key) => applicantPoints.has(key)),
     );
 
     return {
@@ -316,13 +320,15 @@ export default async function HrPostingDetailPage({
     applicants.flatMap((applicant) => {
       const positionId = positionByApplication.get(applicant.application_id);
       return positionId && applicant.position_title
-        ? [[
-            positionId,
-            formatPositionLabel(
-              applicant.position_title,
-              applicant.position_track ?? "",
-            ),
-          ] as const]
+        ? [
+            [
+              positionId,
+              formatPositionLabel(
+                applicant.position_title,
+                applicant.position_track ?? "",
+              ),
+            ] as const,
+          ]
         : [];
     }),
   );
@@ -404,7 +410,10 @@ export default async function HrPostingDetailPage({
         <div className="rounded-xl border border-line bg-panel px-5 py-4">
           <p className="text-sm text-muted">Slots filled</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-            {hiredCount} <span className="text-base font-normal text-muted">of {posting.slots}</span>
+            {hiredCount}{" "}
+            <span className="text-base font-normal text-muted">
+              of {posting.slots}
+            </span>
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel px-5 py-4">
@@ -427,7 +436,7 @@ export default async function HrPostingDetailPage({
           )}
         </div>
       </section>
-
+      {/* 
       <section
         aria-labelledby="posting-description-heading"
         className="mt-6 rounded-xl border border-line bg-panel p-5 sm:p-6"
@@ -442,7 +451,7 @@ export default async function HrPostingDetailPage({
           className="mt-3"
           description={posting.description ?? ""}
         />
-      </section>
+      </section> */}
 
       {applicantsError ? (
         <div className="mt-7">

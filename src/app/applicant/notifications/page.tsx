@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { NotificationList } from "@/components/notifications/NotificationList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
-import { NotificationList } from "./components/NotificationList";
 
 export default async function ApplicantNotificationsPage({
   searchParams,

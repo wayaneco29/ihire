@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Input } from "antd";
+import { Input, Select } from "antd";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { TableEmptyRow } from "@/components/ui/TableEmptyState";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
@@ -27,42 +27,89 @@ export function SchoolWorkTable({
   isHead: boolean;
 }>) {
   const [applicantSearch, setApplicantSearch] = useState("");
+  const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
+  const positionOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          applications.map(
+            (application) =>
+              application.positionTitle ?? "Position not recorded",
+          ),
+        ),
+      ].sort((first, second) => first.localeCompare(second)),
+    [applications],
+  );
+  const activePosition = positionOptions.includes(selectedPosition ?? "")
+    ? selectedPosition!
+    : positionOptions[0];
+  const positionApplications = useMemo(
+    () =>
+      applications.filter(
+        (application) =>
+          (application.positionTitle ?? "Position not recorded") ===
+          activePosition,
+      ),
+    [activePosition, applications],
+  );
   const filteredApplications = useMemo(() => {
     const searchTerm = normalizeApplicantNumber(applicantSearch);
-    if (!searchTerm) return applications;
+    if (!searchTerm) return positionApplications;
 
-    return applications.filter((application) =>
+    return positionApplications.filter((application) =>
       normalizeApplicantNumber(application.applicantNumber).includes(
         searchTerm,
       ),
     );
-  }, [applicantSearch, applications]);
+  }, [applicantSearch, positionApplications]);
 
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <label className="w-full max-w-sm">
-          <span className="mb-2 block text-sm font-medium text-ink">
-            Search by applicant number
-          </span>
-          <Input
-            addonBefore="APP-"
-            allowClear
-            aria-label="Search applicants by applicant number"
-            className="rounded-md!"
-            onChange={(event) => setApplicantSearch(event.target.value)}
-            placeholder="Enter number"
-            prefix={
-              <MagnifyingGlassIcon
-                aria-hidden="true"
-                className="size-4 text-muted"
-              />
-            }
-            value={applicantSearch}
-          />
-        </label>
-        <p aria-live="polite" className="text-sm text-muted">
-          Showing {filteredApplications.length} of {applications.length}{" "}
+        <div className="grid w-full gap-3 md:max-w-3xl md:grid-cols-2">
+          <label className="min-w-0">
+            <span className="mb-2 block text-sm font-medium text-ink">
+              Search by applicant number
+            </span>
+            <Input
+              addonBefore="APP-"
+              allowClear
+              aria-label="Search applicants by applicant number"
+              className="rounded-md!"
+              onChange={(event) => setApplicantSearch(event.target.value)}
+              placeholder="Enter number"
+              prefix={
+                <MagnifyingGlassIcon
+                  aria-hidden="true"
+                  className="size-4 text-muted"
+                />
+              }
+              value={applicantSearch}
+            />
+          </label>
+          <div className="min-w-0">
+            <span
+              className="mb-2 block text-sm font-medium text-ink"
+              id="school-position-filter-label"
+            >
+              Position
+            </span>
+            <Select
+              aria-labelledby="school-position-filter-label"
+              className="w-full"
+              disabled={positionOptions.length === 0}
+              onChange={(value: string) => setSelectedPosition(value)}
+              options={positionOptions.map((position) => ({
+                label: position,
+                value: position,
+              }))}
+              placeholder="No assigned positions"
+              value={activePosition}
+            />
+          </div>
+        </div>
+        <p aria-live="polite" className="pb-2 text-sm text-muted">
+          Showing {filteredApplications.length} of {positionApplications.length}{" "}
           applicants
         </p>
       </div>
@@ -88,7 +135,7 @@ export function SchoolWorkTable({
                     ? isHead
                       ? "Applications will appear here when they are ready for your school to review."
                       : "Your School Head will assign applications to your review role when work is available."
-                    : "Try another applicant number or clear the search to see all applicants."
+                    : "Try another applicant number or clear the search to see all applicants for this position."
                 }
                 title={
                   applications.length === 0

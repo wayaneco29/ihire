@@ -301,11 +301,11 @@ select:autofill {
 .pagination {
   li {
     border: 1px solid transparent !important;
-    height: 30px !important;
-    width: 35px !important;
-    min-height: 30px !important;
-    min-width: 35px !important;
-    border-radius: 5px !important;
+    height: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    min-width: 44px !important;
+    border-radius: var(--app-radius-md) !important;
     corner-shape: squircle;
     display: flex;
     align-items: center !important;

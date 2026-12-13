@@ -44,25 +44,10 @@ export function ApplicationCriteriaPoints({
                 <span className="text-sm font-medium text-ink">
                   {row.title}
                 </span>
-                {row.raters && row.raters.length > 0 && (
-                  <ul
-                    className="mt-2 space-y-1 text-xs text-muted"
-                    aria-label={`${row.title} raters`}
-                  >
-                    {row.raters.map((rater, index) => (
-                      <li
-                        className="flex flex-wrap justify-between gap-x-3"
-                        key={`${rater.name}-${index}`}
-                      >
-                        <span>{rater.name}</span>
-                        <span>
-                          {rater.points === null
-                            ? "Awaiting rating"
-                            : `${rater.points.toFixed(2)} points`}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                {row.detail && (
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    {row.detail}
+                  </p>
                 )}
               </div>
               <span className="shrink-0 text-sm text-muted sm:text-right">

@@ -17,6 +17,14 @@ import {
 import { Button } from "@/components/ui/Button";
 import { createJobPosting, updateJobPosting } from "../actions";
 import { HIRING_TRACKS, postingSchema, type PostingValues } from "../schema";
+import {
+  clearJobEvaluationSchedule,
+  saveJobEvaluationSchedule,
+} from "@/app/hr/schedules/actions";
+import {
+  isFuturePhilippineDate,
+  philippineToday,
+} from "@/utils/philippine-time";
 import dayjs from "dayjs";
 import { ScoringProfileEditor } from "@/components/scoring/ScoringProfileEditor";
 import type { ScoringRule } from "@/types/scoring";
@@ -46,7 +54,9 @@ type PostingSeed = Values & {
 };
 
 const positionOptionClasses = [
-  "md:grid-cols-3",
+  "[&_.ant-checkbox-wrapper]:flex!",
+  "[&_.ant-checkbox-wrapper]:items-center!",
+  "[&_.ant-checkbox-wrapper]:px-4!",
   "[&_.ant-checkbox-wrapper]:m-0!",
   "[&_.ant-checkbox-wrapper]:w-fit",
   "[&_.ant-checkbox-wrapper]:rounded-full",
@@ -94,6 +104,7 @@ export function PostingForm({
             : [""],
           slots: posting.slots,
           deadline: "",
+          evaluationScheduledAt: posting.evaluationScheduledAt,
           status: posting.status,
           hiringTrack: posting.hiringTrack,
           positionIds: posting.positionIds,
@@ -106,6 +117,7 @@ export function PostingForm({
           requirements: [""],
           slots: 1,
           deadline: "",
+          evaluationScheduledAt: "",
           status: "DRAFT",
           positionIds: [],
           scoring: [],
@@ -164,6 +176,18 @@ export function PostingForm({
   const submit = handleSubmit(async (values) => {
     setError(null);
     setMessage(null);
+    const initialEvaluationSchedule = posting?.evaluationScheduledAt ?? "";
+    const evaluationScheduleChanged =
+      values.evaluationScheduledAt !== initialEvaluationSchedule;
+    if (
+      evaluationScheduleChanged &&
+      values.evaluationScheduledAt &&
+      !isFuturePhilippineDate(values.evaluationScheduledAt)
+    ) {
+      setError("Choose a future evaluation date.");
+      return;
+    }
+
     const payload = {
       ...values,
       deadline: values.deadline ? new Date(values.deadline).toISOString() : "",
@@ -220,6 +244,27 @@ export function PostingForm({
       if (removeError) {
         setError(
           "The posting was saved, but its attached PDF could not be removed. Save again to retry.",
+        );
+        return;
+      }
+    }
+
+    if (evaluationScheduleChanged) {
+      try {
+        const scheduleResult = values.evaluationScheduledAt
+          ? await saveJobEvaluationSchedule(jobId, {
+              scheduledAt: values.evaluationScheduledAt,
+            })
+          : await clearJobEvaluationSchedule(jobId);
+        if (!scheduleResult.success) {
+          setError(
+            `The posting was saved, but its evaluation schedule was not updated. ${scheduleResult.message}`,
+          );
+          return;
+        }
+      } catch {
+        setError(
+          "The posting was saved, but its evaluation schedule could not be updated. Refresh and try again.",
         );
         return;
       }
@@ -298,32 +343,34 @@ export function PostingForm({
               </div>
             )}
             <div className="space-y-4">
-              <FormSelect
-                control={control}
-                hint="A posting can include multiple positions, but they must share one hiring type."
-                label="Hiring type"
-                name="hiringTrack"
-                onValueChange={(track) => {
-                  const matchingPositionIds = new Set(
-                    positions
-                      .filter((position) => position.track === track)
-                      .map((position) => position.id),
-                  );
-                  setValue(
-                    "positionIds",
-                    getValues("positionIds").filter((id) =>
-                      matchingPositionIds.has(id),
-                    ),
-                    { shouldDirty: true, shouldValidate: true },
-                  );
-                }}
-                options={[
-                  { label: "Teaching", value: HIRING_TRACKS[0] },
-                  { label: "Non-teaching", value: HIRING_TRACKS[1] },
-                ]}
-                placeholder="Choose a hiring type"
-                required
-              />
+              <div className="max-w-2xl">
+                <FormSelect
+                  control={control}
+                  hint="A posting can include multiple positions, but they must share one hiring type."
+                  label="Hiring type"
+                  name="hiringTrack"
+                  onValueChange={(track) => {
+                    const matchingPositionIds = new Set(
+                      positions
+                        .filter((position) => position.track === track)
+                        .map((position) => position.id),
+                    );
+                    setValue(
+                      "positionIds",
+                      getValues("positionIds").filter((id) =>
+                        matchingPositionIds.has(id),
+                      ),
+                      { shouldDirty: true, shouldValidate: true },
+                    );
+                  }}
+                  options={[
+                    { label: "Teaching", value: HIRING_TRACKS[0] },
+                    { label: "Non-teaching", value: HIRING_TRACKS[1] },
+                  ]}
+                  placeholder="Choose a hiring type"
+                  required
+                />
+              </div>
               {hiringTrack && (
                 <>
                   <FormCheckboxGroup
@@ -332,6 +379,7 @@ export function PostingForm({
                     disabled={Boolean(posting?.scoringLockedAt)}
                     hint="Applicants can apply separately to each selected position. Archived positions are available only when already linked to this posting."
                     label="Applicable positions"
+                    layout="wrap"
                     name="positionIds"
                     options={positions
                       .filter((position) => position.track === hiringTrack)
@@ -358,7 +406,10 @@ export function PostingForm({
                     positions.every(
                       (position) => position.track !== hiringTrack,
                     ) && (
-                      <EmptyState compact title="No positions available for this hiring type" />
+                      <EmptyState
+                        compact
+                        title="No positions available for this hiring type"
+                      />
                     )}
                 </>
               )}
@@ -561,22 +612,21 @@ export function PostingForm({
               />
               <FormDatePicker
                 control={control}
+                disabledDate={(date) =>
+                  date.format("YYYY-MM-DD") <= philippineToday()
+                }
+                format="MMMM DD, YYYY"
+                label="Evaluation start date"
+                name="evaluationScheduledAt"
+                valueFormat="YYYY-MM-DD"
+              />
+              <FormDatePicker
+                control={control}
                 label="Application deadline"
                 name="deadline"
                 format="MMMM DD, YYYY"
                 valueFormat="YYYY-MM-DDTHH:mm"
                 disabledDate={(dateMap) => dayjs().isAfter(dateMap)}
-              />
-              <FormSelect
-                control={control}
-                label="Posting status"
-                name="status"
-                options={[
-                  { label: "Draft", value: "DRAFT" },
-                  { label: "Open for applications", value: "OPEN" },
-                  { label: "Closed", value: "CLOSED" },
-                ]}
-                required
               />
             </div>
           </div>
@@ -590,13 +640,8 @@ export function PostingForm({
         )}
       </div>
 
-      <div className="flex flex-col-reverse gap-4 border-t border-line-subtle bg-panel-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <p aria-live="polite" className="text-sm text-muted">
-          {isDirty || requirementsPdf !== null || removeRequirementsPdf
-            ? "Unsaved changes"
-            : "No changes yet"}
-        </p>
-        <div className="flex justify-end gap-3">
+      <div className="grid gap-5 border-t border-line-subtle bg-panel-muted px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:px-7">
+        <div className="flex flex-wrap justify-end gap-3">
           <Button
             disabled={isSubmitting}
             onClick={() =>
@@ -609,12 +654,30 @@ export function PostingForm({
             Cancel
           </Button>
           <Button
-            disabled={!isDirty && !requirementsPdf && !removeRequirementsPdf}
             loading={isSubmitting}
+            onClick={() =>
+              setValue("status", "DRAFT", {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            type="submit"
+            variant="bordered"
+          >
+            Save as Draft
+          </Button>
+          <Button
+            loading={isSubmitting}
+            onClick={() =>
+              setValue("status", "OPEN", {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
             type="submit"
             variant="filled"
           >
-            {savedPostingId ? "Save changes" : "Create posting"}
+            Publish
           </Button>
         </div>
       </div>

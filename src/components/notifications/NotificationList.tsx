@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import dayjs from "dayjs";
+import { CheckIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/Button";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { useNotifications } from "@/context/NotificationContext";
@@ -37,7 +38,12 @@ export function NotificationList({
   const [error, setError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<NotificationFilter>("all");
   const router = useRouter();
-  const { markAsRead, refreshNotifications } = useNotifications();
+  const {
+    markAsRead,
+    markAllAsRead,
+    markingAllAsRead,
+    refreshNotifications,
+  } = useNotifications();
 
   async function markRead(id: string): Promise<boolean> {
     setBusyId(id);
@@ -59,6 +65,22 @@ export function NotificationList({
     );
     await refreshNotifications();
     return true;
+  }
+
+  async function markAllRead() {
+    setError(null);
+    const success = await markAllAsRead();
+    if (!success) {
+      setError(
+        "Notifications could not all be marked as read. Please try again.",
+      );
+      return;
+    }
+
+    setNotifications((current) =>
+      current.map((notification) => ({ ...notification, is_read: true })),
+    );
+    router.refresh();
   }
 
   const filterOptions: {
@@ -108,7 +130,7 @@ export function NotificationList({
       <div className="mt-5 rounded-sm border border-dashed border-line-strong bg-panel p-6 text-center">
         <h2 className="font-semibold text-ink">You’re all caught up</h2>
         <p className="mt-2 text-sm text-muted">
-          New updates about your applications will appear here.
+          New updates will appear here.
         </p>
       </div>
     );
@@ -146,9 +168,21 @@ export function NotificationList({
           </Link>
         </section>
       )}
+      <div className="mt-5 flex justify-end">
+        <Button
+          disabled={markingAllAsRead}
+          icon={<CheckIcon className="size-4" />}
+          loading={markingAllAsRead}
+          onClick={() => void markAllRead()}
+          type="button"
+          variant="bordered"
+        >
+          {markingAllAsRead ? "Marking all as read…" : "Mark all as read"}
+        </Button>
+      </div>
       <FilterTabs
         ariaLabel="Filter notifications"
-        className="mt-5"
+        className="mt-4"
         mode="buttons"
         onChange={setActiveFilter}
         options={filterOptions.map((option) => ({
@@ -160,7 +194,15 @@ export function NotificationList({
         value={activeFilter}
       />
       {notificationGroups.length === 0 ? (
-        <EmptyState compact title="No notifications on this page" description={`No ${activeFilter === "applications" ? "application" : "document"} notifications on this page.`} />
+        <EmptyState
+          compact
+          description={
+            activeFilter === "all"
+              ? "There are no notifications on this page."
+              : `There are no ${activeFilter} notifications on this page.`
+          }
+          title="No notifications on this page"
+        />
       ) : (
         <div className="mt-6">
           {notificationGroups.map((group) => (

@@ -69,12 +69,6 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           icon: DocumentTextIcon,
           available: true,
         },
-        {
-          label: "Notifications",
-          href: "/applicant/notifications",
-          icon: BellIcon,
-          available: true,
-        },
       ],
     },
     {
@@ -127,12 +121,6 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           icon: ShieldCheckIcon,
           available: true,
           activePathPrefixes: ["/hr/applications"],
-        },
-        {
-          label: "Evaluation schedules",
-          href: "/hr/schedules",
-          icon: ClockIcon,
-          available: true,
         },
         {
           label: "Positions and criteria",
@@ -205,7 +193,25 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
 
 export function getNavigation(role: UserRole | null) {
   if (!role) return publicNavigation;
-  return roleNavigation[role === "DEPED_EMPLOYEE" ? "APPLICANT" : role];
+  const normalizedRole = role === "DEPED_EMPLOYEE" ? "APPLICANT" : role;
+  const notificationsSection: NavigationSection = {
+    title: "Account",
+    items: [
+      {
+        label: "Notifications",
+        href:
+          normalizedRole === "APPLICANT"
+            ? "/applicant/notifications"
+            : "/notifications",
+        icon: BellIcon,
+        available: true,
+      },
+    ],
+  };
+
+  return normalizedRole === "SCHOOL_HEAD"
+    ? roleNavigation[normalizedRole]
+    : [...roleNavigation[normalizedRole], notificationsSection];
 }
 
 export function getSchoolNavigation(isHead: boolean): NavigationSection[] {
@@ -237,5 +243,16 @@ export function getSchoolNavigation(isHead: boolean): NavigationSection[] {
           },
         ]
       : []),
+    {
+      title: "Account",
+      items: [
+        {
+          label: "Notifications",
+          href: "/school-work/notifications",
+          icon: BellIcon,
+          available: true,
+        },
+      ],
+    },
   ];
 }

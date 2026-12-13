@@ -11,6 +11,7 @@ type FormCheckboxGroupProps<T extends FieldValues> = FormControlProps<T> & {
   options: CheckboxOptionType<string>[];
   disabled?: boolean;
   className?: string;
+  layout?: "grid" | "wrap";
 };
 
 export function FormCheckboxGroup<T extends FieldValues>(
@@ -27,6 +28,7 @@ export function FormCheckboxGroup<T extends FieldValues>(
     options,
     disabled,
     className,
+    layout = "grid",
   } = props;
   const inputId = fieldId(name, id);
 
@@ -55,7 +57,9 @@ export function FormCheckboxGroup<T extends FieldValues>(
               aria-invalid={fieldState.invalid}
               aria-required={required}
               className={cn(
-                "grid gap-2 sm:grid-cols-2 [&_.ant-checkbox-wrapper]:min-h-11 [&_.ant-checkbox-wrapper]:items-center",
+                layout === "wrap"
+                  ? "flex flex-wrap gap-2 [&_.ant-checkbox-wrapper]:min-h-11 [&_.ant-checkbox-wrapper]:items-center"
+                  : "grid gap-2 sm:grid-cols-2 [&_.ant-checkbox-wrapper]:min-h-11 [&_.ant-checkbox-wrapper]:items-center",
                 className,
               )}
               disabled={disabled}

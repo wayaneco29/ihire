@@ -106,6 +106,9 @@ export default async function ApplicantApplicationDetailPage({
       .order("applied_at", { ascending: false }),
   ]);
   const evaluationScheduledAt = job?.evaluation_scheduled_at ?? null;
+  const showEvaluationScheduleNotice =
+    evaluationScheduledAt !== null &&
+    ["SUBMITTED", "UNDER_EVALUATION"].includes(application.status);
 
   if (positionError) {
     return (
@@ -312,19 +315,29 @@ export default async function ApplicantApplicationDetailPage({
                 ];
               }
               const criterionRaters = ratersByCriterion.get(criterion.id) ?? [];
-              const isDemoCriterion = criterion.criterion_key === "CLASSROOM_OBSERVATION";
-              const assignedDemoRaters = criterionRaters.filter((rater) => rater.school_role === "DEMO_TEACHING_SCORER");
-              const legacyDemoRaters = criterionRaters.filter((rater) => rater.school_role === "LEGACY_REVIEWER");
-              const demoRaters = assignedDemoRaters.length ? assignedDemoRaters : legacyDemoRaters;
-              const demoComplete = isDemoCriterion
-                && demoRaters.length > 0
-                && demoRaters.every((rater) => rater.points !== null)
-                && (assignedDemoRaters.length > 0 || applicationScoringComplete);
-              const savedPoints = isDemoCriterion
-                ? demoComplete
-                  ? averageScore(demoRaters.map((rater) => rater.points ?? 0))
-                  : null
-                : criterionRaters.find((rater) => rater.points !== null)?.points ?? null;
+              const assignedRaters = criterionRaters.filter(
+                (rater) => rater.school_role !== "LEGACY_REVIEWER",
+              );
+              const legacyRaters = criterionRaters.filter(
+                (rater) => rater.school_role === "LEGACY_REVIEWER",
+              );
+              const ratersToAverage = assignedRaters.length
+                ? assignedRaters
+                : legacyRaters;
+              const ratingsComplete =
+                ratersToAverage.length > 0 &&
+                ratersToAverage.every((rater) => rater.points !== null) &&
+                (assignedRaters.length > 0 || applicationScoringComplete);
+              const savedPoints = ratingsComplete
+                ? averageScore(ratersToAverage.map((rater) => rater.points ?? 0))
+                : null;
+              const scoreDetail = !ratersToAverage.length
+                ? "No school scorer has been assigned yet."
+                : ratingsComplete
+                  ? legacyRaters.length && assignedRaters.length === 0
+                    ? "Final score from the preserved reviewer history."
+                    : `Final average of ${ratersToAverage.length} assigned scorer rating${ratersToAverage.length === 1 ? "" : "s"}.`
+                  : "The average appears after all assigned scorers submit their ratings.";
               return [
                 {
                   id: criterion.id,
@@ -332,14 +345,7 @@ export default async function ApplicantApplicationDetailPage({
                   maximumPoints,
                   earnedPoints: savedPoints,
                   earnedStatus: savedPoints === null ? "not_scored" : "scored",
-                  detail: isDemoCriterion
-                    ? demoComplete
-                      ? assignedDemoRaters.length
-                        ? `Final average of ${assignedDemoRaters.length} Demo Teaching Scorer ratings.`
-                        : "Final score from the preserved reviewer history."
-                      : "The average becomes final after every assigned Demo Teaching Scorer submits a score."
-                    : undefined,
-                  raters: criterionRaters.map((rater) => ({ name: rater.scorer_name, points: rater.points })),
+                  detail: scoreDetail,
                 },
               ];
             },
@@ -488,7 +494,7 @@ export default async function ApplicantApplicationDetailPage({
         </section>
       )}
 
-      {evaluationScheduledAt && (
+      {showEvaluationScheduleNotice && evaluationScheduledAt && (
         <section
           aria-atomic="true"
           aria-live="polite"

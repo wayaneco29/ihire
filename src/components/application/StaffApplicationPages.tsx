@@ -47,9 +47,10 @@ export async function StaffApplicationDetailPage({
   const scoreRows = scoreResult.data ?? [];
   const scoreSummary = scoreRows[0] ?? null;
   const workspaceLabel = workspace ?? (canHire ? "SDS" : "ASDS");
-  const displayedStatus = workspaceLabel === "HR"
-    ? application.application_status
-    : getNonHrApplicationStatusForDisplay(application.application_status);
+  const displayedStatus =
+    workspaceLabel === "HR"
+      ? application.application_status
+      : getNonHrApplicationStatusForDisplay(application.application_status);
   const backHref =
     workspaceLabel === "HR"
       ? `${basePath}/postings/${application.job_id}?status=${encodeURIComponent(returnStatus)}`
@@ -71,7 +72,9 @@ export async function StaffApplicationDetailPage({
         title={application.applicant_name}
         description={`${application.job_title} · ${application.position_title ?? "Position not recorded"}`}
         backHref={backHref}
-        backLabel={workspaceLabel === "HR" ? "Back to applicants" : "Ranked applicants"}
+        backLabel={
+          workspaceLabel === "HR" ? "Back to applicants" : "Ranked applicants"
+        }
       />
       <section className="mt-7 rounded-xl border border-line bg-panel p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -110,7 +113,9 @@ export async function StaffApplicationDetailPage({
           </div>
           {workspaceLabel === "HR" && (
             <div>
-              <dt className="text-xs font-medium text-muted">Current position</dt>
+              <dt className="text-xs font-medium text-muted">
+                Current position
+              </dt>
               <dd className="mt-1 text-sm font-semibold text-ink">
                 {application.current_position_title ?? "Not recorded"}
               </dd>
@@ -195,14 +200,15 @@ export async function StaffApplicationDetailPage({
           </p>
         )}
       </section>
-      {canHire && ["QUALIFIED", "HIRED"].includes(application.application_status) && (
-        <HiringRemarksForm
-          applicationId={application.application_id}
-          applicantName={application.applicant_name}
-          positionTitle={application.position_title ?? ""}
-          hired={application.application_status === "HIRED"}
-        />
-      )}
+      {canHire &&
+        ["QUALIFIED", "HIRED"].includes(application.application_status) && (
+          <HiringRemarksForm
+            applicationId={application.application_id}
+            applicantName={application.applicant_name}
+            positionTitle={application.position_title ?? ""}
+            hired={application.application_status === "HIRED"}
+          />
+        )}
     </div>
   );
 }

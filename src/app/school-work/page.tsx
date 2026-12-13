@@ -13,17 +13,23 @@ export default async function SchoolWorkPage() {
 
   const { data, error } = await workspace.supabase
     .from("v_school_application_queue")
-    .select("application_id, applicant_number, job_title, position_title, application_status, applied_at")
+    .select(
+      "application_id, applicant_number, job_title, position_title, application_status, applied_at",
+    )
     .order("applied_at", { ascending: false });
 
-  const grouped = new Map<string, {
-    applicationId: string;
-    applicantNumber: string;
-    jobTitle: string;
-    positionTitle: string | null;
-    status: PublicEnums["application_status"];
-    appliedAt: string;
-  }>();
+  console.log(data);
+  const grouped = new Map<
+    string,
+    {
+      applicationId: string;
+      applicantNumber: string;
+      jobTitle: string;
+      positionTitle: string | null;
+      status: PublicEnums["application_status"];
+      appliedAt: string;
+    }
+  >();
   for (const row of data ?? []) {
     const current = grouped.get(row.application_id) ?? {
       applicationId: row.application_id,
@@ -42,19 +48,32 @@ export default async function SchoolWorkPage() {
       <PageHeader
         eyebrow={workspace.schoolName}
         title="School review workload"
-        description={workspace.isHead
-          ? "Track assigned reviews and scoring across your school, then record the School Head decision when every score is complete."
-          : "Review only the applications and school roles assigned to you."}
-        actions={workspace.isHead ? (
-          <Link className="inline-flex min-h-11 items-center rounded-sm border border-line-strong px-4 text-sm font-semibold text-primary hover:bg-panel-muted" href="/school-work/team">
-            Manage school roles
-          </Link>
-        ) : undefined}
+        description={
+          workspace.isHead
+            ? "Track assigned reviews and scoring across your school, then record the School Head decision when every score is complete."
+            : "Review only the applications and school roles assigned to you."
+        }
+        actions={
+          workspace.isHead ? (
+            <Link
+              className="inline-flex min-h-11 items-center rounded-sm border border-line-strong px-4 text-sm font-semibold text-primary hover:bg-panel-muted"
+              href="/school-work/team"
+            >
+              Manage school roles
+            </Link>
+          ) : undefined
+        }
       />
       {error ? (
-        <EmptyState title="Review workload unavailable" description="Refresh the page to load applications assigned to your school roles." />
+        <EmptyState
+          title="Review workload unavailable"
+          description="Refresh the page to load applications assigned to your school roles."
+        />
       ) : (
-        <SchoolWorkTable applications={applications} isHead={workspace.isHead} />
+        <SchoolWorkTable
+          applications={applications}
+          isHead={workspace.isHead}
+        />
       )}
     </div>
   );

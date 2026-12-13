@@ -134,6 +134,17 @@ export type PublicViews = {
         ComputedFields: never;
         Relationships: [];
     };
+    "v_hr_school_staff_directory": {
+        Row: {
+            staff_id: string;
+            email: string;
+            staff_display_name: string | null;
+            work_school_id: string | null;
+            current_position_title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+    };
     "v_school_head_staff_accounts": {
         Row: { profile_id: string; email: string; staff_display_name: string | null; school_roles: string[] };
         ComputedFields: never;
@@ -200,8 +211,9 @@ export type PublicViews = {
             maximum_points: number;
             points: number | null;
             is_complete: boolean;
-            total_points: number;
+            total_points: number | null;
             minimum_total_points: number | null;
+            meets_minimum_score: boolean | null;
         };
         ComputedFields: never;
         Relationships: [];

@@ -12,6 +12,7 @@ import {
   JOB_REQUIREMENTS_BUCKET,
 } from "@/utils/job-requirements";
 import { sanitizeJobDescriptionHtml } from "@/utils/sanitize-job-description";
+import { formatPhilippineDateInput } from "@/utils/philippine-time";
 
 export default async function EditPostingPage({
   params,
@@ -25,7 +26,7 @@ export default async function EditPostingPage({
     "Describe the opportunity, choose the roles it covers, and set how applicants can respond.";
   const { data: posting, error } = await hr.supabase
     .from("job_postings")
-    .select("id, title, description, requirements, requirements_items, slots, status, deadline, scoring_locked_at")
+    .select("id, title, description, requirements, requirements_items, slots, status, deadline, evaluation_scheduled_at, scoring_locked_at")
     .eq("id", id)
     .maybeSingle();
   if (error || !posting) notFound();
@@ -185,6 +186,9 @@ export default async function EditPostingPage({
             posting.requirements,
           ),
           deadline: posting.deadline ?? "",
+          evaluationScheduledAt: formatPhilippineDateInput(
+            posting.evaluation_scheduled_at,
+          ),
           hiringTrack:
             hiringTrack === "NON_TEACHING" ? "NON_TEACHING" : "TEACHING",
           positionIds,

@@ -222,15 +222,15 @@ export function RequirementsEditor({
     const current = (getValues("requirements") ?? [])
       .map((item) => item.trim())
       .filter(Boolean);
-    const existing = new Set(
-      current.map((item) => item.toLocaleLowerCase()),
-    );
+    const existing = new Set(current.map((item) => item.toLocaleLowerCase()));
     const additions = suggestions
       .filter((item) => !existing.has(item.trim().toLocaleLowerCase()))
       .slice(0, Math.max(0, 50 - requirements.length));
     if (additions.length) {
       updateRequirements([...requirements, ...additions]);
-      setNotice(`${additions.length} new AI suggestion${additions.length === 1 ? " was" : "s were"} added.`);
+      setNotice(
+        `${additions.length} new AI suggestion${additions.length === 1 ? " was" : "s were"} added.`,
+      );
     } else {
       setNotice(
         requirements.length >= 50
@@ -333,7 +333,9 @@ export function RequirementsEditor({
                   aria-label={`Move requirement ${index + 1} down`}
                   className="min-h-11 px-2 py-1"
                   disabled={index === requirements.length - 1}
-                  icon={<ArrowDownIcon aria-hidden="true" className="h-4 w-4" />}
+                  icon={
+                    <ArrowDownIcon aria-hidden="true" className="h-4 w-4" />
+                  }
                   onClick={() => moveRequirement(index, index + 1)}
                   variant="ghost"
                 />
@@ -341,7 +343,13 @@ export function RequirementsEditor({
                   aria-label={`Remove requirement ${index + 1}`}
                   className="min-h-11 px-2 py-1"
                   icon={<TrashIcon aria-hidden="true" className="h-4 w-4" />}
-                  onClick={() => updateRequirements(requirements.filter((_, itemIndex) => itemIndex !== index))}
+                  onClick={() =>
+                    updateRequirements(
+                      requirements.filter(
+                        (_, itemIndex) => itemIndex !== index,
+                      ),
+                    )
+                  }
                   variant="danger"
                 />
               </div>
@@ -356,7 +364,11 @@ export function RequirementsEditor({
       </div>
 
       {requirements.length === 0 && (
-        <EmptyState compact title="No requirements added yet" description="Add an item or upload a PDF to get started." />
+        <EmptyState
+          compact
+          title="No requirements added yet"
+          description="Add an item or upload a PDF to get started."
+        />
       )}
       {requirementsError && (
         <p className="text-sm text-danger" role="alert">
@@ -375,7 +387,7 @@ export function RequirementsEditor({
         </Button>
       </div>
 
-      <div className="space-y-2">
+      {/* <div className="space-y-2">
         <p className="text-sm font-semibold text-ink">Extract from a PDF</p>
         <Upload.Dragger
           accept="application/pdf,.pdf"
@@ -466,7 +478,7 @@ export function RequirementsEditor({
             type={isExtracting || suggestions ? "info" : "success"}
           />
         )}
-      </div>
+      </div> */}
 
       {suggestions && (
         <div className="space-y-3 rounded-lg border border-primary/20 bg-primary-light p-4">
@@ -487,7 +499,9 @@ export function RequirementsEditor({
               onClick={() => {
                 updateRequirements(suggestions);
                 setSuggestions(null);
-                setNotice(`${suggestions.length} AI draft requirements replaced the current list.`);
+                setNotice(
+                  `${suggestions.length} AI draft requirements replaced the current list.`,
+                );
               }}
               variant="filled"
             >

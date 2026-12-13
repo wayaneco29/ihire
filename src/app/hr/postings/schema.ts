@@ -1,6 +1,7 @@
 import * as yup from "yup";
 import { scoringRulesSchema } from "@/utils/scoring-schema";
 import { getJobDescriptionText } from "@/utils/job-description";
+import { validIsoDate } from "@/utils/philippine-time";
 
 export const JOB_STATUSES = ["DRAFT", "OPEN", "CLOSED"] as const;
 export const HIRING_TRACKS = ["TEACHING", "NON_TEACHING"] as const;
@@ -65,6 +66,17 @@ export const postingSchema = yup.object({
       (value) => !value || Number.isFinite(Date.parse(value)),
     )
     .required("Deadline is required"),
+  evaluationScheduledAt: yup
+    .string()
+    .transform((value, originalValue) =>
+      originalValue == null ? "" : value,
+    )
+    .defined()
+    .test(
+      "valid-evaluation-date",
+      "Choose a valid evaluation date.",
+      (value) => !value || validIsoDate(value),
+    ),
   status: yup
     .mixed<(typeof JOB_STATUSES)[number]>()
     .oneOf(JOB_STATUSES, "Choose a posting status.")

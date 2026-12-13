@@ -81,7 +81,7 @@ export default async function SchoolApplicationReviewPage({
     documentsResult,
     roleAssignmentsResult,
     findingsResult,
-    scoreSummaryResult,
+    initialScoreSummaryResult,
     ratersResult,
     myScoresResult,
   ] = await Promise.all([
@@ -123,7 +123,7 @@ export default async function SchoolApplicationReviewPage({
     workspace.supabase
       .from("v_school_application_score_summary")
       .select(
-        "application_id, criterion_id, criterion_key, criterion_title, maximum_points, points, is_complete, total_points, minimum_total_points",
+        "application_id, criterion_id, criterion_key, criterion_title, maximum_points, points, is_complete, total_points, minimum_total_points, meets_minimum_score",
       )
       .eq("application_id", id),
     workspace.supabase
@@ -138,6 +138,32 @@ export default async function SchoolApplicationReviewPage({
       .eq("application_id", id)
       .eq("evaluator_id", workspace.user.id),
   ]);
+  let scoreSummaryResult = initialScoreSummaryResult;
+  if (
+    initialScoreSummaryResult.error?.code === "42703" &&
+    initialScoreSummaryResult.error.message.includes("meets_minimum_score")
+  ) {
+    const legacySummaryResult = await workspace.supabase
+      .from("v_school_application_score_summary")
+      .select(
+        "application_id, criterion_id, criterion_key, criterion_title, maximum_points, points, is_complete, total_points, minimum_total_points",
+      )
+      .eq("application_id", id);
+    scoreSummaryResult = {
+      ...legacySummaryResult,
+      data:
+        legacySummaryResult.data?.map((row) => ({
+          ...row,
+          total_points: row.is_complete ? row.total_points : null,
+          meets_minimum_score:
+            workspace.isHead && row.is_complete
+              ? row.minimum_total_points === null ||
+                (row.total_points !== null &&
+                  row.total_points >= row.minimum_total_points)
+              : null,
+        })) ?? null,
+    } as typeof initialScoreSummaryResult;
+  }
   const summaryRows = scoreSummaryResult.data ?? [];
   const roleAssignments = roleAssignmentsResult.data ?? [];
   const raters = ratersResult.data ?? [];
@@ -150,10 +176,6 @@ export default async function SchoolApplicationReviewPage({
   const hasScoringAssignments = [...assignedSchoolRoles].some(
     (role) => role !== "DOCUMENT_REVIEWER",
   );
-  console.log({
-    score: scoreSummaryResult.error,
-    rate: ratersResult.error,
-  });
   if (
     roleAssignmentsResult.error ||
     ((workspace.isHead || hasScoringAssignments) &&
@@ -225,12 +247,18 @@ export default async function SchoolApplicationReviewPage({
     : `${currentFindings.size} of ${documentsResult.data?.length ?? 0} documents reviewed${documentReviewerAssignment?.submitted_at ? " · review submitted" : ""}`;
   const scoreComplete =
     summaryRows.length > 0 && summaryRows.every((row) => row.is_complete);
+  const canViewApplicantScores =
+    workspace.isHead && currentUserAssignments.length === 0;
   const maximumTotal = summaryRows.reduce(
     (total, row) => total + row.maximum_points,
     0,
   );
-  const totalPoints = summaryRows[0]?.total_points ?? 0;
+  const totalPoints = summaryRows[0]?.total_points ?? null;
   const minimumTotal = summaryRows[0]?.minimum_total_points ?? null;
+  const meetsMinimumScore = canViewApplicantScores
+    ? minimumTotal === null ||
+      (totalPoints !== null && totalPoints >= minimumTotal)
+    : summaryRows[0]?.meets_minimum_score === true;
   const canEditScore = [
     "SUBMITTED",
     "UNDER_EVALUATION",
@@ -245,7 +273,7 @@ export default async function SchoolApplicationReviewPage({
   const canQualify =
     requiredDocumentsVerified &&
     requiredPhysicalDocumentsLegitimate &&
-    (minimumTotal === null || totalPoints >= minimumTotal);
+    meetsMinimumScore;
 
   return (
     <div className="space-y-6">
@@ -294,7 +322,7 @@ export default async function SchoolApplicationReviewPage({
         </div>
       </section>
 
-      {workspace.isHead && (
+      {canViewApplicantScores && (
         <section
           className="rounded-md border border-line bg-panel p-5"
           aria-labelledby="school-score-summary-heading"
@@ -315,7 +343,7 @@ export default async function SchoolApplicationReviewPage({
             </div>
             <p className="text-right text-sm text-muted">
               <strong className="text-2xl text-primary">
-                {totalPoints.toFixed(2)}
+                {totalPoints === null ? "Pending" : totalPoints.toFixed(2)}
               </strong>
               <span> / {maximumTotal.toFixed(2)} points</span>
               <span className="block text-xs">
@@ -332,6 +360,7 @@ export default async function SchoolApplicationReviewPage({
           )}
           {scoreComplete &&
             minimumTotal !== null &&
+            totalPoints !== null &&
             totalPoints < minimumTotal && (
               <p className="mt-2 text-sm font-medium text-warning">
                 The total is below the position minimum. The applicant cannot be
@@ -394,7 +423,7 @@ export default async function SchoolApplicationReviewPage({
                 const demoAverage = demoComplete
                   ? averageScore(demoRaters.map((rater) => rater.points ?? 0))
                   : null;
-                const earnedPoints = workspace.isHead
+                const earnedPoints = canViewApplicantScores
                   ? criterion.criterion_key === "CLASSROOM_OBSERVATION"
                     ? demoAverage
                     : criterion.points
@@ -425,7 +454,7 @@ export default async function SchoolApplicationReviewPage({
                         )}
                       </div>
                       <p className="shrink-0 text-sm text-muted">
-                        {workspace.isHead ? (
+                        {canViewApplicantScores ? (
                           earnedPoints !== null ? (
                             <>
                               <strong className="text-ink">
@@ -442,23 +471,20 @@ export default async function SchoolApplicationReviewPage({
                       </p>
                     </div>
                     {schoolRole && (
-                      <div className="mt-4 rounded-sm bg-panel-muted p-4">
+                      <div className="mt-4 rounded-sm bg-primary-light dark:bg-panel p-4">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                           Assigned raters
                         </p>
                         {criterionRaters.length ? (
                           <ul className="mt-2 divide-y divide-line-subtle">
                             {criterionRaters.map((rater) => {
-                              const raterStatus =
-                                schoolRole === "DEMO_TEACHING_SCORER"
-                                  ? rater.points === null
-                                    ? "Awaiting rating"
-                                    : "Rating submitted"
-                                  : rater.points === null
-                                    ? "Awaiting score"
-                                    : workspace.isHead
-                                      ? `${rater.points.toFixed(2)} points`
-                                      : "Score submitted";
+                              const raterStatus = rater.submitted_at
+                                ? schoolRole === "DEMO_TEACHING_SCORER"
+                                  ? "Rating submitted"
+                                  : "Score submitted"
+                                : schoolRole === "DEMO_TEACHING_SCORER"
+                                  ? "Awaiting rating"
+                                  : "Awaiting score";
                               return (
                                 <li
                                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
@@ -530,7 +556,7 @@ export default async function SchoolApplicationReviewPage({
             the two statuses are tracked separately.
           </p>
           <p
-            className="mt-2 rounded-sm border border-line-subtle bg-panel-muted p-3 text-sm text-muted"
+            className="mt-2 rounded-sm border border-line-subtle bg-primary-light dark:bg-panel p-3 text-sm text-muted"
             role="status"
           >
             {documentReviewUnavailable
@@ -619,65 +645,6 @@ export default async function SchoolApplicationReviewPage({
           </div>
         )}
       </section>
-
-      {workspace.isHead && (
-        <section
-          className="rounded-md border border-line bg-panel p-5"
-          aria-labelledby="head-decision-heading"
-        >
-          <h2
-            className="text-lg font-semibold text-ink"
-            id="head-decision-heading"
-          >
-            School Head decision
-          </h2>
-          {scoreComplete ? (
-            <>
-              <p className="mt-1 text-sm text-muted">
-                Record a decision after reviewing the completed school ratings.
-                Qualified is available after all required central documents are
-                verified online, required physical originals are marked
-                Legitimate, and the minimum score is met.
-              </p>
-              {!canQualify && (
-                <p className="mt-2 text-sm text-warning" role="status">
-                  {documentReviewUnavailable
-                    ? "Qualification is waiting for the central online review status."
-                    : !requiredDocumentsVerified
-                      ? "Qualification is waiting for central verification of all required online documents."
-                      : physicalReviewUnavailable
-                        ? "Qualification is waiting for the school physical review status."
-                        : !requiredPhysicalDocumentsLegitimate
-                          ? "Qualification is waiting for all required physical originals to be marked Legitimate."
-                          : "The current total is below the position minimum, so this application cannot be marked Qualified."}
-                </p>
-              )}
-              <SchoolHeadDecisionForm
-                key={
-                  canQualify ? "qualification-ready" : "qualification-pending"
-                }
-                applicationId={id}
-                canQualify={canQualify}
-              />
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-muted">
-              {documentReviewUnavailable
-                ? "School ratings can continue, but document-based points and the School Head decision wait until the central review status is available."
-                : !requiredDocumentsVerified
-                  ? "School ratings and physical checks can continue now. Document-based points and the School Head decision unlock after central review verifies all required documents."
-                  : "The decision form will be available after every assigned criterion score is submitted."}
-            </p>
-          )}
-        </section>
-      )}
-
-      <Link
-        className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
-        href="/school-work"
-      >
-        Back to school workload
-      </Link>
     </div>
   );
 }

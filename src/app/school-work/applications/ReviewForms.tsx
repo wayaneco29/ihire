@@ -87,7 +87,7 @@ export function CriterionScoreForm({
   }
 
   return (
-    <div className="mt-4 w-full space-y-3 rounded-sm bg-panel-muted p-4">
+    <div className="mt-4 w-full space-y-3 rounded-sm bg-primary-light dark:bg-panel p-4">
       {savedPoints !== null && !isEditing ? (
         <>
           <FormInput
@@ -96,6 +96,7 @@ export function CriterionScoreForm({
             name="points"
             type="number"
             min={0}
+            className="disabled:bg-gray-100!"
             max={maximumPoints}
             step="0.01"
             required
@@ -210,7 +211,9 @@ function VerifySchoolDocumentButton({
         {message && (
           <p
             className={
-              message.success ? "mt-2 text-sm text-success" : "mt-2 text-sm text-danger"
+              message.success
+                ? "mt-2 text-sm text-success"
+                : "mt-2 text-sm text-danger"
             }
             role="status"
           >

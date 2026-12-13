@@ -234,7 +234,6 @@ export function PostingsManager({
                 pageSize={pageSize}
                 prevIcon={<ChevronLeftIcon className="size-4" />}
                 showSizeChanger={false}
-                size="small"
                 total={filtered.length}
               />
               <Select
