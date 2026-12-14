@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Select } from "antd";
 import { Button } from "@/components/ui/Button";
 import {
   CalendarDaysIcon,
@@ -72,14 +73,20 @@ export function JobListClient({
         <p className="text-xs text-muted" aria-live="polite">
           {filteredJobs.length} {filteredJobs.length === 1 ? "posting" : "postings"} found
         </p>
-        <Button
-          className="px-0 py-2 text-xs hover:underline"
-          onClick={() => setStatusFilter(statusFilter === "OPEN" ? "ALL" : "OPEN")}
-          type="button"
-          variant="ghost"
-        >
-          {statusFilter === "OPEN" ? "Show all postings" : "Show open postings"}
-        </Button>
+        <label className="flex items-center gap-2 text-xs font-medium text-muted">
+          <span>Filter by status</span>
+          <Select
+            aria-label="Filter job postings by status"
+            className="w-44"
+            onChange={(value: StatusFilter) => setStatusFilter(value)}
+            options={[
+              { label: "All postings", value: "ALL" },
+              { label: "Open postings", value: "OPEN" },
+            ]}
+            size="middle"
+            value={statusFilter}
+          />
+        </label>
       </div>
 
       {filteredJobs.length ? (
