@@ -200,6 +200,7 @@ export function EducationStep({
   async function submitStep(valuesToSave: PdsStepThreeValues) {
     setSubmitMessage(null);
     const result = await savePdsEducationStep(pdsVersionId, valuesToSave);
+    console.log(result);
     if (!result.success) {
       setSubmitMessage(result.message);
       return;

@@ -21,7 +21,8 @@ export async function completeAndAdvanceStep(
   if (completeError || completedAt === null) {
     return {
       success: false,
-      message: "Your information was saved, but this step could not be completed.",
+      message:
+        "Your information was saved, but this step could not be completed.",
     };
   }
 
@@ -33,10 +34,12 @@ export async function completeAndAdvanceStep(
     "set_pds_current_step",
     { p_pds_version_id: pdsVersionId, p_step_number: step + 1 },
   );
+
   if (navigationError || nextStep === null) {
     return {
       success: false,
-      message: "Your information was saved. Continue to the next section when ready.",
+      message:
+        "Your information was saved. Continue to the next section when ready.",
     };
   }
   return { success: true, currentStep: nextStep };

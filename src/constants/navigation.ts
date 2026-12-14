@@ -70,12 +70,6 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           available: true,
         },
         {
-          label: "Applicant workflow",
-          href: "/workflow",
-          icon: ClipboardDocumentCheckIcon,
-          available: true,
-        },
-        {
           label: "My applications",
           href: "/applicant/applications",
           icon: DocumentTextIcon,
