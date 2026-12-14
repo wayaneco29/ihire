@@ -19,6 +19,7 @@ import {
   SchoolDocumentReviewButton,
   SchoolHeadDecisionForm,
 } from "../ReviewForms";
+import dayjs from "dayjs";
 
 const FINAL_STATUSES = new Set([
   "QUALIFIED",
@@ -241,19 +242,29 @@ export default async function SchoolApplicationReviewPage({
       documentsResult.data ?? [],
       findingsResult.data ?? [],
     );
-  const effectiveRequiredDocuments = getEffectiveRequiredDocuments(requiredTypesResult.data ?? [], documentsResult.data ?? []);
-  const legitimateCount = effectiveRequiredDocuments.filter((document) => document && currentFindings.get(document.document_id)?.finding === "LEGITIMATE").length;
+  const effectiveRequiredDocuments = getEffectiveRequiredDocuments(
+    requiredTypesResult.data ?? [],
+    documentsResult.data ?? [],
+  );
+  const legitimateCount = effectiveRequiredDocuments.filter(
+    (document) =>
+      document &&
+      currentFindings.get(document.document_id)?.finding === "LEGITIMATE",
+  ).length;
   const evaluationStartsAt = job.data?.evaluation_scheduled_at;
   // Request-time schedule gate; database checks again when saving.
-  // eslint-disable-next-line react-hooks/purity
-  const evaluationStarted = Boolean(evaluationStartsAt && Date.parse(evaluationStartsAt) <= Date.now());
-  const evaluationUnavailableReason = job.error || !job.data
-    ? "The evaluation schedule could not be loaded. Refresh the application and try again."
-    : evaluationStarted
-      ? undefined
-      : evaluationStartsAt
-        ? `School review opens ${formatPhilippineDateTime(evaluationStartsAt)} (Philippine time). Contact HR if the evaluation schedule needs to change.`
-        : "HR must set an evaluation start date before school reviews can begin.";
+
+  const evaluationStarted = Boolean(
+    evaluationStartsAt && Date.parse(evaluationStartsAt) <= Date.now(),
+  );
+  const evaluationUnavailableReason =
+    job.error || !job.data
+      ? "The evaluation schedule could not be loaded. Refresh the application and try again."
+      : evaluationStarted
+        ? undefined
+        : evaluationStartsAt
+          ? `School review opens ${dayjs(evaluationStartsAt).format("MMMM DD, YYYY")}. Contact HR if the evaluation schedule needs to change.`
+          : "HR must set an evaluation start date before school reviews can begin.";
   const physicalReviewProgress = documentsResult.error
     ? documentReviewerAssignment?.submitted_at
       ? "review submitted"
@@ -340,23 +351,64 @@ export default async function SchoolApplicationReviewPage({
       </section>
 
       {evaluationUnavailableReason && (
-        <p role="status" className="rounded-md border border-line bg-panel-muted p-4 text-sm text-ink">
+        <p
+          role="status"
+          className="rounded-md border border-line bg-panel-muted p-4 text-sm text-ink"
+        >
           {evaluationUnavailableReason}
         </p>
       )}
       {workspace.isHead && (
-        <section className="rounded-md border border-line bg-panel p-5" aria-labelledby="school-decision-heading">
-          <h2 id="school-decision-heading" className="text-lg font-semibold text-ink">School Head decision</h2>
+        <section
+          className="rounded-md border border-line bg-panel p-5"
+          aria-labelledby="school-decision-heading"
+        >
+          <h2
+            id="school-decision-heading"
+            className="text-lg font-semibold text-ink"
+          >
+            School Head decision
+          </h2>
           <ul className="mt-3 space-y-1 text-sm text-muted">
-            <li>Scoring: {scoreComplete ? "Complete" : "Pending scores or document-based points"}</li>
-            <li>Central required documents: {requiredDocumentsVerified ? "Verified" : "Pending verification"}</li>
-            <li>Required physical originals: {requiredPhysicalDocumentsLegitimate ? "Legitimate" : "Pending verification"}</li>
-            <li>Minimum score: {!scoreComplete ? "Awaiting completed scores" : meetsMinimumScore ? "Met or no cutoff configured" : "Not met"}</li>
+            <li>
+              Scoring:{" "}
+              {scoreComplete
+                ? "Complete"
+                : "Pending scores or document-based points"}
+            </li>
+            <li>
+              Central required documents:{" "}
+              {requiredDocumentsVerified ? "Verified" : "Pending verification"}
+            </li>
+            <li>
+              Required physical originals:{" "}
+              {requiredPhysicalDocumentsLegitimate
+                ? "Legitimate"
+                : "Pending verification"}
+            </li>
+            <li>
+              Minimum score:{" "}
+              {!scoreComplete
+                ? "Awaiting completed scores"
+                : meetsMinimumScore
+                  ? "Met or no cutoff configured"
+                  : "Not met"}
+            </li>
           </ul>
-          {evaluationStarted && scoreComplete && application.status === "ASSESSMENT_SCORED" ? (
-            <SchoolHeadDecisionForm key={String(canQualify)} applicationId={id} canQualify={canQualify} />
+          {evaluationStarted &&
+          scoreComplete &&
+          application.status === "ASSESSMENT_SCORED" ? (
+            <SchoolHeadDecisionForm
+              key={String(canQualify)}
+              applicationId={id}
+              canQualify={canQualify}
+            />
           ) : (
-            <p className="mt-3 text-sm text-muted">{isFinal ? "A decision has already been recorded for this application." : "The decision form becomes available when the evaluation has started and all configured scores are complete."}</p>
+            <p className="mt-3 text-sm text-muted">
+              {isFinal
+                ? "A decision has already been recorded for this application."
+                : "The decision form becomes available when the evaluation has started and all configured scores are complete."}
+            </p>
           )}
         </section>
       )}
@@ -659,10 +711,14 @@ export default async function SchoolApplicationReviewPage({
                         applicationId={id}
                         documentId={document.document_id}
                         documentType={document.document_type}
-                        canVerify={canReviewPhysicalDocuments && !reviewUnavailableReason}
-                        disabledReason={canReviewPhysicalDocuments
-                          ? reviewUnavailableReason
-                          : "Only the assigned Physical Document Reviewer or School Head can verify these documents."}
+                        canVerify={
+                          canReviewPhysicalDocuments && !reviewUnavailableReason
+                        }
+                        disabledReason={
+                          canReviewPhysicalDocuments
+                            ? reviewUnavailableReason
+                            : "Only the assigned Physical Document Reviewer or School Head can verify these documents."
+                        }
                       />
                     </div>
                   </div>
