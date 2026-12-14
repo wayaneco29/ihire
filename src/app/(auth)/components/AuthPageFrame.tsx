@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ConfigProvider } from "antd";
 import { BellIcon, DocumentTextIcon, ArrowUpTrayIcon, HomeIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import { BrandMark } from "@/components/layout/BrandMark";
+import { THEME_PALETTES } from "@/constants/colors";
+import { useTheme } from "@/context/ThemeContext";
 import styles from "./AuthPageFrame.module.css";
 
 const steps = [
@@ -20,8 +22,11 @@ export function AuthPageFrame({ children, title, description, mode = "login" }: 
   description: ReactNode;
   mode?: "login" | "signup";
 }>) {
+  const { resolvedTheme } = useTheme();
+  const palette = THEME_PALETTES[resolvedTheme];
+
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#B3141C", controlHeight: 48, borderRadius: 10 } }}>
+    <ConfigProvider theme={{ token: { colorPrimary: palette.primary, controlHeight: 48, borderRadius: 10 } }}>
       <main className={styles.page}>
         <aside className={styles.introduction} aria-label="Southern Leyte recruitment portal">
           <div className={styles.brand}><BrandMark /></div>

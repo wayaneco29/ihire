@@ -13,13 +13,7 @@ import { FilterTabs } from "@/components/ui/FilterTabs";
 import type { PostingDisplayStatus } from "@/utils/job-posting-status";
 import { PostingStatusPill } from "../../postings/components/PostingStatusPill";
 
-type PostingFilter =
-  | "all"
-  | "open"
-  | "filled"
-  | "closed"
-  | "expired"
-  | "draft";
+type PostingFilter = "all" | "open" | "filled" | "closed" | "expired" | "draft";
 
 type PostingProgress = {
   id: string;
@@ -124,12 +118,20 @@ export function HrDashboardView({
         </div>
 
         {!postings.length ? (
-          <EmptyState compact className="mt-4" title="No job postings yet" description="Create a posting to begin receiving applications." action={<Link
-              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
-              href="/hr/postings/new"
-            >
-              Create your first posting
-            </Link>} />
+          <EmptyState
+            compact
+            className="mt-4"
+            title="No job postings yet"
+            description="Create a posting to begin receiving applications."
+            action={
+              <Link
+                className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-dark"
+                href="/hr/postings/new"
+              >
+                Create your first posting
+              </Link>
+            }
+          />
         ) : visiblePostings.length ? (
           <ul
             aria-label="Job postings"
@@ -145,13 +147,14 @@ export function HrDashboardView({
                       ? "Closed"
                       : posting.status === "EXPIRED"
                         ? "Expired"
-                      : !posting.deadlineDate || posting.daysRemaining === null
-                        ? "No deadline"
-                        : posting.daysRemaining === 0
-                          ? "Due today"
-                          : `${posting.daysRemaining} ${
-                              posting.daysRemaining === 1 ? "day" : "days"
-                            } left`;
+                        : !posting.deadlineDate ||
+                            posting.daysRemaining === null
+                          ? "No deadline"
+                          : posting.daysRemaining === 0
+                            ? "Due today"
+                            : `${posting.daysRemaining} ${
+                                posting.daysRemaining === 1 ? "day" : "days"
+                              } left`;
               const deadlineDetails = posting.deadlineDate
                 ? `${posting.deadlinePassed ? "Deadline was" : "Deadline"} ${
                     posting.deadlineDate
@@ -228,7 +231,11 @@ export function HrDashboardView({
             })}
           </ul>
         ) : (
-          <EmptyState compact title="No postings match this status" />
+          <EmptyState
+            compact
+            title="No postings match this status"
+            className="bg-panel mt-4 rounded-sm"
+          />
         )}
       </section>
     </div>

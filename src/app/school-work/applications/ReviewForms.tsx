@@ -105,7 +105,7 @@ export function CriterionScoreForm({
             name="points"
             type="number"
             min={0}
-            className="disabled:bg-gray-100!"
+            className="disabled:bg-panel-muted!"
             max={maximumPoints}
             step="0.01"
             required

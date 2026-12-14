@@ -262,9 +262,13 @@ export function AssignmentManager({
                       status={getNonHrApplicationStatusForDisplay(application.application_status)}
                     />
                     {application.assigned_evaluator_id ? (
-                      <Tag color="green">Assigned</Tag>
+                      <Tag className="border-status-ok-fg/20! bg-status-ok-bg! text-status-ok-fg!">
+                        Assigned
+                      </Tag>
                     ) : (
-                      <Tag color="orange">Unassigned</Tag>
+                      <Tag className="border-status-warn-fg/20! bg-status-warn-bg! text-status-warn-fg!">
+                        Unassigned
+                      </Tag>
                     )}
                   </div>
                   <p className="mt-2 text-sm font-medium text-ink">
