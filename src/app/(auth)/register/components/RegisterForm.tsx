@@ -161,7 +161,15 @@ export function RegisterForm({
   }
 
   return (
-    <AuthPageFrame>
+    <AuthPageFrame title={accountReady
+            ? "Your account is ready"
+            : challenge
+              ? "Verify your mobile number"
+              : "Create your account"} description={accountReady
+            ? accountReady
+            : challenge
+              ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
+              : "Create your account with a verified Philippine mobile number."} mode="signup">
       {contextHolder}
       {busy && (
         <FormLoading
@@ -175,27 +183,15 @@ export function RegisterForm({
         />
       )}
       <section hidden={busy}>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          {accountReady
-            ? "Your account is ready"
-            : challenge
-              ? "Verify your mobile number"
-              : "Create your account"}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          {accountReady
-            ? accountReady
-            : challenge
-              ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
-              : "Create your account with a verified Philippine mobile number."}
-        </p>
+
 
         {!accountReady &&
           (!challenge ? (
-            <form className="mt-7 space-y-4" onSubmit={sendCode}>
+            <form className="space-y-5" onSubmit={sendCode}>
               <FormInput
                 autoComplete="email"
                 control={form.control}
+                placeholder="you@example.com"
                 label="Email address"
                 name="email"
                 required
@@ -220,6 +216,7 @@ export function RegisterForm({
               <FormInput
                 autoComplete="new-password"
                 control={form.control}
+                placeholder="Enter your password"
                 label="Password"
                 name="password"
                 required
@@ -289,7 +286,7 @@ export function RegisterForm({
               </Button>
             </form>
           ) : (
-            <form className="mt-7 space-y-4" onSubmit={verifyCode}>
+            <form className="space-y-5" onSubmit={verifyCode}>
               <FormOtp
                 key={challenge.challengeId}
                 control={codeForm.control}
@@ -345,6 +342,7 @@ export function RegisterForm({
           <Link
             className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
             href="/"
+            prefetch={true}
           >
             Sign in
           </Link>

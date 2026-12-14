@@ -194,47 +194,44 @@ export function LoginForm() {
   }
 
   return (
-    <AuthPageFrame>
-      {contextHolder}
-      <section aria-busy={busy}>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          {step === "LOGIN"
+    <AuthPageFrame title={step === "LOGIN"
             ? "Welcome back"
             : step === "ENROLL"
               ? "Verify your mobile number"
-              : "Enter your verification code"}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          {step === "LOGIN"
+              : "Enter your verification code"} description={step === "LOGIN"
             ? "Sign in to access your dashboard, staff tools, and school services."
             : step === "ENROLL"
               ? "Your applicant profile does not have a mobile number yet. Add a Philippine number to verify your account."
-              : `We sent a six-digit code to ${phoneHint ?? "your mobile number"}. The code expires in 10 minutes.`}
-        </p>
+              : `We sent a six-digit code to ${phoneHint ?? "your mobile number"}. The code expires in 10 minutes.`} mode="login">
+      {contextHolder}
+      <section aria-busy={busy}>
+
 
         {step === "LOGIN" && (
-          <form className="mt-7" onSubmit={submitLogin}>
-            <div className="space-y-4">
+          <form className="space-y-5" onSubmit={submitLogin}>
+            <div className="space-y-5">
               <FormInput
                 autoComplete="email"
                 control={control}
+                placeholder="you@example.com"
                 label="Email address"
                 name="email"
                 required
                 type="email"
                 size="small"
-                className="rounded-sm!"
+
                 disabled={busy}
               />
               <FormInput
                 autoComplete="current-password"
                 control={control}
+                placeholder="Enter your password"
                 label="Password"
                 name="password"
                 required
                 type="password"
                 size="small"
-                className="rounded-sm!"
+
                 disabled={busy}
               />
               <Button
@@ -252,7 +249,7 @@ export function LoginForm() {
         )}
 
         {step === "ENROLL" && (
-          <div className="mt-7 space-y-4">
+          <div className="space-y-5">
             <FormInput
               autoComplete="tel-national"
               control={phoneForm.control}
@@ -282,7 +279,7 @@ export function LoginForm() {
 
         {step === "OTP" && (
           <form
-            className="mt-7 space-y-4"
+            className="space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
               void submitCode();
@@ -337,6 +334,7 @@ export function LoginForm() {
               <Link
                 className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
                 href="/register"
+                prefetch={true}
               >
                 Create an account
               </Link>

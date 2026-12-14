@@ -1,24 +1,55 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ConfigProvider } from "antd";
+import { BellIcon, DocumentTextIcon, ArrowUpTrayIcon, HomeIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import { BrandMark } from "@/components/layout/BrandMark";
+import styles from "./AuthPageFrame.module.css";
 
-export function AuthPageFrame({ children }: Readonly<{ children: ReactNode }>) {
+const steps = [
+  { icon: DocumentTextIcon, text: "Complete your personal data sheet" },
+  { icon: ArrowUpTrayIcon, text: "Upload your required documents" },
+  { icon: HomeIcon, text: "Choose a school and position" },
+  { icon: BellIcon, text: "Track your status and notifications" },
+];
+
+export function AuthPageFrame({ children, title, description, mode = "login" }: Readonly<{
+  children: ReactNode;
+  title: ReactNode;
+  description: ReactNode;
+  mode?: "login" | "signup";
+}>) {
   return (
-    <main className="grid min-h-screen place-items-center bg-canvas px-4 py-6 sm:px-6 sm:py-10">
-      <section className="w-full max-w-lg overflow-hidden rounded-lg border border-line border-t-4 border-t-brand-crimson bg-panel">
-        <div className="border-b border-line px-6 py-6 sm:px-10">
-          <BrandMark />
+    <ConfigProvider theme={{ token: { colorPrimary: "#B3141C", controlHeight: 48, borderRadius: 10 } }}>
+      <main className={styles.page}>
+        <aside className={styles.introduction} aria-label="Southern Leyte recruitment portal">
+          <div className={styles.brand}><BrandMark /></div>
+          <div className={styles.message}>
+            <h2>Apply once. Follow every step.</h2>
+            <p>Register, submit your documents, and track your application from one dashboard.</p>
+            <ul>
+              {steps.map(({ icon: Icon, text }) => (
+                <li key={text}><span><Icon aria-hidden="true" /></span>{text}</li>
+              ))}
+            </ul>
+          </div>
+          <div className={styles.accent} aria-hidden="true" />
+        </aside>
+        <div className={styles.formArea}>
+          <div className={styles.content} data-mode={mode}>
+            <header className={styles.heading}>
+              <h1>{title}</h1>
+              <p>{description}</p>
+            </header>
+            <div className={styles.formCard}>{children}</div>
+            <Link className={styles.workflow} href="/workflow">
+              <InformationCircleIcon aria-hidden="true" />
+              View the applicant workflow
+            </Link>
+          </div>
         </div>
-        <div className="px-6 py-8 sm:px-10">{children}</div>
-        <div className="border-t border-line px-6 py-3 text-center sm:px-10">
-          <Link
-            className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            href="/workflow"
-          >
-            View the applicant workflow
-          </Link>
-        </div>
-      </section>
-    </main>
+      </main>
+    </ConfigProvider>
   );
 }
