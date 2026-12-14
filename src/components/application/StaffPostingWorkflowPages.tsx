@@ -197,6 +197,7 @@ export async function StaffJobPostingApplicantsPage({
         { count: "exact" },
       )
       .eq("job_id", postingId)
+      .eq("application_status", "QUALIFIED")
       .order("applied_at", { ascending: false })
       .order("application_id", { ascending: true })
       .range(from, to),

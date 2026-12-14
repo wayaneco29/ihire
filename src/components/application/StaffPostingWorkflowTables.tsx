@@ -239,7 +239,6 @@ export function StaffRankedApplicantTable({
   applicants,
   positionOptions,
   basePath,
-  canHire,
   posting,
   scoresUnavailable,
 }: Readonly<{
@@ -258,7 +257,7 @@ export function StaffRankedApplicantTable({
 }>) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    canHire ? "QUALIFIED" : "ALL",
+    "QUALIFIED",
   );
   const [positionFilter, setPositionFilter] = useState(
     positionOptions[0]?.value ?? "",
@@ -307,19 +306,7 @@ export function StaffRankedApplicantTable({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Awaiting decision" value={count(["QUALIFIED"])} />
-        <MetricCard
-          label="Under review"
-          value={count([
-            "SUBMITTED",
-            "UNDER_EVALUATION",
-            "ASSESSMENT_SCORED",
-          ])}
-        />
-        <MetricCard label="Hired" value={count(["HIRED"])} />
-        <MetricCard label="Not selected" value={count(["NOT_SELECTED"])} />
-      </div>
+      <MetricCard label="Qualified applicants" value={count(["QUALIFIED"])} />
 
       {scoresUnavailable && (
         <p
@@ -377,7 +364,7 @@ export function StaffRankedApplicantTable({
                   setStatusFilter(value);
                   setPage(1);
                 }}
-                options={STATUS_FILTER_OPTIONS}
+                options={STATUS_FILTER_OPTIONS.filter((option) => option.value === "QUALIFIED")}
                 value={statusFilter}
               />
             </label>

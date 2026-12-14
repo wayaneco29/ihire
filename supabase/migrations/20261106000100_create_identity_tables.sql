@@ -19,6 +19,10 @@ create table public.applicants (
   created_at timestamptz not null default now()
 );
 
+-- Drop the numbering sequence with its table during database resets.
+alter sequence public.applicant_number_seq
+  owned by public.applicants.applicant_number;
+
 create function public.assign_applicant_number()
 returns trigger
 language plpgsql

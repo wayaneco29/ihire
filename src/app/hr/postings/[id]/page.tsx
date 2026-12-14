@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { averageScore } from "@/utils/scoring";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { notFound, redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -57,6 +58,7 @@ export default async function HrPostingDetailPage({
     hr.supabase
       .from("v_anonymized_applicants")
       .select(applicantColumns, { count: "exact" })
+      .eq("application_status", "QUALIFIED")
       .eq("job_id", posting.id)
       .order("applied_at", { ascending: false })
       .range(0, 999),
@@ -86,6 +88,7 @@ export default async function HrPostingDetailPage({
         hr.supabase
           .from("v_anonymized_applicants")
           .select(applicantColumns)
+          .eq("application_status", "QUALIFIED")
           .eq("job_id", posting.id)
           .order("applied_at", { ascending: false })
           .range(offset, offset + 999),
@@ -188,13 +191,19 @@ export default async function HrPostingDetailPage({
     scoringBatches.some((batch) => batch.error),
   );
   const pointsByApplication = new Map<string, Map<string, number>>();
+  const raterPoints = new Map<string, Map<string, number[]>>();
   for (const score of assessmentScores) {
     const key = score.criterion?.criterion_key;
     if (!key || score.points == null) continue;
     const points =
       pointsByApplication.get(score.application_id) ??
       new Map<string, number>();
-    points.set(key, Number(score.points));
+    const criteria = raterPoints.get(score.application_id) ?? new Map<string, number[]>();
+    const values = criteria.get(key) ?? [];
+    values.push(Number(score.points));
+    criteria.set(key, values);
+    raterPoints.set(score.application_id, criteria);
+    points.set(key, averageScore(values)!);
     pointsByApplication.set(score.application_id, points);
   }
   function addCalculatedPoints(
@@ -263,12 +272,17 @@ export default async function HrPostingDetailPage({
     });
   const rankByApplicantId = new Map<string, number>();
   const ranksByPosition = new Map<string, number>();
+  const previousByPosition = new Map<string, { points: number; rank: number }>();
   for (const applicant of rankedApplicants) {
     const positionId = positionByApplication.get(applicant.application_id);
     if (!positionId) continue;
     const rank = (ranksByPosition.get(positionId) ?? 0) + 1;
     ranksByPosition.set(positionId, rank);
-    rankByApplicantId.set(applicant.application_id, rank);
+    const points = totalPointsByApplication.get(applicant.application_id)!;
+    const previous = previousByPosition.get(positionId);
+    const tiedRank = previous?.points === points ? previous.rank : rank;
+    previousByPosition.set(positionId, { points, rank: tiedRank });
+    rankByApplicantId.set(applicant.application_id, tiedRank);
   }
   const applicantNameById = new Map(
     applicantNameBatches

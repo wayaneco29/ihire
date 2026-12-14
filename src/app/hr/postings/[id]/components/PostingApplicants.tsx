@@ -42,17 +42,11 @@ function positionLabel(applicant: ApplicantItem) {
   );
 }
 
-const UNDER_REVIEW_STATUSES = [
-  "SUBMITTED",
-  "UNDER_EVALUATION",
-  "ASSESSMENT_SCORED",
-];
 
 export function PostingApplicants({
   applicants,
   positions,
   assessmentScoresUnavailable,
-  initialStatusFilter = "QUALIFIED",
 }: Readonly<{
   applicants: ApplicantItem[];
   positions: ApplicantPositionOption[];
@@ -60,7 +54,7 @@ export function PostingApplicants({
   initialStatusFilter?: string;
 }>) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [statusFilter, setStatusFilter] = useState("QUALIFIED");
   const [positionFilter, setPositionFilter] = useState(
     positions[0]?.value ?? "",
   );
@@ -140,21 +134,7 @@ export function PostingApplicants({
           type="warning"
         />
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Awaiting decision"
-          value={countStatuses(["QUALIFIED"])}
-        />
-        <MetricCard
-          label="Under review"
-          value={countStatuses(UNDER_REVIEW_STATUSES)}
-        />
-        <MetricCard label="Hired" value={countStatuses(["HIRED"])} />
-        <MetricCard
-          label="Not selected"
-          value={countStatuses(["NOT_SELECTED"])}
-        />
-      </div>
+      <MetricCard label="Qualified applicants" value={countStatuses(["QUALIFIED"])} />
       <section className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-col gap-3 border-b border-line-subtle px-4 py-4 lg:flex-row lg:items-end lg:justify-between sm:px-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -195,8 +175,7 @@ export function PostingApplicants({
                 className="w-full"
                 onChange={(value: string) => updateFilter(setStatusFilter, value)}
                 options={[
-                  { label: "All statuses", value: "ALL" },
-                  ...APPLICATION_STATUSES.map((status) => ({
+                  ...APPLICATION_STATUSES.filter((status) => status === "QUALIFIED").map((status) => ({
                     label: formatCodeLabel(status),
                     value: status,
                   })),
