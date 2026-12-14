@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSuperAdminContext } from "@/lib/auth/server";
@@ -15,15 +16,15 @@ export default async function AdminRoleAccessPage() {
 
   if (error) {
     return (
-      <EmptyState
+      <AppShell><EmptyState
         description="Refresh the page to try loading the account directory again."
         title="Account roles unavailable"
-      />
+      /></AppShell>
     );
   }
 
   return (
-    <>
+    <AppShell>
       <PageHeader
         description="Grant or remove workspace roles for existing accounts. Each account keeps at least one role, and its default workspace follows its remaining roles."
         eyebrow="Super Admin"
@@ -35,6 +36,6 @@ export default async function AdminRoleAccessPage() {
       <div className="mt-5">
         <RoleAccessManager accounts={accounts ?? []} currentProfileId={admin.user.id} />
       </div>
-    </>
+    </AppShell>
   );
 }

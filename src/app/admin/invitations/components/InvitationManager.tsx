@@ -2,19 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert, message } from "antd";
-import { useForm } from "react-hook-form";
+import { Alert, message, Pagination, Popconfirm } from "antd";
+import { useForm, useWatch } from "react-hook-form";
 import { FormInput, FormRadio } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { ROLE_LABELS, type UserRole } from "@/constants/roles";
 import type { Tables } from "@/types/database";
 import {
   createInvitation,
   resendInvitation,
   revokeInvitation,
 } from "../actions";
+import { roleSearchSchema, type RoleSearchValues } from "../../roles/schema";
 import { invitationSchema, type InvitationValues } from "../schema";
 
 type Invitation = Pick<
@@ -74,15 +76,13 @@ function inviteStatus(invitation: Invitation): InvitationStatus {
   return "Pending";
 }
 
-function roleLabel(role: Invitation["role"]) {
-  if (role === "EVALUATOR") return "Retired evaluator";
-  return (
-    INVITATION_ROLES.find((option) => option.value === role)?.title ?? role
-  );
+function roleLabel(role: string) {
+  return ROLE_LABELS[(role === "ADMIN" ? "SUPER_ADMIN" : role) as UserRole] ?? role;
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("en-US", {
+  return new Date(value).toLocaleString("en-US", {
+    timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -90,11 +90,15 @@ function formatDate(value: string) {
 }
 
 export function InvitationManager({
-  invitations,
-}: Readonly<{ invitations: Invitation[] }>) {
+  invitations, loadError = false,
+}: Readonly<{ invitations: Invitation[]; loadError?: boolean }>) {
   const [isWorking, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const { control: searchControl } = useForm<RoleSearchValues>({ resolver: yupResolver(roleSearchSchema), defaultValues: { search: "" } });
+  const search = useWatch({ control: searchControl, name: "search" }) ?? "";
+  const [page, setPage] = useState(1);
+  const [linkDetails, setLinkDetails] = useState<{email: string; role: string; expiresAt: string} | null>(null);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("All");
   const [messageApi, contextHolder] = message.useMessage();
   const {
@@ -125,16 +129,20 @@ export function InvitationManager({
   ];
   const visibleInvitations = invitations.filter(
     (invitation) =>
-      historyFilter === "All" || inviteStatus(invitation) === historyFilter,
+      (historyFilter === "All" || inviteStatus(invitation) === historyFilter) && (invitation.email + " " + roleLabel(invitation.role)).toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  function showResult(result: Awaited<ReturnType<typeof createInvitation>>) {
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleInvitations.length / 10)));
+  const pageInvitations = visibleInvitations.slice((currentPage - 1) * 10, currentPage * 10);
+
+  function showResult(result: Awaited<ReturnType<typeof createInvitation>>, recipient: {email: string; role: string}) {
     if (!result.success) {
       setError(result.message);
       setInviteUrl(null);
       return;
     }
     setError(null);
+    setLinkDetails({...recipient, expiresAt: result.expiresAt});
     messageApi.success(
       `Invitation link expires ${formatDate(result.expiresAt)}.`,
     );
@@ -144,19 +152,19 @@ export function InvitationManager({
   const onCreate = handleSubmit(async (values) => {
     setError(null);
     const result = await createInvitation(values);
-    showResult(result);
+    showResult(result, values);
     if (result.success) reset({ email: "", role: "HR" });
   });
 
   function runRowAction(
     action: (id: string) => Promise<RowActionResult>,
-    id: string,
+    invitation: Invitation,
   ) {
     startTransition(async () => {
       setError(null);
       setInviteUrl(null);
-      const result = await action(id);
-      if (result.success && "invitePath" in result) showResult(result);
+      const result = await action(invitation.id);
+      if (result.success && "invitePath" in result) showResult(result, invitation);
       else if (result.success) messageApi.success(result.message);
       else setError(result.message);
     });
@@ -235,6 +243,7 @@ export function InvitationManager({
         )}
         {inviteUrl && (
           <div className="mt-4 rounded-sm border border-primary/15 bg-primary-light/50 p-3">
+            {linkDetails && <div className="mb-3 space-y-1 text-sm text-ink"><p className="break-all font-semibold">{linkDetails.email}</p><p>{roleLabel(linkDetails.role)} | Expires {formatDate(linkDetails.expiresAt)} (Philippine time)</p><p className="text-muted">Copy and share this link before leaving this page. No email is sent automatically.</p></div>}
             <p className="break-all text-xs leading-5 text-ink">{inviteUrl}</p>
             <Button className="mt-3" onClick={copyInvite} variant="bordered">
               Copy link
@@ -256,7 +265,7 @@ export function InvitationManager({
           <FilterTabs
             ariaLabel="Filter invitation history"
             mode="buttons"
-            onChange={setHistoryFilter}
+            onChange={(value) => { setHistoryFilter(value); setPage(1); }}
             options={historyFilters.map((filter) => ({
               key: filter.key,
               value: filter.key,
@@ -267,14 +276,15 @@ export function InvitationManager({
           />
         </div>
 
-        {visibleInvitations.length === 0 ? (
+        <div className="mt-4"><FormInput control={searchControl} name="search" label="Search invitation history" type="search" placeholder="Recipient email or role" onValueChange={() => setPage(1)} /><p className="mt-2 text-xs text-muted">All dates use Philippine time (UTC+8).</p></div>
+        {loadError ? <div className="mt-4"><EmptyState title="Invitations could not be loaded" description="Try loading the history again." /><Button variant="bordered" onClick={() => window.location.reload()}>Retry</Button></div> : visibleInvitations.length === 0 ? (
           <div className="mt-4">
             <EmptyState
               compact
               description={
                 invitations.length === 0
                   ? "Staff invitations will appear here once you create a link."
-                  : `There are no ${historyFilter.toLowerCase()} invitations right now.`
+                  : `No invitations match this search and status filter.`
               }
               title={
                 invitations.length === 0 ? "No invitations yet" : "No results"
@@ -283,7 +293,7 @@ export function InvitationManager({
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-line-subtle overflow-hidden rounded-sm border border-line-subtle">
-            {visibleInvitations.map((invitation) => {
+            {pageInvitations.map((invitation) => {
               const status = inviteStatus(invitation);
               const canManage = status === "Pending" || status === "Expired";
               const statusStyle = STATUS_STYLES[status];
@@ -302,8 +312,10 @@ export function InvitationManager({
                         {invitation.email}
                       </p>
                       <p className="mt-1 text-xs leading-5 text-muted">
-                        {roleLabel(invitation.role)}, link was valid until{" "}
-                        {formatDate(invitation.expires_at)}
+                        {roleLabel(invitation.role)} | Created {formatDate(invitation.created_at)}
+                      </p><p className="mt-1 text-xs text-muted">
+                        {status === "Accepted" ? "Accepted " : status === "Revoked" ? "Revoked " : status === "Expired" ? "Expired " : "Expires "}
+                        {formatDate(invitation.accepted_at ?? invitation.revoked_at ?? invitation.expires_at)}
                       </p>
                     </div>
                   </div>
@@ -320,25 +332,9 @@ export function InvitationManager({
                     </span>
                     {canManage && (
                       <>
-                        <Button
-                          disabled={isWorking}
-                          onClick={() =>
-                            runRowAction(resendInvitation, invitation.id)
-                          }
-                          variant="bordered"
-                        >
-                          Resend
-                        </Button>
+                        <Popconfirm title="Generate a new link?" description="The previous link will stop working. Copy and share the new link; no email will be sent." okText="Generate new link" onConfirm={() => runRowAction(resendInvitation, invitation)}><Button disabled={isWorking} variant="bordered">Generate new link</Button></Popconfirm>
                         {status === "Pending" && (
-                          <Button
-                            disabled={isWorking}
-                            onClick={() =>
-                              runRowAction(revokeInvitation, invitation.id)
-                            }
-                            variant="danger"
-                          >
-                            Revoke
-                          </Button>
+                          <Popconfirm title={"Revoke invitation for " + invitation.email + "?"} description="This invitation link will stop working." okText="Revoke invitation" okButtonProps={{danger: true}} onConfirm={() => runRowAction(revokeInvitation, invitation)}><Button disabled={isWorking} variant="danger">Revoke</Button></Popconfirm>
                         )}
                       </>
                     )}
@@ -348,6 +344,7 @@ export function InvitationManager({
             })}
           </ul>
         )}
+        {!loadError && visibleInvitations.length > 10 && <Pagination className="mt-4" current={currentPage} pageSize={10} total={visibleInvitations.length} showSizeChanger={false} onChange={setPage} />}
       </SurfaceCard>
     </div>
   );

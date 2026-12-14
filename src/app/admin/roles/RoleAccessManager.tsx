@@ -84,16 +84,18 @@ function RoleGrantEditor({
   }
 
   return (
-    <form className="flex min-w-[320px] items-end gap-2" onSubmit={submit}>
+    <form className="grid min-w-64 gap-3" onSubmit={submit}>
       <FormSelect
         control={control}
         label={`Add a role to ${account.email}`}
+        id={`grant-role-${account.profile_id}`}
+        visuallyHiddenLabel
         name="role"
         options={availableRoles.map((role) => ({ label: ROLE_LABELS[role], value: role }))}
         required
       />
       <Button
-        className="mb-px shrink-0"
+        className="justify-self-start"
         disabled={isSubmitting}
         loading={isSubmitting}
         type="submit"
@@ -141,8 +143,9 @@ export function RoleAccessManager({
   }
 
   return (
-    <section className="space-y-5">
+    <section className="min-w-0 space-y-5">
       {contextHolder}
+      <details className="rounded-lg border border-line bg-panel-muted p-4 text-sm text-ink"><summary className="cursor-pointer font-semibold">Role permissions and removal rules</summary><ul className="mt-3 space-y-2"><li>Applicant: manages personal applications and submitted records.</li><li>DepEd employee: retains Ranking Up access.</li><li>Document reviewer: reviews submitted documents.</li><li>Human resources: manages postings, criteria, school heads, and schedules.</li><li>School Head: manages the school review roster; HR controls this assignment.</li><li>ASDS: views applications and PDS records.</li><li>SDS: reviews applicants and makes hiring decisions.</li><li>Super Administrator: manages invitations and account access.</li><li>Retired evaluator: this workspace is no longer active.</li></ul><p className="mt-3 text-muted">Every account must retain one role. You cannot remove your own Super Administrator role. School Head assignments must be changed by HR. DepEd employee and retired evaluator access cannot be granted directly here.</p></details>
       <div className="max-w-md">
         <FormInput
           control={control}
@@ -152,31 +155,33 @@ export function RoleAccessManager({
           type="search"
         />
       </div>
-      <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-        <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+      <div className="max-w-full overflow-x-auto rounded-lg border border-line bg-panel">
+        <table className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm">
           <thead className="bg-panel-muted text-xs uppercase tracking-wide text-muted">
             <tr>
-              <th className="px-4 py-3 font-semibold">Account</th>
-              <th className="px-4 py-3 font-semibold">Default workspace</th>
-              <th className="px-4 py-3 font-semibold">Granted roles</th>
-              <th className="px-4 py-3 font-semibold">Add role</th>
+              <th scope="col" className="w-1/5 px-4 py-3 font-semibold">Account</th>
+              <th scope="col" className="w-1/5 px-4 py-3 font-semibold">Default workspace</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Granted roles</th>
+              <th scope="col" className="w-72 px-4 py-3 font-semibold">Add role</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {filteredAccounts.map((account) => (
               <tr className="align-top" key={account.profile_id}>
-                <td className="px-4 py-4 font-medium text-ink">{account.email}</td>
+                <td className="break-all px-4 py-4 font-medium text-ink">{account.email}</td>
                 <td className="px-4 py-4 text-muted">{labelForRole(account.default_role)}</td>
                 <td className="px-4 py-4">
                   <div className="flex max-w-[420px] flex-wrap items-center gap-2">
                     {account.roles.map((value) => {
                       const role = normalizeRole(value);
                       const canRemove = role !== null
+                        && role !== "DEPED_EMPLOYEE"
+                        && role !== "EVALUATOR"
                         && role !== "SCHOOL_HEAD"
                         && account.roles.length > 1
                         && !(account.profile_id === currentProfileId && role === "SUPER_ADMIN");
                       return (
-                        <div className="inline-flex items-center gap-1" key={value}>
+                        <div className="inline-flex max-w-full items-center gap-1" key={value}>
                           <span
                             className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
                               role === "SUPER_ADMIN"

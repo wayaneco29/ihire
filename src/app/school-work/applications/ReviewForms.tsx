@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { message as toast } from "antd";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -42,12 +43,14 @@ export function CriterionScoreForm({
   criterionTitle,
   maximumPoints,
   existingPoints,
+  disabledReason,
 }: Readonly<{
   applicationId: string;
   criterionId: string;
   criterionTitle: string;
   maximumPoints: number;
   existingPoints: number | null;
+  disabledReason?: string;
 }>) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -68,7 +71,7 @@ export function CriterionScoreForm({
   });
 
   function submit(values: ScoreValues) {
-    if (values.points === null) return;
+    if (disabledReason || values.points === null) return;
     setMessage(null);
     startTransition(async () => {
       const result = await submitSchoolCriterionScore({
@@ -88,11 +91,17 @@ export function CriterionScoreForm({
 
   return (
     <div className="mt-4 w-full space-y-3 rounded-sm bg-primary-light dark:bg-panel p-4">
+      {disabledReason && (
+        <p className="text-sm text-muted" role="status">
+          {disabledReason}
+        </p>
+      )}
       {savedPoints !== null && !isEditing ? (
         <>
           <FormInput
             control={form.control}
             label={`Your score for ${criterionTitle}`}
+            id={`criterion-score-${criterionId}`}
             name="points"
             type="number"
             min={0}
@@ -106,6 +115,7 @@ export function CriterionScoreForm({
           <Button
             type="button"
             variant="bordered"
+            disabled={Boolean(disabledReason)}
             onClick={() => {
               setMessage(null);
               form.reset({ points: savedPoints });
@@ -120,17 +130,21 @@ export function CriterionScoreForm({
           <FormInput
             control={form.control}
             label={`Your score for ${criterionTitle}`}
+            id={`criterion-score-${criterionId}`}
             name="points"
             type="number"
             min={0}
             max={maximumPoints}
             step="0.01"
             required
-            disabled={pending}
+            disabled={pending || Boolean(disabledReason)}
             hint={`Maximum ${maximumPoints.toFixed(2)} points`}
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending || !form.formState.isValid}>
+            <Button
+              type="submit"
+              disabled={pending || Boolean(disabledReason) || !form.formState.isValid}
+            >
               {pending
                 ? "Saving…"
                 : savedPoints === null
@@ -243,37 +257,38 @@ export function SchoolHeadDecisionForm({
 }: Readonly<{ applicationId: string; canQualify: boolean }>) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState<{
-    text: string;
-    success: boolean;
-  } | null>(null);
+  const [messageApi, contextHolder] = toast.useMessage();
   const form = useForm<DecisionValues>({
     resolver: yupResolver(decisionSchema),
     defaultValues: {
-      result: canQualify ? "QUALIFIED" : "NOT_QUALIFIED",
+      result: undefined,
       remarks: "",
     },
     mode: "onChange",
   });
 
   function submit(values: DecisionValues) {
-    setMessage(null);
+
     startTransition(async () => {
       const result = await submitSchoolHeadDecision({
         applicationId,
         ...values,
       });
-      setMessage({ text: result.message, success: result.success });
+      if (result.success) messageApi.success(result.message);
+      else messageApi.error(result.message);
       if (result.success) router.refresh();
     });
   }
 
   return (
     <form className="mt-4 space-y-3" onSubmit={form.handleSubmit(submit)}>
+      {contextHolder}
       <FormSelect
         control={form.control}
         label="School Head decision"
         name="result"
+        placeholder="Choose a decision"
+        disabled={pending}
         options={[
           { label: "Qualified", value: "QUALIFIED", disabled: !canQualify },
           { label: "Not Qualified", value: "NOT_QUALIFIED" },
@@ -286,16 +301,6 @@ export function SchoolHeadDecisionForm({
         name="remarks"
         maxLength={2000}
       />
-      {message && (
-        <p
-          className={
-            message.success ? "text-sm text-success" : "text-sm text-danger"
-          }
-          role="status"
-        >
-          {message.text}
-        </p>
-      )}
       <Button type="submit" disabled={pending || !form.formState.isValid}>
         {pending ? "Saving…" : "Record decision"}
       </Button>
@@ -308,11 +313,13 @@ export function SchoolDocumentReviewButton({
   documentId,
   documentType,
   canVerify,
+  disabledReason,
 }: Readonly<{
   applicationId: string;
   documentId: string;
   documentType: string;
   canVerify: boolean;
+  disabledReason?: string;
 }>) {
   const [isOpen, setIsOpen] = useState(false);
   const loadPreview = useCallback(
@@ -337,13 +344,17 @@ export function SchoolDocumentReviewButton({
           onClose={() => setIsOpen(false)}
           title={documentType}
         >
-          {canVerify && (
+          {canVerify ? (
             <VerifySchoolDocumentButton
               applicationId={applicationId}
               documentId={documentId}
               onSuccess={() => setIsOpen(false)}
             />
-          )}
+          ) : disabledReason ? (
+            <p className="mt-4 rounded-sm border border-line-subtle bg-panel p-4 text-sm text-muted" role="status">
+              {disabledReason}
+            </p>
+          ) : null}
         </DocumentPreviewModal>
       )}
     </>

@@ -11,7 +11,7 @@ export default async function InvitationsPage() {
   const admin = await getAdminContext();
   if (!admin) redirect("/");
 
-  const { data } = await admin.supabase
+  const { data, error } = await admin.supabase
     .from("invitations")
     .select("id, email, role, created_at, expires_at, accepted_at, revoked_at")
     .order("created_at", { ascending: false });
@@ -24,7 +24,7 @@ export default async function InvitationsPage() {
           title="Staff invitations"
           description="Invite staff with a one-time link. Links are not sent by email."
         />
-        <InvitationManager invitations={data ?? []} />
+        <InvitationManager invitations={data ?? []} loadError={Boolean(error)} />
       </div>
     </AppShell>
   );

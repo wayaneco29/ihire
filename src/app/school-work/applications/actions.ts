@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { getSchoolWorkspaceContext } from "@/lib/auth/server";
 
+function scheduleError(message: string) {
+  if (message.includes("HR must set an evaluation start date")) return "HR must set an evaluation start date before school reviews can begin.";
+  if (message.includes("evaluation start date has not been reached")) return "School reviews open on the evaluation start date. Please return then.";
+  return null;
+}
+
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
 
@@ -23,6 +29,8 @@ export async function submitSchoolCriterionScore(input: {
     p_points: input.points,
   });
   if (error) {
+    const scheduleMessage = scheduleError(error.message);
+    if (scheduleMessage) return { success: false, message: scheduleMessage };
     const message = error.message.includes("criterion is not assigned")
       ? "This criterion is not assigned to your account."
       : error.message.includes("criterion maximum")
@@ -57,7 +65,7 @@ export async function submitSchoolPhysicalDocumentFinding(input: {
     p_finding: input.finding,
     p_remarks: input.remarks.trim() || null,
   });
-  if (error) return { success: false, message: "The physical document finding could not be saved. Refresh and try again." };
+  if (error) return { success: false, message: scheduleError(error.message) ?? "The physical document finding could not be saved. Refresh and try again." };
   revalidatePath(`/school-work/applications/${input.applicationId}`);
   revalidatePath(`/applicant/applications/${input.applicationId}`);
   return { success: true, message: "Physical document finding saved." };
@@ -81,7 +89,11 @@ export async function submitSchoolHeadDecision(input: {
     p_remarks: input.remarks.trim() || null,
   });
   if (error) {
-    const message = error.message.includes("central document reviews")
+    const scheduleMessage = scheduleError(error.message);
+    if (scheduleMessage) return { success: false, message: scheduleMessage };
+    const message = error.message.includes("All hiring slots have been filled")
+      ? "All hiring slots are filled. Contact HR before recording a decision."
+      : error.message.includes("central document reviews")
       ? "Complete central online verification of required documents before qualifying this applicant."
       : error.message.includes("school physical document findings")
         ? "Verify all required physical originals as legitimate before qualifying this applicant."
