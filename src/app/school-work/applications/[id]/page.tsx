@@ -313,7 +313,7 @@ export default async function SchoolApplicationReviewPage({
         backLabel="School workload"
         actions={
           <WorkflowStatusTag
-            status={getNonHrApplicationStatusForDisplay(application.status)}
+            status={workspace.isHead ? application.status : getNonHrApplicationStatusForDisplay(application.status)}
           />
         }
       />

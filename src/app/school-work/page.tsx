@@ -36,7 +36,7 @@ export default async function SchoolWorkPage() {
       applicantNumber: row.applicant_number,
       jobTitle: row.job_title,
       positionTitle: row.position_title,
-      status: getNonHrApplicationStatusForDisplay(row.application_status),
+      status: workspace.isHead ? row.application_status : getNonHrApplicationStatusForDisplay(row.application_status),
       appliedAt: row.applied_at,
     };
     grouped.set(row.application_id, current);

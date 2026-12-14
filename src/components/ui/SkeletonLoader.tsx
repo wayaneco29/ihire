@@ -134,7 +134,7 @@ function DashboardSkeleton({ rows }: { rows: number }) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Panel className="space-y-4 p-5" key={index}>
+          <Panel className="space-y-4 p-6" key={index}>
             <Pulse className="h-4 w-2/5" />
             <Pulse className="h-8 w-1/3" />
             <Pulse className="h-3 w-3/5" />
@@ -142,14 +142,14 @@ function DashboardSkeleton({ rows }: { rows: number }) {
         ))}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,0.8fr)]">
-        <Panel>
+        <Panel className="p-6">
           <div className="mb-3 space-y-3">
             <Pulse className="h-5 w-2/5" />
             <Pulse className="h-4 w-3/5" />
           </div>
           <RepeatedRows rows={rows} />
         </Panel>
-        <Panel>
+        <Panel className="p-6">
           <Pulse className="mb-5 h-5 w-3/5" />
           <div className="space-y-5">
             {Array.from({ length: 4 }, (_, index) => (
@@ -210,7 +210,7 @@ function CardsSkeleton({ rows }: { rows: number }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {Array.from({ length: rows }, (_, index) => (
-          <Panel className="space-y-4" key={index}>
+          <Panel className="space-y-4 p-6" key={index}>
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <Pulse className="h-5 w-3/5" />
@@ -233,7 +233,7 @@ function CardsSkeleton({ rows }: { rows: number }) {
 
 function FormSkeleton({ rows }: { rows: number }) {
   return (
-    <Panel className="space-y-7">
+    <Panel className="space-y-7 p-6">
       {Array.from({ length: rows }, (_, sectionIndex) => (
         <div
           className="space-y-5 border-b border-line-subtle pb-6 last:border-b-0 last:pb-0"
@@ -264,7 +264,7 @@ function FormSkeleton({ rows }: { rows: number }) {
 function DetailSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <Panel>
+      <Panel className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex-1 space-y-3">
             <Pulse className="h-7 w-2/5" />
@@ -281,7 +281,7 @@ function DetailSkeleton({ rows }: { rows: number }) {
           ))}
         </div>
       </Panel>
-      <Panel>
+      <Panel className="p-6">
         <Pulse className="mb-5 h-5 w-2/5" />
         <RepeatedRows rows={rows} />
       </Panel>
@@ -298,7 +298,7 @@ function DetailSkeleton({ rows }: { rows: number }) {
 function SplitDetailSkeleton() {
   return (
     <>
-      <Panel className="flex items-start gap-4">
+      <Panel className="flex items-start gap-4 p-6">
         <Pulse className="size-11 shrink-0 rounded-full" />
         <div className="flex-1 space-y-3">
           <Pulse className="h-5 w-2/5" />
@@ -308,7 +308,7 @@ function SplitDetailSkeleton() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.8fr)]">
         <div className="space-y-5">
           {Array.from({ length: 3 }, (_, index) => (
-            <Panel className="space-y-4" key={index}>
+            <Panel className="space-y-4 p-6" key={index}>
               <Pulse className="h-5 w-2/5" />
               <Pulse className="h-4 w-full" />
               <Pulse className="h-4 w-5/6" />
@@ -336,7 +336,7 @@ function SplitDetailSkeleton() {
 function DocumentsSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <Panel className="p-4">
+      <Panel className="p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
             <div className="flex items-center gap-3" key={index}>
@@ -349,7 +349,7 @@ function DocumentsSkeleton({ rows }: { rows: number }) {
           ))}
         </div>
       </Panel>
-      <Panel className="p-4 flex flex-wrap items-center justify-between gap-4">
+      <Panel className="p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex-1 space-y-2">
           <Pulse className="h-5 w-2/5" />
           <Pulse className="h-4 w-4/5" />
@@ -358,7 +358,7 @@ function DocumentsSkeleton({ rows }: { rows: number }) {
       </Panel>
       <div className="space-y-4">
         {Array.from({ length: rows }, (_, index) => (
-          <Panel className="p-4 flex flex-wrap items-center gap-4" key={index}>
+          <Panel className="p-6 flex flex-wrap items-center gap-4" key={index}>
             <Pulse className="size-10 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1 space-y-2">
               <Pulse className="h-4 w-2/5" />
@@ -378,7 +378,7 @@ function QueueSkeleton({ rows }: { rows: number }) {
     <>
       <div className="grid gap-3 sm:grid-cols-3">
         {Array.from({ length: 3 }, (_, index) => (
-          <Panel className="space-y-3 p-5" key={index}>
+          <Panel className="space-y-3 p-6" key={index}>
             <Pulse className="h-3 w-2/5" />
             <Pulse className="h-7 w-1/3" />
           </Panel>
@@ -413,7 +413,7 @@ function QueueSkeleton({ rows }: { rows: number }) {
 function ScheduleSkeleton() {
   return (
     <>
-      <Panel>
+      <Panel className="p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-3">
             <Pulse className="h-5 w-44" />
@@ -431,7 +431,7 @@ function ScheduleSkeleton() {
           ))}
         </div>
       </Panel>
-      <Panel>
+      <Panel className="p-6">
         <Pulse className="mb-4 h-5 w-2/5" />
         <RepeatedRows rows={3} />
       </Panel>
@@ -442,7 +442,7 @@ function ScheduleSkeleton() {
 function ReviewSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <Panel className="flex flex-wrap items-center justify-between gap-4">
+      <Panel className="flex p-6 flex-wrap items-center justify-between gap-4">
         <div className="flex flex-1 items-center gap-3">
           <Pulse className="size-10 shrink-0 rounded-sm" />
           <div className="flex-1 space-y-2">
@@ -452,7 +452,7 @@ function ReviewSkeleton({ rows }: { rows: number }) {
         </div>
         <Pulse className="h-8 w-28 rounded-full" />
       </Panel>
-      <Panel className="space-y-5">
+      <Panel className="space-y-5 p-6">
         <Pulse className="h-5 w-2/5" />
         <div className="grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, index) => (
@@ -463,7 +463,7 @@ function ReviewSkeleton({ rows }: { rows: number }) {
           ))}
         </div>
       </Panel>
-      <Panel className="space-y-4">
+      <Panel className="space-y-4 p-6">
         <div className="flex flex-wrap justify-between gap-3">
           <Pulse className="h-5 w-2/5" />
           <Pulse className="h-9 w-28 rounded-md" />
@@ -478,7 +478,7 @@ function ProfileSkeleton({ rows }: { rows: number }) {
   return (
     <>
       {Array.from({ length: rows }, (_, sectionIndex) => (
-        <Panel className="p-4 space-y-5" key={sectionIndex}>
+        <Panel className="p-6 space-y-5" key={sectionIndex}>
           <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
             <Pulse className="size-9 shrink-0 rounded-sm" />
             <div className="flex-1 space-y-2">

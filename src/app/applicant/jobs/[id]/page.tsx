@@ -69,9 +69,9 @@ export default async function ApplicantJobDetailPage({
     );
   }
   const existingApplications = applications ?? [];
-  const initialSchoolId = existingApplications.find(
-    (application) => application.school_id,
-  )?.school_id ?? "";
+  const initialSchoolId =
+    existingApplications.find((application) => application.school_id)
+      ?.school_id ?? "";
   const acceptingApplications = isPostingOpenForApplications(job, nowMs);
   const postingDisplayStatus = acceptingApplications
     ? "OPEN"
@@ -577,12 +577,12 @@ export default async function ApplicantJobDetailPage({
               </section>
             )}
 
-            <section className="border-t border-line-subtle pt-5">
+            <section className="pt-5">
               <div className="w-full space-y-5">
                 {!acceptingApplications ? (
                   <p className="text-sm text-muted">
-                    This posting is closed and no longer accepts new applications
-                    or resubmissions.
+                    This posting is closed and no longer accepts new
+                    applications or resubmissions.
                   </p>
                 ) : !applicant.profile.has_submitted_pds ? (
                   <Link
@@ -633,8 +633,8 @@ export default async function ApplicantJobDetailPage({
                   />
                 ) : (
                   <p className="text-sm text-muted">
-                    You have already applied for every position available in this
-                    posting.
+                    You have already applied for every position available in
+                    this posting.
                   </p>
                 )}
               </div>
