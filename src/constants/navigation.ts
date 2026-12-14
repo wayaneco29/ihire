@@ -41,6 +41,12 @@ const publicNavigation: NavigationSection[] = [
         icon: DocumentTextIcon,
         available: true,
       },
+      {
+        label: "Applicant workflow",
+        href: "/workflow",
+        icon: ClipboardDocumentCheckIcon,
+        available: true,
+      },
     ],
   },
 ];
@@ -61,6 +67,12 @@ const roleNavigation: Record<UserRole, NavigationSection[]> = {
           label: "Browse jobs",
           href: "/applicant/jobs",
           icon: MagnifyingGlassIcon,
+          available: true,
+        },
+        {
+          label: "Applicant workflow",
+          href: "/workflow",
+          icon: ClipboardDocumentCheckIcon,
           available: true,
         },
         {
