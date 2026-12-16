@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { notFound, redirect } from "next/navigation";
 import {
   ApplicationCriteriaPoints,
@@ -15,6 +16,11 @@ import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-
 import { areRequiredDocumentsVerified } from "@/utils/required-document-review";
 import { ApplicationEvaluationPanel } from "../components/ApplicationEvaluationPanel";
 import { ApplicationCriterionScoresForm } from "../components/ApplicationCriterionScoresForm";
+
+export const metadata = createPageMetadata(
+  "Application evaluation",
+  "Review applicant qualifications and record evaluation ratings.",
+);
 
 export default async function EvaluatorApplicationReviewPage({
   params,

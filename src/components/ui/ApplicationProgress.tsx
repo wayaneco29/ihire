@@ -33,7 +33,11 @@ function getApplicationStage(status: string) {
 }
 
 function getStageLabel(stage: string, status: string, index: number) {
-  if (index === 3 && ["NOT_QUALIFIED", "REJECTED"].includes(status)) {
+  if (index === 3 && status === "NOT_QUALIFIED") {
+    return "Not qualified";
+  }
+
+  if (index === 3 && status === "REJECTED") {
     return "Rejected";
   }
 
@@ -76,11 +80,11 @@ export function ApplicationProgress({
                 aria-hidden="true"
                 className={`h-1.5 rounded-full ${
                   isUnsuccessful && isCurrent
-                    ? "bg-brand-crimson"
+                    ? "bg-danger"
                     : isCurrent && status !== "HIRED"
                       ? "bg-brand-gold"
                     : isCurrent || isComplete
-                      ? "bg-primary"
+                      ? "bg-success"
                       : "bg-line"
                 }`}
                 key={stage}
@@ -119,7 +123,7 @@ export function ApplicationProgress({
           className="absolute left-[10%] right-[10%] top-1.25 hidden h-px bg-line sm:block"
         >
           <span
-            className={`block h-full ${isUnsuccessful ? "bg-danger" : "bg-primary"}`}
+            className="block h-full bg-success"
             style={{ width: progressWidth }}
           />
         </li>
@@ -130,7 +134,7 @@ export function ApplicationProgress({
             status === "HIRED" ||
             (status === "SUBMITTED" && index === 0);
           const markerClass = isComplete
-            ? "border-primary bg-primary"
+            ? "border-success bg-success"
             : isCurrent
               ? isUnsuccessful
                 ? "border-danger bg-panel ring-2 ring-danger/20"

@@ -1,6 +1,12 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSchoolWorkspaceContext } from "@/lib/auth/server";
+
+export const metadata = createPageMetadata(
+  "Role access update",
+  "View changes to your evaluator access and school review workspace.",
+);
 
 export default async function RetiredEvaluatorPage() {
   const workspace = await getSchoolWorkspaceContext();

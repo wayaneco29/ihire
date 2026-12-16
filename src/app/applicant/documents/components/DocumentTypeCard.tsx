@@ -12,6 +12,7 @@ import { EDUCATION_LEVEL_OPTIONS } from "@/constants/pds-options";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { formatDate } from "@/utils/format-date";
 import { getEffectiveDocument } from "@/utils/effective-document";
+import { matchesDocumentStatusFilter } from "@/utils/document-status-filter";
 import { createClient } from "@/lib/supabase/client";
 import { DocumentUploadForm } from "./DocumentUploadForm";
 
@@ -142,13 +143,7 @@ export function DocumentTypeCard({
           `${document.certificate_title ?? ""} ${recordLabel.toLocaleLowerCase()} ${document.version} ${linkedTraining} ${document.training_hours ?? ""} ${formatDate(document.uploaded_at)}`
             .toLocaleLowerCase()
             .includes(query);
-        const matchesStatus =
-          statusFilter === "ALL" ||
-          (statusFilter === "FOR_REVIEW" &&
-            ["PENDING", "FOR_REVIEW", "REJECTED", "FOR_RESUBMISSION"].includes(
-              document.status,
-            )) ||
-          document.status === statusFilter;
+        const matchesStatus = matchesDocumentStatusFilter(document.status, statusFilter);
         return matchesSearch && matchesStatus;
       });
   }, [documents, recordLabel, search, statusFilter, trainingTitles]);
@@ -184,9 +179,7 @@ export function DocumentTypeCard({
       (document) => document.supersededByVersion === null,
     );
     const forReviewCount = currentDocuments.filter((document) =>
-      ["PENDING", "FOR_REVIEW", "REJECTED", "FOR_RESUBMISSION"].includes(
-        document.status,
-      ),
+      document.status === "FOR_REVIEW",
     ).length;
     const metricTotal = currentDocuments.reduce(
       (total, document) => total + (document.training_hours ?? 0),
@@ -200,12 +193,13 @@ export function DocumentTypeCard({
     };
 
     return (
-      <section aria-label={name} id={id}>
+      <section aria-label={name} className="scroll-mt-24" id={id}>
+        {contextHolder}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3">
           <div>
             <h2 className="text-lg font-semibold text-primary">{name}</h2>
             <p className="mt-1 text-sm text-muted">
-              Optional. Hours count toward your Training score.
+              Optional. Add certificates to support your Training score; hours are subject to verification.
             </p>
           </div>
           <Button
@@ -229,7 +223,7 @@ export function DocumentTypeCard({
             <dd className="text-2xl font-semibold leading-none text-primary">
               {metricTotal}
             </dd>
-            <dt className="mt-1 text-xs text-muted">total hours</dt>
+            <dt className="mt-1 text-xs text-muted">uploaded hours</dt>
           </div>
           <div>
             <dd className="text-2xl font-semibold leading-none text-primary">
@@ -239,7 +233,7 @@ export function DocumentTypeCard({
           </div>
         </dl>
 
-        <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 py-4">
           <label className="sr-only" htmlFor={`${id}-search`}>
             Search {recordLabel.toLowerCase()}s
           </label>
@@ -264,7 +258,9 @@ export function DocumentTypeCard({
             }}
             options={[
               { key: "ALL", value: "ALL", label: "All" },
-              { key: "FOR_REVIEW", value: "FOR_REVIEW", label: "For review" },
+              { key: "NEEDS_CORRECTION", value: "NEEDS_CORRECTION", label: "Needs correction" },
+              { key: "PENDING", value: "PENDING", label: "Ready to submit" },
+              { key: "FOR_REVIEW", value: "FOR_REVIEW", label: "Awaiting review" },
               { key: "VERIFIED", value: "VERIFIED", label: "Verified" },
             ]}
             value={statusFilter}
@@ -309,8 +305,8 @@ export function DocumentTypeCard({
                   </span>{" "}
                   hrs
                 </span>
-                <div className="col-span-2 col-start-2 flex items-center justify-end gap-2 sm:contents">
-                  <div className="flex items-center gap-2">
+                <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <WorkflowStatusTag status={document.status} />
                     <Button
                       disabled={pending}
@@ -334,6 +330,7 @@ export function DocumentTypeCard({
                   </div>
                 </div>
               </div>
+              {document.remarks && <div className="mt-3 rounded-lg border border-line bg-panel-muted p-3 text-sm"><p className="font-semibold text-ink">Reviewer feedback</p><p className="mt-1 whitespace-pre-wrap break-words text-muted">{document.remarks}</p></div>}
             </li>
           ))}
           {!visibleDocuments.length && (
@@ -413,19 +410,28 @@ export function DocumentTypeCard({
   return (
     <section
       aria-label={name}
-      className="flex flex-col gap-3 border-b border-line-subtle py-3 sm:flex-row sm:items-center sm:gap-4"
+      className="grid scroll-mt-24 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line-subtle py-6 last:border-b-0 lg:grid-cols-[auto_minmax(0,1fr)_auto]"
       id={id}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-panel-muted text-primary">
         <DocumentTextIcon aria-hidden="true" className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">{name}</p>
-        <p className="mt-0.5 text-xs text-muted">{latestSummary}</p>
+        <h3 className="text-base font-semibold leading-6 text-ink">{name}</h3>
+        <p className="mt-1 text-xs leading-5 text-muted">{latestSummary}</p>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          {!latest ? "Upload a clear, complete copy to get started."
+            : ["REJECTED", "FOR_RESUBMISSION"].includes(latest.status) ? "This upload needs correction. Read the review feedback before replacing it."
+            : latest.status === "PENDING" ? "Uploaded and ready. Use Submit all for review to send this file."
+            : latest.status === "FOR_REVIEW" ? "Awaiting verification. No action is needed while the reviewer checks this file."
+            : latest.status === "VERIFIED" ? "Verified and ready for your applications."
+            : "Check the latest review status for this file."}
+        </p>
+        {latest?.remarks && <div className="mt-3 rounded-lg border border-line bg-panel-muted p-3 text-sm"><p className="font-semibold text-ink">Reviewer feedback</p><p className="mt-1 whitespace-pre-wrap break-words text-muted">{latest.remarks}</p></div>}
         {previousVerifiedDocument && latest && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="text-xs text-primary">
-              Approved version {previousVerifiedDocument.version}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-status-ok-fg/20 bg-status-ok-bg p-3">
+            <p className="text-sm text-status-ok-fg">
+              Active verified copy: version {previousVerifiedDocument.version}
               {activeEducationLabel
                 ? ` (Highest education: ${activeEducationLabel})`
                 : ""}{" "}
@@ -460,11 +466,11 @@ export function DocumentTypeCard({
           </a>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+      <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:max-w-56 lg:justify-end lg:self-start">
         {latest ? (
-          <WorkflowStatusTag status={latest.status} />
+          <div className="flex flex-wrap items-center gap-2">{previousVerifiedDocument && <span className="text-xs text-muted">Replacement:</span>}<WorkflowStatusTag status={latest.status} label={latest.status === "PENDING" ? "Ready to submit" : latest.status === "FOR_REVIEW" ? "Awaiting review" : ["REJECTED", "FOR_RESUBMISSION"].includes(latest.status) ? "Needs correction" : undefined} /></div>
         ) : (
-          <span className="text-xs text-muted">Not submitted</span>
+          <span className="rounded-full bg-panel-muted px-3 py-1 text-xs font-medium text-muted">Not uploaded</span>
         )}
         {latest && (
           <Button
@@ -484,7 +490,7 @@ export function DocumentTypeCard({
             variant="filled"
             className="text-sm!"
           >
-            {!latest ? "Upload" : "Replace"}
+            {!latest ? "Upload document" : ["REJECTED", "FOR_RESUBMISSION"].includes(latest.status) ? "Upload correction" : "Upload new version"}
           </Button>
         )}
       </div>

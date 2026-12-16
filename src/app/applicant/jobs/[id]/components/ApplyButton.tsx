@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert } from "antd";
+import { Alert, Modal } from "antd";
 import { useForm, useWatch } from "react-hook-form";
 import { FormSelect } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
-import { formatExperienceMonths } from "@/utils/calculate-public-teaching-experience";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
 import { applyToJob } from "../../actions";
@@ -42,12 +41,16 @@ type PositionOption = {
 
 export function ApplyButton({
   jobId,
+  pdsVersion,
+  documentReadiness,
   positions,
   schools,
   initialSchoolId = "",
   initialPositionIds = [],
 }: {
   jobId: string;
+  pdsVersion: { id: string; version: number } | null;
+  documentReadiness: { status: string; required_document_count: number; verified_required_count: number };
   positions: PositionOption[];
   schools: Array<{ id: string; name: string; district: string }>;
   initialSchoolId?: string;
@@ -55,6 +58,7 @@ export function ApplyButton({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const form = useForm<ApplicationValues>({
     resolver: yupResolver(applicationSchema),
     defaultValues: {
@@ -72,7 +76,6 @@ export function ApplyButton({
       name: "positionIds",
     }) ?? [];
 
-  console.log(positions);
   const positionOptions = positions.map((position) => {
     const canResubmit = position.application
       ? isDocumentComplianceRejection(
@@ -110,7 +113,13 @@ export function ApplyButton({
   );
   async function submit(values: ApplicationValues) {
     setError(null);
-    const result = await applyToJob(jobId, values);
+    let result;
+    try {
+      result = await applyToJob(jobId, values, pdsVersion?.id);
+    } catch {
+      setError("Your application could not be submitted. Please try again.");
+      return;
+    }
 
     if (!result.success) {
       setError(result.message);
@@ -146,7 +155,7 @@ export function ApplyButton({
     : "Apply to selected positions";
 
   return (
-    <form className="w-full space-y-3" onSubmit={form.handleSubmit(submit)}>
+    <form className="w-full space-y-3" onSubmit={form.handleSubmit(() => { setError(null); setReviewOpen(true); })}>
       {schools.length === 0 && (
         <Alert
           message="The school directory is unavailable. Contact HR before submitting your application."
@@ -291,8 +300,27 @@ export function ApplyButton({
         type="submit"
         variant="filled"
       >
-        {submitLabel}
+        Review application
       </Button>
+      <Modal title="Confirm your application" open={reviewOpen} width={640}
+        onCancel={() => { if (!form.formState.isSubmitting) setReviewOpen(false); }}
+        closable={!form.formState.isSubmitting} keyboard={!form.formState.isSubmitting}
+        mask={{ closable: !form.formState.isSubmitting }}
+        footer={<div className="flex flex-wrap justify-end gap-3">
+          <Button type="button" variant="bordered" disabled={form.formState.isSubmitting} onClick={() => setReviewOpen(false)}>Back to editing</Button>
+          <Button type="button" variant="filled" loading={form.formState.isSubmitting} disabled={form.formState.isSubmitting || !pdsVersion}
+            onClick={() => { void form.handleSubmit(submit)(); }}>{submitLabel}</Button>
+        </div>}>
+        <p className="mb-4 text-sm leading-6 text-muted">Check the school and positions before submitting. Each selected position has its own application and review status.</p>
+        <dl className="space-y-4 rounded-lg bg-panel-muted p-4 text-sm">
+          <div><dt className="text-muted">School applying to</dt><dd className="mt-1 font-semibold text-ink">{schools.find((school) => school.id === selectedSchoolId)?.name ?? "School unavailable"}</dd></div>
+          <div><dt className="text-muted">Positions</dt><dd><ul className="mt-1 list-disc space-y-1 pl-5">{selectedPositions.map((position) => <li key={position.id}>{formatPositionLabel(position.title, position.application_type?.name ?? "")}{position.application ? " (resubmission)" : ""}</li>)}</ul></dd></div>
+          <div><dt className="text-muted">Submitted Personal Data Sheet</dt><dd className="mt-1 font-semibold">{pdsVersion ? `Version ${pdsVersion.version}` : "No submitted PDS available"}</dd></div>
+          <div><dt className="text-muted">Required documents</dt><dd className="mt-1">{documentReadiness.verified_required_count} of {documentReadiness.required_document_count} types verified.</dd><dd className="mt-2"><WorkflowStatusTag status={documentReadiness.status} /></dd></div>
+        </dl>
+        <p className="mt-4 text-sm leading-6 text-muted">Documents awaiting review can support an application. Estimated scores are provisional; your final outcome depends on verification and evaluation.</p>
+        {error && <Alert title={error} type="error" showIcon className="mt-4" />}
+      </Modal>
     </form>
   );
 }

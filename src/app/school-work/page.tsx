@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -6,6 +7,11 @@ import { getSchoolWorkspaceContext } from "@/lib/auth/server";
 import type { PublicEnums } from "@/types/database-enums";
 import { getNonHrApplicationStatusForDisplay } from "@/utils/non-hr-application-status";
 import { SchoolWorkTable } from "./SchoolWorkTable";
+
+export const metadata = createPageMetadata(
+  "School review workload",
+  "Track application reviews and pending tasks for your school.",
+);
 
 export default async function SchoolWorkPage() {
   const workspace = await getSchoolWorkspaceContext();

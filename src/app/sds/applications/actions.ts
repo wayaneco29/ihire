@@ -66,6 +66,7 @@ export async function hireApplicant(applicationId: string, remarks: string) {
   revalidatePath("/applicant/applications");
   revalidatePath(`/applicant/applications/${applicationId}`);
   revalidatePath("/applicant/dashboard");
+  revalidatePath("/applicant", "layout");
   return {
     success: true,
     message:

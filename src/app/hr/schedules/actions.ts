@@ -79,6 +79,7 @@ async function updateJobEvaluationSchedule(
   revalidatePath("/applicant/applications");
   revalidatePath("/applicant/applications/[id]", "page");
   revalidatePath("/applicant/dashboard");
+  revalidatePath("/applicant", "layout");
 
   return {
     success: true,

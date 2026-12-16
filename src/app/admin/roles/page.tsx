@@ -1,9 +1,15 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSuperAdminContext } from "@/lib/auth/server";
 import { RoleAccessManager } from "./RoleAccessManager";
+
+export const metadata = createPageMetadata(
+  "Account roles",
+  "Manage account roles and recruitment workspace access.",
+);
 
 export default async function AdminRoleAccessPage() {
   const admin = await getSuperAdminContext();

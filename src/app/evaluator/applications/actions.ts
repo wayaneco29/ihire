@@ -108,6 +108,7 @@ export async function submitApplicationEvaluation(input: {
   revalidatePath("/hr/dashboard");
   revalidatePath("/hr/postings");
   revalidatePath(`/hr/postings/${application.job_id}`);
+  revalidatePath("/applicant", "layout");
   return {
     success: true,
     message: "Applicant qualified and forwarded to HR for ranking.",
@@ -277,6 +278,7 @@ export async function submitApplicationCriterionScores(input: {
   revalidatePath(`/applicant/applications/${input.applicationId}`);
   revalidatePath("/applicant/applications");
   revalidatePath("/applicant/dashboard");
+  revalidatePath("/applicant", "layout");
   const { data: scoredApplication } = await evaluator.supabase
     .from("v_anonymized_applicants")
     .select("application_status")

@@ -12,6 +12,7 @@ type ApplyResult =
 export async function applyToJob(
   jobId: string,
   input: unknown,
+  expectedPdsVersionId?: string,
 ): Promise<ApplyResult> {
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) {
     return { success: false, message: "This job posting is not available." };
@@ -39,6 +40,15 @@ export async function applyToJob(
   }
   if (!applicant.profile.has_submitted_pds) {
     return { success: false, message: "Submit your PDS before applying to a job." };
+  }
+
+  if (expectedPdsVersionId) {
+    const latestPds = await applicant.supabase.from("pds_versions").select("id")
+      .eq("applicant_id", applicant.applicant.id).eq("status", "SUBMITTED")
+      .order("version_no", { ascending: false }).limit(1).maybeSingle();
+    if (latestPds.error || latestPds.data?.id !== expectedPdsVersionId) {
+      return { success: false, message: "Your submitted PDS has changed or could not be checked. Refresh and review your application again." };
+    }
   }
 
   const { data: documentStatus, error: documentStatusError } =

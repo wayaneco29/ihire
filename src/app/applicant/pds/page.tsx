@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -31,6 +32,11 @@ function PdsUnavailable() {
     </>
   );
 }
+
+export const metadata = createPageMetadata(
+  "Personal Data Sheet",
+  "Complete and update your Personal Data Sheet for recruitment applications.",
+);
 
 export default async function ApplicantPdsPage() {
   const applicant = await getApplicantContext();

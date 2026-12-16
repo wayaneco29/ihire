@@ -27,17 +27,14 @@ export function SubmitDocumentsButton({
   }
 
   return (
-    <div className="mt-6 rounded-xl border border-primary/20 bg-primary-light/40 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+    <div aria-busy={pending} className="mt-5 rounded-xl border border-primary/20 bg-primary-light/40 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
       <div>
         <h2 className="text-sm font-semibold text-ink">
-          Ready to submit your documents?
+          {pendingCount} {pendingCount === 1 ? "file is" : "files are"} ready for review
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Submit all {pendingCount} uploaded document
-          {pendingCount === 1 ? "" : "s"} to the Document Reviewer. They will
-          remain editable until verified. Pending documents are automatically
-          submitted at midnight Philippine time, even if you close your browser.
-          Submit now to send them sooner.
+          Send your uploads now to start verification. Otherwise, pending files
+          are sent automatically at midnight Philippine time.
         </p>
         {message && (
           <Alert

@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { averageScore } from "@/utils/scoring";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
@@ -31,6 +32,11 @@ function daysUntilDeadline(deadline: string, now: number) {
   );
   return Math.round((deadlineDay - todayDay) / 86_400_000);
 }
+
+export const metadata = createPageMetadata(
+  "HR posting details",
+  "Review a job posting, its applicants, and recruitment progress.",
+);
 
 export default async function HrPostingDetailPage({
   params,

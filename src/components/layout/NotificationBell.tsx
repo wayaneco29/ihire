@@ -26,7 +26,7 @@ export function NotificationBell() {
 
   async function openNotifications(nextOpen: boolean) {
     setOpen(nextOpen);
-    if (nextOpen && notifications.length === 0) await refreshNotifications();
+    if (nextOpen) await refreshNotifications();
   }
 
   async function openNotification(id: string, link: string | null) {

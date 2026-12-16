@@ -1,9 +1,15 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
+
+export const metadata = createPageMetadata(
+  "Applicant notifications",
+  "Read updates about your applications, documents, and recruitment activities.",
+);
 
 export default async function ApplicantNotificationsPage({
   searchParams,

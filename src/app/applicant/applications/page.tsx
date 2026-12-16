@@ -1,9 +1,15 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { ApplicationList } from "./components/ApplicationList";
+
+export const metadata = createPageMetadata(
+  "My applications",
+  "Track submitted applications and review their current status.",
+);
 
 export default async function ApplicantApplicationsPage() {
   const applicant = await getApplicantContext();
@@ -31,6 +37,7 @@ export default async function ApplicantApplicationsPage() {
           title: string;
           evaluation_scheduled_at: string | null;
         }>,
+        error: null,
       };
   const jobs = jobsResponse.data ?? [];
   const jobsById = new Map(jobs.map((job) => [job.id, job]));
@@ -99,7 +106,7 @@ export default async function ApplicantApplicationsPage() {
         description={summary}
         title="Your applications"
       />
-      {error || positionsResponse.error ? (
+      {error || jobsResponse.error || positionsResponse.error ? (
         <div
           className="mt-7 rounded-sm border border-danger/20 bg-danger/10 p-5 text-sm text-danger"
           role="alert"

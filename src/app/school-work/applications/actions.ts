@@ -43,6 +43,7 @@ export async function submitSchoolCriterionScore(input: {
   revalidatePath(`/school-work/applications/${input.applicationId}`);
   revalidatePath("/school-work");
   revalidatePath(`/applicant/applications/${input.applicationId}`);
+  revalidatePath("/applicant", "layout");
   return { success: true, message: "Your score has been saved." };
 }
 
@@ -68,6 +69,7 @@ export async function submitSchoolPhysicalDocumentFinding(input: {
   if (error) return { success: false, message: scheduleError(error.message) ?? "The physical document finding could not be saved. Refresh and try again." };
   revalidatePath(`/school-work/applications/${input.applicationId}`);
   revalidatePath(`/applicant/applications/${input.applicationId}`);
+  revalidatePath("/applicant", "layout");
   return { success: true, message: "Physical document finding saved." };
 }
 
@@ -109,6 +111,7 @@ export async function submitSchoolHeadDecision(input: {
   revalidatePath(`/applicant/applications/${input.applicationId}`);
   revalidatePath("/applicant/applications");
   revalidatePath("/hr/postings");
+  revalidatePath("/applicant", "layout");
   return { success: true, message: input.result === "QUALIFIED" ? "Applicant marked Qualified." : "Applicant marked Not Qualified." };
 }
 

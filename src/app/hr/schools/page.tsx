@@ -1,8 +1,14 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getHrContext } from "@/lib/auth/server";
 import { SchoolDirectory } from "./SchoolDirectory";
+
+export const metadata = createPageMetadata(
+  "Schools and school heads",
+  "Manage the school directory and school head assignments.",
+);
 
 export default async function HrSchoolsPage({
   searchParams,

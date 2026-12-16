@@ -113,15 +113,7 @@ export function ApplicationList({
                         />
                       </div>
                       <div className="flex min-h-9 items-center sm:w-32">
-                        {[
-                          "QUALIFIED",
-                          "HIRED",
-                          "NOT_QUALIFIED",
-                          "NOT_SELECTED",
-                          "REJECTED",
-                        ].includes(application.status) && (
-                          <WorkflowStatusTag status={application.status} />
-                        )}
+                        <WorkflowStatusTag status={application.status} />
                       </div>
                       <div className="flex justify-end">
                         <Link

@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/metadata";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { RegisterForm } from "./components/RegisterForm";
 
-export const metadata: Metadata = { title: "Account registration" };
 export const dynamic = "force-dynamic";
+
+export const metadata = createPageMetadata(
+  "Account registration",
+  "Create an applicant account to apply for career opportunities with the Division of Southern Leyte.",
+  { publicPage: true },
+);
 
 export default async function RegisterPage() {
   let schoolOptions: Array<{ label: string; value: string }> = [];

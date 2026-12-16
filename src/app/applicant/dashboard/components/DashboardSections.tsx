@@ -46,7 +46,11 @@ export function DashboardSections({
   unreadCount: number;
 }) {
   const pendingDocuments = documents.filter((document) =>
-    ["PENDING", "FOR_REVIEW", "FOR_RESUBMISSION"].includes(document.status),
+    document.status === "FOR_REVIEW",
+  ).length;
+  const unsubmittedDocuments = documents.filter((document) => document.status === "PENDING").length;
+  const actionRequiredDocuments = documents.filter((document) =>
+    ["REJECTED", "FOR_RESUBMISSION"].includes(document.status),
   ).length;
   const verifiedDocuments = documents.filter(
     (document) => document.status === "VERIFIED",
@@ -115,6 +119,8 @@ export function DashboardSections({
             <h2 className="text-lg font-bold text-ink">Documents</h2>
             <p className="mt-1 text-xs text-muted">
               {pendingDocuments} latest uploads waiting for review
+              {unsubmittedDocuments > 0 ? `, ${unsubmittedDocuments} awaiting submission` : ""}
+              {actionRequiredDocuments > 0 ? `, ${actionRequiredDocuments} needing correction` : ""}
               {documentStatus
                 ? `, ${documentStatus.verified_required_count} of ${documentStatus.required_document_count} required document types approved.`
                 : `, ${verifiedDocuments} latest uploads verified.`}

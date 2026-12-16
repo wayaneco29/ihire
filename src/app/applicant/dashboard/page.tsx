@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -6,7 +7,13 @@ import { getApplicantContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { DashboardSections } from "./components/DashboardSections";
+
+export const metadata = createPageMetadata(
+  "Applicant dashboard",
+  "Track your applications, upcoming activities, and recruitment progress.",
+);
 
 export default async function ApplicantDashboardPage() {
   const applicant = await getApplicantContext();
@@ -36,8 +43,7 @@ export default async function ApplicantDashboardPage() {
       .from("documents")
       .select("id, document_type_id, status, uploaded_at, version")
       .eq("applicant_id", applicant.applicant.id)
-      .order("uploaded_at", { ascending: false })
-      .limit(100),
+      .order("version", { ascending: false }),
     applicant.supabase
       .from("v_applicant_document_status")
       .select("required_document_count, verified_required_count")
@@ -105,6 +111,12 @@ export default async function ApplicantDashboardPage() {
       : "Position not recorded",
   }));
 
+  if (applicationsResult.error || jobsResult.error || positionsResult.error ||
+      documentsResult.error || typesResult.error || documentStatusResult.error ||
+      notificationsResult.error || unreadNotificationsResult.error) {
+    return <EmptyState title="Dashboard temporarily unavailable" description="Your latest workspace data could not be loaded. Refresh the page to try again." />;
+  }
+
   const documentTypes = new Map(
     (typesResult.data ?? []).map((type) => [type.id, type.name] as const),
   );
@@ -163,9 +175,9 @@ export default async function ApplicantDashboardPage() {
           : latestApplication.status === "NOT_SELECTED"
             ? `You were not selected for ${latestApplication.jobTitle} because all hiring slots were filled.`
             : latestApplication.status === "REJECTED"
-              ? `Your application for ${latestApplication.jobTitle} was not selected.`
+              ? `Your application for ${latestApplication.jobTitle} was rejected.`
               : latestApplication.status === "ASSESSMENT_SCORED"
-                  ? `Your assessment for ${latestApplication.jobTitle} has been scored. The evaluator's decision is pending.`
+                  ? `Your assessment for ${latestApplication.jobTitle} has been scored. The School Head's decision is pending.`
                   : latestApplication.evaluation_scheduled_at
                     ? `Evaluation for ${latestApplication.jobTitle} is scheduled for ${formatPhilippineDateTime(latestApplication.evaluation_scheduled_at)}.`
                     : `Your application for ${latestApplication.jobTitle} is in progress.`;
@@ -175,7 +187,7 @@ export default async function ApplicantDashboardPage() {
         HIRED: "Hired",
         QUALIFIED: "Qualified",
         NOT_QUALIFIED: "Not qualified",
-        REJECTED: "Not selected",
+        REJECTED: "Rejected",
         NOT_SELECTED: "Not selected",
         ASSESSMENT_SCORED: "Assessment scored",
         UNDER_EVALUATION: "Under evaluation",

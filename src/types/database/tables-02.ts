@@ -252,6 +252,7 @@ export type InvitationsTable = {
 
 export type JobPostingsTable = {
     Row: {
+        draft_data: Json | null;
         scoring_locked_at: string | null;
         "created_at": string;
         "deadline": string | null;
@@ -269,6 +270,7 @@ export type JobPostingsTable = {
     ComputedFields: never;
     Insert: {
         scoring_locked_at?: string | null;
+        draft_data?: Json | null;
         "created_at"?: string;
         "deadline"?: string | null;
         "description": string;
@@ -284,6 +286,7 @@ export type JobPostingsTable = {
     };
     Update: {
         scoring_locked_at?: string | null;
+        draft_data?: Json | null;
         "created_at"?: string;
         "deadline"?: string | null;
         "description"?: string;

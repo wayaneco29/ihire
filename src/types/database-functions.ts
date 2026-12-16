@@ -2,6 +2,7 @@ import type { PublicEnums } from "./database-enums";
 import type { Json } from "./database-json";
 
 export type PublicFunctions = {
+    save_job_posting_draft: { Args: { p_job_id: string | null; p_data: Json }; Returns: string };
     get_my_school_workspace: { Args: Record<PropertyKey, never>; Returns: { school_id: string; school_name: string; is_head: boolean; school_roles: string[] }[] };
     assign_school_head: { Args: { p_school_id: string; p_head_profile_id: string | null }; Returns: boolean };
     set_school_role_member: { Args: { p_profile_id: string; p_school_role: string }; Returns: boolean };

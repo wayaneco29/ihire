@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppShell } from "@/components/layout/AppShell";
 import { getAdminContext } from "@/lib/auth/server";
 import { InvitationManager } from "./components/InvitationManager";
 
-export const metadata: Metadata = { title: "Staff invitations" };
+export const metadata = createPageMetadata(
+  "Staff invitations",
+  "Invite staff and manage access to the recruitment workspace.",
+);
 
 export default async function InvitationsPage() {
   const admin = await getAdminContext();

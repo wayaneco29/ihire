@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { TableEmptyState } from "@/components/ui/TableEmptyState";
@@ -5,6 +6,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantContext } from "@/lib/auth/server";
 import { JobListClient } from "./components/JobListClient";
 import { getJobDescriptionText } from "@/utils/job-description";
+
+export const metadata = createPageMetadata(
+  "Browse jobs",
+  "Browse available positions and application requirements in the Division of Southern Leyte.",
+);
 
 export default async function ApplicantJobsPage() {
   await connection();

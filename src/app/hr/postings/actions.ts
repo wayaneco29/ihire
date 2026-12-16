@@ -7,9 +7,29 @@ import type { Json } from "@/types/database-json";
 import { scoringPublicationError } from "@/utils/scoring-schema";
 import { serializeRequirements } from "@/utils/job-requirements";
 import { sanitizeJobDescriptionHtml } from "@/utils/sanitize-job-description";
-import { postingSchema, type HiringTrack } from "./schema";
+import { postingSchema, postingDraftSchema, type HiringTrack } from "./schema";
 
 type ActionResult = { success: boolean; message: string; jobId?: string };
+
+export async function saveJobPostingDraft(jobId: string | null, input: unknown): Promise<ActionResult> {
+  const hr = await getHrContext();
+  if (!hr) return { success: false, message: "HR access is required." };
+  if (jobId && !/^[0-9a-f-]{36}$/i.test(jobId)) return { success: false, message: "Posting unavailable." };
+  try {
+    const values = await postingDraftSchema.validate(input, { abortEarly: false, stripUnknown: true });
+    values.description = sanitizeJobDescriptionHtml(values.description);
+    const { data, error } = await hr.supabase.rpc("save_job_posting_draft", {
+      p_job_id: jobId,
+      p_data: { ...values, status: "DRAFT" } as unknown as Json,
+    });
+    if (error || !data) return { success: false, message: error?.code === "22023" ? error.message : "The draft could not be saved. Try again." };
+    revalidatePath("/hr/postings");
+    revalidatePath(`/hr/postings/${data}/edit`);
+    return { success: true, message: "Draft saved. Complete the remaining details before publishing.", jobId: data };
+  } catch (error) {
+    return { success: false, message: validationMessage(error) };
+  }
+}
 
 function validationMessage(error: unknown) {
   return error instanceof ValidationError
@@ -271,5 +291,6 @@ export async function updateJobPosting(
   revalidatePath(`/hr/postings/${jobId}`);
   revalidatePath("/applicant/jobs");
   revalidatePath("/applicant/jobs/" + jobId);
+  revalidatePath("/applicant", "layout");
   return { success: true, message: "Job posting updated.", jobId: data };
 }

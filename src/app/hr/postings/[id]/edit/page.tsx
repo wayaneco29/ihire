@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { notFound, redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -13,6 +14,12 @@ import {
 } from "@/utils/job-requirements";
 import { sanitizeJobDescriptionHtml } from "@/utils/sanitize-job-description";
 import { formatPhilippineDateInput } from "@/utils/philippine-time";
+import { postingDraftSchema } from "../../schema";
+
+export const metadata = createPageMetadata(
+  "Edit job posting",
+  "Update job posting details, requirements, and scoring rules.",
+);
 
 export default async function EditPostingPage({
   params,
@@ -26,10 +33,18 @@ export default async function EditPostingPage({
     "Describe the opportunity, choose the roles it covers, and set how applicants can respond.";
   const { data: posting, error } = await hr.supabase
     .from("job_postings")
-    .select("id, title, description, requirements, requirements_items, slots, status, deadline, evaluation_scheduled_at, scoring_locked_at")
+    .select("id, title, description, requirements, requirements_items, slots, status, deadline, evaluation_scheduled_at, scoring_locked_at, draft_data")
     .eq("id", id)
     .maybeSingle();
   if (error || !posting) notFound();
+  let draft = null;
+  if (posting.status === "DRAFT" && posting.draft_data) {
+    try {
+      draft = await postingDraftSchema.validate(posting.draft_data, { stripUnknown: true });
+    } catch {
+      return <EmptyState title="Draft could not be loaded" description="The saved draft needs attention. Contact HR support before replacing it." />;
+    }
+  }
   const { data: requirementsPdf } = await hr.supabase.storage
     .from(JOB_REQUIREMENTS_BUCKET)
     .createSignedUrl(getJobRequirementsPdfPath(id), 3600);
@@ -198,6 +213,7 @@ export default async function EditPostingPage({
             minimum_total_points: link.minimum_total_points,
           })),
           scoringLockedAt: posting.scoring_locked_at,
+          ...(draft ?? {}),
           requirementsPdfUrl: requirementsPdf?.signedUrl ?? null,
         }}
       />

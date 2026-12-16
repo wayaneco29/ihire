@@ -1,7 +1,13 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getApplicantReviewDocuments } from "@/lib/document-reviewer/documents";
 import { ApplicantDocumentReviewList } from "../../documents/components/ApplicantDocumentReviewList";
+
+export const metadata = createPageMetadata(
+  "Applicant document review",
+  "Review and verify the supporting documents submitted by an applicant.",
+);
 
 export default async function ApplicantDocumentReviewPage({
   params,

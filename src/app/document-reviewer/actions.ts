@@ -236,5 +236,6 @@ export async function submitDocumentReview(input: {
   revalidatePath(
     `/document-reviewer/applicants/${encodeURIComponent(document.applicant_number)}`,
   );
+  revalidatePath("/applicant", "layout");
   return { success: true, message: "Document review saved." };
 }

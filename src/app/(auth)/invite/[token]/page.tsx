@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/metadata";
 import { Alert } from "antd";
 import Link from "next/link";
 import { BrandMark } from "@/components/layout/BrandMark";
@@ -7,10 +7,10 @@ import { getInvitePreview } from "@/lib/invitations";
 import { InviteAccountReady } from "../components/InviteAccountReady";
 import { AcceptInviteForm } from "./components/AcceptInviteForm";
 
-export const metadata: Metadata = {
-  title: "Accept staff invitation",
-  robots: { index: false, follow: false },
-};
+export const metadata = createPageMetadata(
+  "Accept staff invitation",
+  "Accept your staff invitation to the Division of Southern Leyte Recruitment Portal.",
+);
 
 export default async function InvitePage({
   params,

@@ -1,12 +1,12 @@
+import { ApplicationOverview } from "./components/ApplicationOverview";
+import { createPageMetadata } from "@/lib/metadata";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { getApplicantContext } from "@/lib/auth/server";
-import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import { formatPositionLabel } from "@/utils/format-position-track";
-import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { isDocumentComplianceRejection } from "@/utils/application-resubmission";
 import { averageScore, isAutomaticCriterion } from "@/utils/scoring";
 import {
@@ -22,6 +22,11 @@ import {
   ApplicationTimeline,
   type ApplicationEvent,
 } from "./components/ApplicationTimeline";
+
+export const metadata = createPageMetadata(
+  "My application details",
+  "Review your application status, submitted documents, and evaluation progress.",
+);
 
 export default async function ApplicantApplicationDetailPage({
   params,
@@ -60,10 +65,10 @@ export default async function ApplicantApplicationDetailPage({
       : null;
 
   const [
-    { data: job },
+    { data: job, error: jobError },
     { data: selectedSchool, error: selectedSchoolError },
-    { data: evaluations },
-    { data: decision },
+    { data: evaluations, error: evaluationsError },
+    { data: decision, error: decisionError },
     { data: position, error: positionError },
     { data: postingApplications, error: postingApplicationsError },
   ] = await Promise.all([
@@ -106,11 +111,8 @@ export default async function ApplicantApplicationDetailPage({
       .order("applied_at", { ascending: false }),
   ]);
   const evaluationScheduledAt = job?.evaluation_scheduled_at ?? null;
-  const showEvaluationScheduleNotice =
-    evaluationScheduledAt !== null &&
-    ["SUBMITTED", "UNDER_EVALUATION"].includes(application.status);
 
-  if (positionError) {
+  if (positionError || jobError || evaluationsError || decisionError) {
     return (
       <EmptyState
         description="Refresh the page to try loading this application again."
@@ -413,16 +415,78 @@ export default async function ApplicantApplicationDetailPage({
     });
   }
 
+  const positionLabel = resolvedPosition
+    ? formatPositionLabel(resolvedPosition.title, resolvedPosition.application_type?.name ?? "")
+    : resolvedPositionId ? "Position unavailable" : "Position not recorded";
+  const schoolLabel = selectedSchoolError
+    ? "School details unavailable"
+    : application.school_id ? selectedSchool?.name ?? "Selected school unavailable" : "School not recorded";
+  const scoresComplete = !criteriaUnavailable && criteriaRows.length > 0 &&
+    criteriaRows.every((row) => row.earnedStatus === "scored" && row.earnedPoints !== null);
+
   return (
-    <div className="mx-auto">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title={job?.title ?? "Application details"}
-        description="Review history and score for this application."
+        description="Your latest status, next steps, and evaluation record."
         backHref="/applicant/applications"
         backLabel="Your applications"
-        actions={<WorkflowStatusTag status={application.status} />}
       />
-
+      <ApplicationOverview
+        applicationId={application.id}
+        jobId={application.job_id}
+        status={application.status}
+        reason={application.status_reason}
+        position={positionLabel}
+        school={schoolLabel}
+        schoolDetails={selectedSchool ? [
+          selectedSchool.district,
+          "IAD " + selectedSchool.iad,
+          selectedSchool.school_code ? "School code " + selectedSchool.school_code : null,
+        ].filter(Boolean).join(" / ") : null}
+        appliedAt={application.applied_at}
+        evaluationAt={evaluationScheduledAt}
+        nowMs={requestNowMs}
+        canResubmit={canResubmit}
+        specialOrder={specialOrder?.error ? "unavailable" : specialOrder?.data ? "available" : "pending"}
+      />
+      {application.position_id === null && linkedPositionIds.length > 1 && (
+        <p className="mt-4 rounded-lg border border-line bg-panel p-4 text-sm text-muted" role="status">
+          This application is missing its saved position. Please contact HR to verify it; you do not need to reapply.
+        </p>
+      )}
+      <nav aria-label="Application sections" className="mt-5 flex flex-wrap gap-2">
+        <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href="#application-scores">Evaluation scores</a>
+        <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href="#status-timeline-heading">Application history</a>
+        <Link className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href={"/applicant/jobs/" + application.job_id}>View job posting</Link>
+      </nav>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <section id="application-scores" aria-label="Evaluation scores" className="scroll-mt-24 overflow-hidden rounded-xl border border-line bg-panel">
+          <ApplicationProvisionalTotal
+            rows={criteriaRows}
+            unavailable={criteriaUnavailable}
+            title={scoresComplete ? "Recorded total" : "Provisional total"}
+            note={scoresComplete
+              ? "These are the points currently recorded for this application. Your application status shows the decision."
+              : "Only scored criteria are included. Pending criteria are not final zero scores; this total can change as review continues."}
+          />
+          <div className="p-5 sm:p-6">
+            <ApplicationCriteriaPoints
+              rows={criteriaRows}
+              unavailable={criteriaUnavailable}
+              unavailableMessage={criteriaUnavailableMessage}
+              description="See the recorded points for each criterion. Items awaiting review are marked as not scored yet."
+            />
+          </div>
+        </section>
+        <section aria-labelledby="status-timeline-heading" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+          <div className="border-b border-line-subtle pb-4">
+            <h2 id="status-timeline-heading" className="scroll-mt-24 text-lg font-semibold text-ink">Application history</h2>
+            <p className="mt-1 text-sm leading-6 text-muted">Submission, evaluation, and recorded decisions, from earliest to latest.</p>
+          </div>
+          <ApplicationTimeline currentStatus={application.status} events={events} />
+        </section>
+      </div>
       {(positionApplicationRows.length > 1 || postingApplicationsError) && (
         <section
           aria-labelledby="positions-applied-heading"
@@ -433,7 +497,7 @@ export default async function ApplicantApplicationDetailPage({
               className="text-base font-semibold text-ink"
               id="positions-applied-heading"
             >
-              Positions you applied for
+              Other positions in this posting
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted">
               Each position has its own application status and review history.
@@ -494,162 +558,6 @@ export default async function ApplicantApplicationDetailPage({
         </section>
       )}
 
-      {showEvaluationScheduleNotice && evaluationScheduledAt && (
-        <section
-          aria-atomic="true"
-          aria-live="polite"
-          className="mt-5 flex items-start gap-4 rounded-sm border border-warning/30 bg-warning/10 p-4 sm:p-5"
-          role="status"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-panel text-warning"
-          >
-            <CalendarDaysIcon className="size-6" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink">
-              Evaluation scheduled for this job posting
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-ink">
-              Every school evaluating this job follows the same schedule. The date is{" "}
-              <time dateTime={evaluationScheduledAt}>
-                {formatPhilippineDateTime(evaluationScheduledAt)}
-              </time>.
-            </p>
-          </div>
-        </section>
-      )}
-
-      {application.status === "REJECTED" && application.status_reason && (
-        <section
-          aria-labelledby="application-closed-reason"
-          className="mt-5 rounded-sm border border-warning/30 bg-warning/10 p-4 sm:p-5"
-        >
-          <h2
-            className="text-sm font-semibold text-ink"
-            id="application-closed-reason"
-          >
-            Application update
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-ink">
-            {application.status_reason}
-          </p>
-          {canResubmit && (
-            <Link
-              className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              href={`/applicant/jobs/${application.job_id}`}
-            >
-              Resubmit application
-            </Link>
-          )}
-        </section>
-      )}
-
-      <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.8fr)] lg:gap-10">
-        <div className="rounded-md border border-line bg-panel p-6 shadow-none">
-          <ApplicationCriteriaPoints
-            rows={criteriaRows}
-            unavailable={criteriaUnavailable}
-            unavailableMessage={criteriaUnavailableMessage}
-          />
-        </div>
-        <aside className="grid gap-6 rounded-md border border-line bg-panel shadow-none">
-          {application.status === "HIRED" && (
-            <section className="px-6 pt-6">
-              <h2 className="font-semibold text-ink">Special Order</h2>
-              {specialOrder?.data ? (
-                <a
-                  className="mt-2 inline-block font-medium text-primary underline"
-                  href={`/applicant/applications/${id}/special-order`}
-                >
-                  Download Special Order
-                </a>
-              ) : (
-                <p className="mt-2 text-sm text-muted">
-                  {specialOrder?.error
-                    ? "Special Order availability could not be checked. Refresh to try again."
-                    : "Your Special Order will be available here once SDS saves it."}
-                </p>
-              )}
-            </section>
-          )}
-          <ApplicationProvisionalTotal
-            rows={criteriaRows}
-            unavailable={criteriaUnavailable}
-          />
-          <section aria-labelledby="school-heading" className="px-6">
-            <h2 className="text-xs font-medium text-muted" id="school-heading">
-              School selected for this application
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink">
-              {selectedSchoolError
-                ? "School details unavailable"
-                : application.school_id
-                  ? selectedSchool?.name ?? "Selected school unavailable"
-                  : "School not recorded"}
-            </p>
-            {selectedSchool && (
-              <p className="mt-1 text-sm text-muted">
-                {[
-                  `IAD ${selectedSchool.iad}`,
-                  selectedSchool.district,
-                  selectedSchool.school_code
-                    ? `School code ${selectedSchool.school_code}`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-          </section>
-          <section aria-labelledby="position-heading" className="px-6">
-            <h2
-              className="text-xs font-medium text-muted"
-              id="position-heading"
-            >
-              Position for this application
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink">
-              {resolvedPosition
-                ? formatPositionLabel(
-                    resolvedPosition.title,
-                    resolvedPosition.application_type?.name ?? "",
-                  )
-                : resolvedPositionId
-                  ? "Position unavailable"
-                  : "Position not recorded"}
-            </p>
-            {application.position_id === null &&
-              linkedPositionIds.length > 1 && (
-                <p className="mt-2 text-sm text-muted" role="status">
-                  This application is missing its saved position. Please contact
-                  HR to verify the position on your application.
-                </p>
-              )}
-          </section>
-          <section
-            aria-labelledby="status-timeline-heading"
-            className="px-6 mb-6"
-          >
-            <div className="border-b border-line-subtle pb-4">
-              <h2
-                className="text-lg font-semibold tracking-tight text-ink"
-                id="status-timeline-heading"
-              >
-                Status timeline
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-muted">
-                Updates as your application moves through review.
-              </p>
-            </div>
-            <ApplicationTimeline
-              currentStatus={application.status}
-              events={events}
-            />
-          </section>
-        </aside>
-      </div>
     </div>
   );
 }

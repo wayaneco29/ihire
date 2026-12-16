@@ -29,6 +29,11 @@ export function AuthPageFrame({ children, title, description, mode = "login" }: 
     <ConfigProvider theme={{ token: { colorPrimary: palette.primary, controlHeight: 48, borderRadius: 10 } }}>
       <main className={styles.page}>
         <aside className={styles.introduction} aria-label="Southern Leyte recruitment portal">
+          <div className={styles.decoration} aria-hidden="true">
+            <span className={styles.topArc} />
+            <span className={styles.dotGrid} />
+            <span className={styles.bottomArc} />
+          </div>
           <div className={styles.brand}><BrandMark /></div>
           <div className={styles.message}>
             <h2>Apply once. Follow every step.</h2>

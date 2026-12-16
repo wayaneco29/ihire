@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Alert } from "antd";
+import { Alert, Modal } from "antd";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import {
   FormCheckboxGroup,
@@ -15,8 +15,8 @@ import {
   FormSelect,
 } from "@/components/form";
 import { Button } from "@/components/ui/Button";
-import { createJobPosting, updateJobPosting } from "../actions";
-import { HIRING_TRACKS, postingSchema, type PostingValues } from "../schema";
+import { createJobPosting, updateJobPosting, saveJobPostingDraft } from "../actions";
+import { HIRING_TRACKS, postingSchema, postingDraftSchema, type PostingValues } from "../schema";
 import {
   clearJobEvaluationSchedule,
   saveJobEvaluationSchedule,
@@ -25,7 +25,9 @@ import {
   isFuturePhilippineDate,
   philippineToday,
 } from "@/utils/philippine-time";
-import dayjs from "dayjs";
+import { postingDeadlineInput, postingDeadlineToIso } from "@/utils/posting-deadline";
+import { useUnsavedPosting } from "@/hooks/use-unsaved-posting";
+import { PostingReview } from "./PostingReview";
 import { ScoringProfileEditor } from "@/components/scoring/ScoringProfileEditor";
 import type { ScoringRule } from "@/types/scoring";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -78,6 +80,8 @@ export function PostingForm({
   positions,
 }: Readonly<{ posting?: PostingSeed; positions: PositionOption[] }>) {
   const router = useRouter();
+  const [reviewValues, setReviewValues] = useState<Values | null>(null);
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedPostingId, setSavedPostingId] = useState<string | null>(
@@ -94,7 +98,10 @@ export function PostingForm({
     formState: { isSubmitting, isDirty },
   } = useForm<Values>({
     mode: "onChange",
-    resolver: yupResolver(postingSchema) as Resolver<Values>,
+    resolver: ((values, context, options) => {
+      const resolver = yupResolver(values.status === "DRAFT" ? postingDraftSchema : postingSchema) as Resolver<Values>;
+      return resolver(values, context, options);
+    }) as Resolver<Values>,
     defaultValues: posting
       ? {
           title: posting.title,
@@ -103,7 +110,7 @@ export function PostingForm({
             ? posting.requirements
             : [""],
           slots: posting.slots,
-          deadline: "",
+          deadline: postingDeadlineInput(posting.deadline),
           evaluationScheduledAt: posting.evaluationScheduledAt,
           status: posting.status,
           hiringTrack: posting.hiringTrack,
@@ -157,29 +164,23 @@ export function PostingForm({
     }
   }, [minimumScores, selectedPositionIds, setValue]);
 
-  useEffect(() => {
-    if (!posting?.deadline) return;
-    const date = new Date(posting.deadline);
-    if (!Number.isFinite(date.getTime())) return;
-    const localValue = new Date(
-      date.getTime() - date.getTimezoneOffset() * 60_000,
-    )
-      .toISOString()
-      .slice(0, 16);
-    reset({
-      ...posting,
-      requirements: posting.requirements.length ? posting.requirements : [""],
-      deadline: localValue,
-    });
-  }, [posting, reset]);
+  const hasUnsavedChanges = isDirty || Boolean(requirementsPdf) || removeRequirementsPdf;
+  const allowLeave = useUnsavedPosting(hasUnsavedChanges);
+  const requestReview = handleSubmit((values) => {
+    setError(null);
+    setPreviewOnly(false);
+    setReviewValues(structuredClone(values));
+  });
 
   const submit = handleSubmit(async (values) => {
     setError(null);
     setMessage(null);
     const initialEvaluationSchedule = posting?.evaluationScheduledAt ?? "";
     const evaluationScheduleChanged =
-      values.evaluationScheduledAt !== initialEvaluationSchedule;
+      values.evaluationScheduledAt !== initialEvaluationSchedule ||
+      (posting?.status === "DRAFT" && Boolean(values.evaluationScheduledAt));
     if (
+      values.status !== "DRAFT" &&
       evaluationScheduleChanged &&
       values.evaluationScheduledAt &&
       !isFuturePhilippineDate(values.evaluationScheduledAt)
@@ -190,7 +191,7 @@ export function PostingForm({
 
     const payload = {
       ...values,
-      deadline: values.deadline ? new Date(values.deadline).toISOString() : "",
+      deadline: postingDeadlineToIso(values.deadline),
       scoring: values.positionIds.map((positionId) => ({
         position_id: positionId,
         rules:
@@ -207,9 +208,11 @@ export function PostingForm({
             ?.minimum_total_points ?? null,
       })),
     };
-    const result = savedPostingId
-      ? await updateJobPosting(savedPostingId, payload)
-      : await createJobPosting(payload);
+    const result = values.status === "DRAFT"
+      ? await saveJobPostingDraft(savedPostingId, values)
+      : savedPostingId
+        ? await updateJobPosting(savedPostingId, payload)
+        : await createJobPosting(payload);
     if (!result.success) {
       setError(result.message);
       return;
@@ -249,7 +252,7 @@ export function PostingForm({
       }
     }
 
-    if (evaluationScheduleChanged) {
+    if (values.status !== "DRAFT" && evaluationScheduleChanged) {
       try {
         const scheduleResult = values.evaluationScheduledAt
           ? await saveJobEvaluationSchedule(jobId, {
@@ -271,14 +274,21 @@ export function PostingForm({
     }
 
     setMessage(result.message);
+    setReviewValues(null);
+    reset(values);
+    allowLeave.current = true;
     router.refresh();
-    router.push(posting ? `/hr/postings/${posting.id}` : "/hr/postings");
+    router.push(values.status === "DRAFT" ? "/hr/postings/" + jobId + "/edit" : "/hr/postings/" + jobId);
   });
 
   return (
     <form
       className="overflow-hidden rounded-xl border border-line bg-panel"
-      onSubmit={submit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setValue("status", "OPEN");
+        void requestReview();
+      }}
     >
       <div className="divide-y divide-line-subtle">
         <section
@@ -602,7 +612,8 @@ export function PostingForm({
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <FormInput
                 control={control}
-                label="Available slots"
+                label="Shared hiring slots"
+                hint="Total hires across all positions in this posting, not slots per position."
                 max={10000}
                 min={1}
                 name="slots"
@@ -622,11 +633,14 @@ export function PostingForm({
               />
               <FormDatePicker
                 control={control}
-                label="Application deadline"
+                label="Application deadline (Philippine time)"
+                hint="Applications close at this exact date and time in the Philippines."
+                showTime={{ format: "HH:mm" }}
+                required
                 name="deadline"
-                format="MMMM DD, YYYY"
+                format="MMM DD, YYYY HH:mm"
                 valueFormat="YYYY-MM-DDTHH:mm"
-                disabledDate={(dateMap) => dayjs().isAfter(dateMap)}
+                disabledDate={(date) => date.format("YYYY-MM-DD") < philippineToday()}
               />
             </div>
           </div>
@@ -640,47 +654,37 @@ export function PostingForm({
         )}
       </div>
 
-      <div className="grid gap-5 border-t border-line-subtle bg-panel-muted px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:px-7">
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button
-            disabled={isSubmitting}
-            onClick={() =>
-              router.push(
-                posting ? `/hr/postings/${posting.id}` : "/hr/postings",
-              )
-            }
-            variant="bordered"
-          >
-            Cancel
-          </Button>
-          <Button
-            loading={isSubmitting}
-            onClick={() =>
-              setValue("status", "DRAFT", {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
-            type="submit"
-            variant="bordered"
-          >
-            Save as Draft
-          </Button>
-          <Button
-            loading={isSubmitting}
-            onClick={() =>
-              setValue("status", "OPEN", {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
-            type="submit"
-            variant="filled"
-          >
-            Publish
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-panel-muted px-5 py-4 sm:px-7">
+        <p className="text-sm text-muted">Drafts only need a title. Publishing requires all posting details.</p>
+        <div className="flex flex-wrap gap-3">
+          <Button disabled={isSubmitting} type="button" variant="bordered" onClick={() => {
+            if (hasUnsavedChanges && !window.confirm("Leave without saving your posting changes?")) return;
+            allowLeave.current = true;
+            router.push(posting ? "/hr/postings/" + posting.id : "/hr/postings");
+          }}>Cancel</Button>
+          <Button disabled={isSubmitting} type="button" variant="bordered" onClick={() => {
+            setPreviewOnly(true); setReviewValues(structuredClone(getValues()));
+          }}>Preview posting</Button>
+          {(!posting || (posting.status === "DRAFT" && !posting.scoringLockedAt)) && <Button
+            disabled={isSubmitting} loading={isSubmitting} type="button" variant="bordered"
+            onClick={() => { setValue("status", "DRAFT"); void submit(); }}
+          >Save draft</Button>}
+          <Button disabled={isSubmitting} loading={isSubmitting} type="submit" variant="filled">
+            {posting?.status === "OPEN" ? "Review changes" : "Review and publish"}
           </Button>
         </div>
       </div>
+      <Modal open={reviewValues !== null} title={previewOnly ? "Applicant view preview" : "Review before publishing"}
+        width={840} onCancel={() => { if (!isSubmitting) setReviewValues(null); }}
+        closable={!isSubmitting} keyboard={!isSubmitting} mask={{ closable: !isSubmitting }}
+        footer={<div className="flex flex-wrap justify-end gap-3"><Button type="button" disabled={isSubmitting} variant="bordered" onClick={() => setReviewValues(null)}>Back to editing</Button>
+          {!previewOnly && <Button type="button" loading={isSubmitting} disabled={isSubmitting} variant="filled" onClick={() => { void submit(); }}>
+            {posting?.status === "OPEN" ? "Confirm changes" : "Confirm and publish"}
+          </Button>}</div>}>
+        {error && <Alert title={error} type="error" showIcon className="mb-4" />}
+        {reviewValues && <PostingReview values={reviewValues} positions={positions} locked={Boolean(posting?.scoringLockedAt)}
+          pdfUrl={removeRequirementsPdf || requirementsPdf ? null : posting?.requirementsPdfUrl ?? null} pdfName={requirementsPdf?.name} />}
+      </Modal>
     </form>
   );
 }

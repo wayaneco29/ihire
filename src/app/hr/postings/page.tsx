@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { PlusIcon } from "@heroicons/react/20/solid";
 import { redirect } from "next/navigation";
@@ -28,6 +29,11 @@ function daysUntilDeadline(deadline: string, now: number) {
 
   return Math.round((deadlineDay - todayDay) / 86_400_000);
 }
+
+export const metadata = createPageMetadata(
+  "HR job postings",
+  "Manage job postings and monitor applications for each position.",
+);
 
 export default async function HrPostingsPage() {
   const hr = await getHrContext();

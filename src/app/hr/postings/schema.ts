@@ -108,3 +108,15 @@ export const postingSchema = yup.object({
 });
 
 export type PostingValues = yup.InferType<typeof postingSchema>;
+
+// Drafts retain unfinished content without relaxing the publishing schema.
+export const postingDraftSchema = postingSchema.shape({
+  description: yup.string().max(200_000).default(""),
+  requirements: yup.array().of(yup.string().max(10000).defined()).max(50).default([]),
+  deadline: yup.string().default("").test("draft-deadline", "Choose a valid deadline.",
+    (value) => !value || Number.isFinite(Date.parse(value))),
+  hiringTrack: yup.mixed<HiringTrack>().oneOf([...HIRING_TRACKS]).optional(),
+  positionIds: yup.array().of(yup.string().uuid().required()).default([]),
+  slots: yup.number().transform((value, original) => original === "" || original == null ? 1 : value)
+    .integer().min(1).max(10000).default(1),
+});

@@ -1,8 +1,14 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSchoolWorkspaceContext } from "@/lib/auth/server";
 import { SchoolTeamManager } from "./SchoolTeamManager";
+
+export const metadata = createPageMetadata(
+  "School review team",
+  "Manage school reviewers and application review assignments.",
+);
 
 export default async function SchoolTeamPage() {
   const workspace = await getSchoolWorkspaceContext();

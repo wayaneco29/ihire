@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -13,9 +14,14 @@ import {
 } from "./components/DocumentTypeCard";
 import { SubmitDocumentsButton } from "./components/SubmitDocumentsButton";
 import { PendingDocumentsNavigationGuard } from "./components/PendingDocumentsNavigationGuard";
-import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
+import { DocumentsOverview } from "./components/DocumentsOverview";
 import { formatPhilippineDateTime } from "@/utils/philippine-time";
 import { getEffectiveDocument } from "@/utils/effective-document";
+
+export const metadata = createPageMetadata(
+  "My documents",
+  "Upload and manage supporting documents for your applications.",
+);
 
 export default async function ApplicantDocumentsPage() {
   const applicant = await getApplicantContext();
@@ -192,6 +198,7 @@ export default async function ApplicantDocumentsPage() {
       canReplaceVerifiedDocumentType(type.name),
     );
     if (activeDocument?.status === "VERIFIED") return false;
+    if (["FOR_REVIEW", "PENDING"].includes(typeDocuments[0]?.status ?? "")) return false;
 
     return (
       latestResubmissionByType.has(type.id) ||
@@ -219,11 +226,23 @@ export default async function ApplicantDocumentsPage() {
   const optionalCount = optionalTypes.filter(
     (type) => documentsByType.get(type.id)?.[0],
   ).length;
-  const optionalReviewCount = optionalTypes.filter((type) =>
-    ["PENDING", "FOR_REVIEW", "REJECTED", "FOR_RESUBMISSION"].includes(
-      documentsByType.get(type.id)?.[0]?.status ?? "",
-    ),
-  ).length;
+
+
+  const currentDocumentsForType = (type: (typeof documentTypes)[number]) => {
+    const records = documentsByType.get(type.id) ?? [];
+    return type.name === TRAINING_CERTIFICATE_DOCUMENT_TYPE
+      ? records.filter((record) => record.supersededByVersion === null)
+      : records.slice(0, 1);
+  };
+  const attention = prioritizedDocumentTypes.flatMap((type) => {
+    const records = currentDocumentsForType(type);
+    const missing = type.is_required && records.length === 0;
+    return missing || records.some((record) => ["REJECTED", "FOR_RESUBMISSION"].includes(record.status))
+      ? [{ id: type.id, name: type.name, missing }]
+      : [];
+  });
+  const awaitingReview = prioritizedDocumentTypes.flatMap(currentDocumentsForType)
+    .filter((record) => record.status === "FOR_REVIEW").length;
 
   const renderDocumentType = (
     type: (typeof prioritizedDocumentTypes)[number],
@@ -255,28 +274,27 @@ export default async function ApplicantDocumentsPage() {
   );
 
   return (
-    <div className="mx-auto">
+    <div className="mx-auto max-w-6xl">
       <PendingDocumentsNavigationGuard pendingCount={pendingCount} />
       <PageHeader
-        description="Upload documents, submit them for verification, and track their status."
+        description="Keep your application records ready. See what needs attention, submit your files, and follow each review."
         title="Documents"
       />
       {documentTypes.length ? (
         <>
-          <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel p-4">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">
-                Overall required-document status
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                {documentStatusResult.data.verified_required_count} of{" "}
-                {documentStatusResult.data.required_document_count} required
-                documents verified. Required documents submitted for review also
-                meet the application requirement.
-              </p>
-            </div>
-            <WorkflowStatusTag status={documentStatusResult.data.status} />
-          </section>
+          <DocumentsOverview
+            verified={documentStatusResult.data.verified_required_count}
+            required={documentStatusResult.data.required_document_count}
+            status={documentStatusResult.data.status}
+            attention={attention}
+            awaitingReview={awaitingReview}
+            pending={pendingCount}
+          />
+          <nav aria-label="Document sections" className="mt-5 flex flex-wrap gap-2">
+            {requiredTypes.length > 0 && <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href="#required-documents-heading">Required documents</a>}
+            {optionalTypes.length > 0 && <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href="#optional-documents-heading">Supporting documents</a>}
+            {trainingCertificateType && <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href={"#" + trainingCertificateType.id}>Training certificates</a>}
+          </nav>
           {pendingCount > 0 && (
             <SubmitDocumentsButton pendingCount={pendingCount} />
           )}
@@ -333,10 +351,10 @@ export default async function ApplicantDocumentsPage() {
                   className="text-base font-semibold text-primary"
                   id="required-documents-heading"
                 >
-                  Required
+                  Required documents
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  {requiredCount} documents. {verifiedRequiredCount} verified.
+                  {requiredCount} of {requiredTypes.length} types uploaded. {verifiedRequiredCount} verified.
                 </p>
               </div>
               <ul>
@@ -357,13 +375,10 @@ export default async function ApplicantDocumentsPage() {
                   className="text-base font-semibold text-primary"
                   id="optional-documents-heading"
                 >
-                  Optional
+                  Supporting documents
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  {optionalCount} documents.{" "}
-                  {optionalReviewCount
-                    ? `${optionalReviewCount} waiting for review.`
-                    : "All reviewed."}
+                  {optionalCount} of {optionalTypes.length} types uploaded. Optional records that support your qualifications.
                 </p>
               </div>
               <ul>
@@ -388,6 +403,7 @@ export default async function ApplicantDocumentsPage() {
           />
         </div>
       )}
+      {resubmissionsResult.error && <p className="mt-4 text-sm text-danger" role="alert">Correction deadlines could not be loaded. Refresh to check your latest deadlines.</p>}
       {reviewsResult.error && (
         <p className="mt-4 text-sm text-muted" role="status">
           Review remarks could not be loaded. Your document statuses are still

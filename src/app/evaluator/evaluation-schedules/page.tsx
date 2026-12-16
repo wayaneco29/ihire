@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -16,6 +17,11 @@ type SearchParams = {
   applicantNumber?: string | string[];
   jobId?: string | string[];
 };
+
+export const metadata = createPageMetadata(
+  "Assigned applicants",
+  "View your assigned applicants and evaluation schedules.",
+);
 
 export default async function EvaluationSchedulesPage({
   searchParams,

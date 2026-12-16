@@ -19,5 +19,6 @@ export async function createPdsUpdateDraft(): Promise<NavigationResult> {
   }
 
   revalidatePath("/applicant/pds");
+  revalidatePath("/applicant/dashboard");
   return { success: true, currentStep: 1 };
 }

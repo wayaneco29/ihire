@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { message } from "antd";
+import { Alert, message } from "antd";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -48,6 +48,7 @@ export function RegisterForm({
   const [redirecting, setRedirecting] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
   const [accountReady, setAccountReady] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<RegisterValues>({
     resolver: yupResolver(registerSchema),
     defaultValues: {
@@ -96,20 +97,24 @@ export function RegisterForm({
   }, [isDepedEmployee, setValue]);
 
   function showError(content: string) {
+    setFormError(content);
     void messageApi.error({ content, key: "signup-error", duration: 5 });
   }
 
   function showCodeScreen(next: Challenge) {
     codeForm.reset({ code: "" });
+    // This reads the event time after the signup request, not during render.
+    // eslint-disable-next-line react-hooks/purity
     setNow(Date.now());
+    setFormError(null);
     setChallenge(next);
   }
 
   const sendCode = form.handleSubmit(async (values) => {
+    setFormError(null);
     try {
       const result = await requestApplicantSignupOtp(values);
 
-      console.log(result);
       if (!result.success) return showError(result.message);
       showCodeScreen(result);
     } catch {
@@ -118,7 +123,10 @@ export function RegisterForm({
   });
 
   const verifyCode = codeForm.handleSubmit(async ({ code }) => {
+    // Validate expiry at submission time, independently of the display timer.
+    // eslint-disable-next-line react-hooks/purity
     if (!challenge || resending || Date.now() >= challenge.expiresAt) return;
+    setFormError(null);
 
     try {
       const result = await createApplicantAccount({
@@ -169,8 +177,12 @@ export function RegisterForm({
             ? accountReady
             : challenge
               ? `Enter the six-digit code sent to ${challenge.phoneNumber}. Once verified, you will be signed in automatically.`
-              : "Create your account with a verified Philippine mobile number."} mode="signup">
+              : "Set up your applicant account, then verify your mobile number to get started."} mode="signup">
       {contextHolder}
+      {!accountReady && <ol aria-label="Signup progress" className="mb-6 grid grid-cols-2 gap-4 border-b border-line pb-5 text-sm">
+        <li aria-current={!challenge ? "step" : undefined} className="flex items-center gap-3"><span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full font-semibold ${!challenge ? "bg-primary text-on-primary" : "bg-primary-light text-primary"}`}>1</span><span className={!challenge ? "font-semibold text-ink" : "text-muted"}>Account details</span></li>
+        <li aria-current={challenge ? "step" : undefined} className="flex items-center gap-3"><span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full font-semibold ${challenge ? "bg-primary text-on-primary" : "bg-panel-muted text-muted"}`}>2</span><span className={challenge ? "font-semibold text-ink" : "text-muted"}>Verify mobile</span></li>
+      </ol>}
       {busy && (
         <FormLoading
           message={
@@ -183,11 +195,14 @@ export function RegisterForm({
         />
       )}
       <section hidden={busy}>
-
-
+        {formError && <Alert className="mb-5" title={formError} type="error" showIcon role="alert" />}
         {!accountReady &&
           (!challenge ? (
-            <form className="space-y-5" onSubmit={sendCode}>
+            <form className="space-y-6" onSubmit={sendCode}>
+              <fieldset className="min-w-0">
+                <legend className="text-base font-semibold text-ink">Account and contact details</legend>
+                <p className="mb-4 mt-1 text-sm leading-6 text-muted">Use an email and mobile number you can access. All fields are required.</p>
+                <div className="grid gap-5 min-[1280px]:grid-cols-2">
               <FormInput
                 autoComplete="email"
                 control={form.control}
@@ -213,11 +228,14 @@ export function RegisterForm({
                 disabled={busy}
                 hint="Enter 9 followed by 9 digits after +63."
               />
+                </div>
+                <div className="mt-5 grid gap-5 min-[1280px]:grid-cols-2">
               <FormInput
                 autoComplete="new-password"
                 control={form.control}
                 placeholder="Enter your password"
                 label="Password"
+                hint="Use at least 8 characters."
                 name="password"
                 required
                 type="password"
@@ -232,16 +250,22 @@ export function RegisterForm({
                 type="password"
                 disabled={busy}
               />
+                </div>
+              </fieldset>
+              <fieldset className="min-w-0 border-t border-line pt-5">
+                <legend className="sr-only">Employment information</legend>
+                <h2 className="mb-4 text-base font-semibold text-ink">Employment information</h2>
               <FormRadioYesNo
                 control={form.control}
                 label="Do you currently work for the Department of Education (DepEd)?"
                 name="isDepedEmployee"
                 required
                 disabled={busy}
-                hint="DepEd employees can use this account to apply for ranking-up positions. HR activates school evaluator access by assigning you to your reported school."
+                hint="This helps us show the right application options for you."
               />
               {isDepedEmployee === true && (
-                <>
+                <div className="mt-4 space-y-5 rounded-lg border border-line bg-panel-muted/40 p-4">
+                  <p className="text-sm leading-6 text-muted">Select your current assignment. HR manages school evaluator access separately.</p>
                   <FormSelect
                     control={form.control}
                     label="Which school are you assigned to?"
@@ -274,8 +298,11 @@ export function RegisterForm({
                       ? "No active positions are available. Refresh this page or contact HR."
                       : "Choose your current position from the active HR position list."}
                   />
-                </>
+                </div>
               )}
+              </fieldset>
+              <div className="border-t border-line pt-5">
+                <p className="mb-4 text-sm leading-6 text-muted">Next, we will send a six-digit verification code to your mobile number.</p>
               <Button
                 block
                 type="submit"
@@ -284,6 +311,7 @@ export function RegisterForm({
               >
                 Send verification code
               </Button>
+              </div>
             </form>
           ) : (
             <form className="space-y-5" onSubmit={verifyCode}>
@@ -330,6 +358,7 @@ export function RegisterForm({
                 variant="bordered"
                 onClick={() => {
                   setChallenge(null);
+                  setFormError(null);
                   codeForm.reset();
                 }}
               >

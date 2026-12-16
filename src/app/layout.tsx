@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Bricolage_Grotesque, Public_Sans } from "next/font/google";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { AppProviders } from "./providers";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/metadata";
 import "./globals.css";
 
 const publicSans = Public_Sans({
@@ -20,11 +21,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    default: "Recruitment Portal | Division of Southern Leyte",
+    default: SITE_NAME,
     template: "%s | Recruitment Portal",
   },
-  description:
-    "A recruitment workspace for the Division of Southern Leyte.",
+  description: SITE_DESCRIPTION,
+  applicationName: "Southern Leyte Recruitment Portal",
 };
 
 export default function RootLayout({

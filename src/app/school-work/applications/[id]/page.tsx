@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -43,6 +44,11 @@ function formatFinding(finding: string) {
     .toLocaleLowerCase()
     .replace(/^\w/, (letter) => letter.toLocaleUpperCase());
 }
+
+export const metadata = createPageMetadata(
+  "School application review",
+  "Review applicant qualifications, documents, and evaluation criteria.",
+);
 
 export default async function SchoolApplicationReviewPage({
   params,

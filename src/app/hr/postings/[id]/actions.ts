@@ -32,5 +32,6 @@ export async function closePostingIntake(jobId: string) {
   revalidatePath(`/sds/postings/${jobId}`);
   revalidatePath("/asds/postings");
   revalidatePath(`/asds/postings/${jobId}`);
+  revalidatePath("/applicant", "layout");
   return { success: true, message: "Application intake is now closed." };
 }

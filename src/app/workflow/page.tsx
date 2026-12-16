@@ -1,13 +1,12 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Image from "next/image";
-import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-export const metadata: Metadata = {
-  title: "Applicant workflow",
-  description:
-    "Follow the applicant process from account registration through hiring.",
-};
+export const metadata = createPageMetadata(
+  "Applicant workflow",
+  "Follow the applicant process from account registration through hiring.",
+);
 
 export default function ApplicantWorkflowPage() {
   return (

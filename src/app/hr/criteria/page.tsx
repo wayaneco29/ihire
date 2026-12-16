@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { readBands } from "@/utils/scoring";
 import type { ScoringRule } from "@/types/scoring";
 import { redirect } from "next/navigation";
@@ -5,6 +6,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getHrContext } from "@/lib/auth/server";
 import { PositionCriteriaManager } from "./components/PositionCriteriaManager";
+
+export const metadata = createPageMetadata(
+  "Positions and criteria",
+  "Manage positions, scoring criteria, and evaluation weight profiles.",
+);
 
 export default async function HrPositionCriteriaPage() {
   const hr = await getHrContext();

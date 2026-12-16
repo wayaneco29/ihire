@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -142,6 +143,11 @@ async function HrDashboardContent() {
     />
   );
 }
+
+export const metadata = createPageMetadata(
+  "HR hiring dashboard",
+  "Monitor recruitment activity, job postings, and applicant progress.",
+);
 
 export default function HrDashboardPage() {
   return (

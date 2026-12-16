@@ -20,7 +20,7 @@ export function ApplicationTimeline({
   return (
     <ol className="mt-5 space-y-0">
       {events.map((event, index) => (
-        <li className="relative flex gap-4 pb-7 last:pb-0" key={event.id}>
+        <li aria-current={index === events.length - 1 && event.status === currentStatus ? "step" : undefined} className="relative flex gap-4 pb-7 last:pb-0" key={event.id}>
           {index < events.length - 1 && (
             <span
               aria-hidden="true"
@@ -29,7 +29,7 @@ export function ApplicationTimeline({
           )}
           <span
             aria-hidden="true"
-            className={`relative mt-0.5 size-5 shrink-0 rounded-full border-[5px] border-panel ring-1 ${event.status === currentStatus ? "bg-primary ring-primary/40" : "bg-line-strong ring-line"}`}
+            className={`relative mt-0.5 size-5 shrink-0 rounded-full border-[5px] border-panel ring-1 ${index === events.length - 1 && event.status === currentStatus ? "bg-primary ring-primary/40" : "bg-line-strong ring-line"}`}
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -49,7 +49,7 @@ export function ApplicationTimeline({
               </time>
             )}
             {event.remarks && (
-              <p className="mt-3 whitespace-pre-wrap rounded-lg bg-panel-muted p-3.5 text-sm leading-6 text-ink">
+              <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-panel-muted p-3.5 text-sm leading-6 text-ink">
                 {event.remarks}
               </p>
             )}

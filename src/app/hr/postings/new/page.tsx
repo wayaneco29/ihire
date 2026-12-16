@@ -1,9 +1,15 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getHrContext } from "@/lib/auth/server";
 import { getConfiguredPositions } from "../data";
 import { PostingForm } from "../components/PostingForm";
+
+export const metadata = createPageMetadata(
+  "Create job posting",
+  "Create a job posting with position requirements and evaluation criteria.",
+);
 
 export default async function NewPostingPage() {
   const hr = await getHrContext();

@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -6,6 +7,11 @@ import { getDocumentReviewerContext } from "@/lib/auth/server";
 import type { TorEducationDetails } from "@/types/tor-education-details";
 import { formatDate } from "@/utils/format-date";
 import { DocumentReviewPanel } from "../components/DocumentReviewPanel";
+
+export const metadata = createPageMetadata(
+  "Document review",
+  "Verify a submitted document and review its extracted information.",
+);
 
 export default async function DocumentReviewerDetailPage({
   params,

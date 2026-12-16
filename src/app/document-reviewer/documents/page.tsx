@@ -1,7 +1,13 @@
+import { createPageMetadata } from "@/lib/metadata";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getDocumentReviewerContext } from "@/lib/auth/server";
 import { DocumentReviewQueueTable } from "./components/DocumentReviewQueueTable";
+
+export const metadata = createPageMetadata(
+  "Document review queue",
+  "Review submitted applicant documents awaiting verification.",
+);
 
 export default async function DocumentReviewQueuePage() {
   const reviewer = await getDocumentReviewerContext();

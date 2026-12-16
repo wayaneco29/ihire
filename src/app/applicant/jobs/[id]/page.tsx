@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CalendarDaysIcon, UserGroupIcon } from "@heroicons/react/24/outline";
@@ -21,6 +22,11 @@ import {
   getJobRequirementsPdfPath,
   JOB_REQUIREMENTS_BUCKET,
 } from "@/utils/job-requirements";
+
+export const metadata = createPageMetadata(
+  "Job details",
+  "View position requirements, evaluation criteria, and application options.",
+);
 
 export default async function ApplicantJobDetailPage({
   params,
@@ -242,7 +248,7 @@ export default async function ApplicantJobDetailPage({
   ] = await Promise.all([
     applicant.supabase
       .from("pds_versions")
-      .select("id")
+      .select("id, version_no")
       .eq("applicant_id", applicant.applicant.id)
       .eq("status", "SUBMITTED")
       .order("version_no", { ascending: false })
@@ -628,6 +634,8 @@ export default async function ApplicantJobDetailPage({
                     initialPositionIds={initialPositionIds}
                     initialSchoolId={initialSchoolId}
                     jobId={job.id}
+                    pdsVersion={submittedPds ? { id: submittedPds.id, version: submittedPds.version_no } : null}
+                    documentReadiness={documentStatus}
                     positions={positionsWithApplications}
                     schools={schools ?? []}
                   />
