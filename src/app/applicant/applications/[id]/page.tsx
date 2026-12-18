@@ -39,7 +39,7 @@ export default async function ApplicantApplicationDetailPage({
   const { data: application, error } = await applicant.supabase
     .from("applications")
     .select(
-      "id, job_id, position_id, school_id, pds_version_id, status, status_reason, applied_at",
+      "id, job_id, position_id, school_id, assessment_destination, pds_version_id, status, status_reason, applied_at",
     )
     .eq("id", id)
     .eq("applicant_id", applicant.applicant.id)
@@ -54,6 +54,19 @@ export default async function ApplicantApplicationDetailPage({
     );
   }
   if (!application) notFound();
+  const pdsVersionResult = await applicant.supabase.from("pds_versions")
+    .select("version_no").eq("id", application.pds_version_id).maybeSingle();
+  const evidenceResult = await applicant.supabase.from("application_document_evidence")
+    .select("document_type_id, document_id, captured_at")
+    .eq("application_id", application.id);
+  const evidenceTypeIds = (evidenceResult.data ?? []).map((item) => item.document_type_id);
+  const evidenceDocumentIds = (evidenceResult.data ?? []).map((item) => item.document_id);
+  const [evidenceTypesResult, evidenceDocumentsResult] = await Promise.all([
+    evidenceTypeIds.length ? applicant.supabase.from("document_types").select("id, name").in("id", evidenceTypeIds) : Promise.resolve({ data: [], error: null }),
+    evidenceDocumentIds.length ? applicant.supabase.from("documents").select("id, version, status").in("id", evidenceDocumentIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+  const evidenceTypeNames = new Map((evidenceTypesResult.data ?? []).map((item) => [item.id, item.name]));
+  const evidenceDocuments = new Map((evidenceDocumentsResult.data ?? []).map((item) => [item.id, item]));
 
   const specialOrder =
     application.status === "HIRED"
@@ -71,6 +84,7 @@ export default async function ApplicantApplicationDetailPage({
     { data: decision, error: decisionError },
     { data: position, error: positionError },
     { data: postingApplications, error: postingApplicationsError },
+    { data: divisionResult, error: divisionResultError },
   ] = await Promise.all([
     applicant.supabase
       .from("job_postings")
@@ -109,10 +123,14 @@ export default async function ApplicantApplicationDetailPage({
       .eq("job_id", application.job_id)
       .eq("applicant_id", applicant.applicant.id)
       .order("applied_at", { ascending: false }),
+    application.assessment_destination === "DIVISION_OFFICE"
+      ? applicant.supabase.from("division_assessment_results")
+          .select("result, remarks, finalized_at").eq("application_id", application.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   const evaluationScheduledAt = job?.evaluation_scheduled_at ?? null;
 
-  if (positionError || jobError || evaluationsError || decisionError) {
+  if (positionError || jobError || evaluationsError || decisionError || divisionResultError) {
     return (
       <EmptyState
         description="Refresh the page to try loading this application again."
@@ -204,6 +222,7 @@ export default async function ApplicantApplicationDetailPage({
         ratersResult,
         requiredTypesResult,
         documentsResult,
+        divisionScoresResult,
       ] = await Promise.all([
         criterionIds.length
           ? applicant.supabase
@@ -225,18 +244,23 @@ export default async function ApplicantApplicationDetailPage({
           .select("id, document_type_id, status, uploaded_at, version")
           .eq("applicant_id", applicant.applicant.id)
           .order("version", { ascending: false }),
+        application.assessment_destination === "DIVISION_OFFICE"
+          ? applicant.supabase.from("division_criterion_scores")
+              .select("criterion_id, points, remarks").eq("application_id", application.id)
+          : Promise.resolve({ data: [], error: null }),
       ]);
       if (
         criteriaResult.error ||
         ratersResult.error ||
         requiredTypesResult.error ||
-        documentsResult.error
+        documentsResult.error || divisionScoresResult.error
       ) {
         criteriaUnavailable = true;
       } else {
         const weightsByCriterion = new Map(
           weights.map((weight) => [weight.criterion_id, weight.points]),
         );
+        const divisionScoresByCriterion = new Map((divisionScoresResult.data ?? []).map((score) => [score.criterion_id, score]));
         const ratersByCriterion = new Map<string, NonNullable<typeof ratersResult.data>>();
         for (const rater of ratersResult.data ?? []) {
           const current = ratersByCriterion.get(rater.criterion_id) ?? [];
@@ -292,6 +316,13 @@ export default async function ApplicantApplicationDetailPage({
             (criterion): ApplicationCriterionPointsRow[] => {
               const maximumPoints = weightsByCriterion.get(criterion.id);
               if (maximumPoints === undefined) return [];
+              if (application.assessment_destination === "DIVISION_OFFICE") {
+                const score = divisionScoresByCriterion.get(criterion.id);
+                return [{ id: criterion.id, title: criterion.title, maximumPoints,
+                  earnedPoints: score?.points ?? null,
+                  earnedStatus: score ? "scored" : "not_scored",
+                  detail: score?.remarks || "Awaiting Division Office scoring." }];
+              }
               if (isAutomaticCriterion(criterion.criterion_key)) {
                 const score = calculatedByKey.get(criterion.criterion_key);
                 const detail =
@@ -367,11 +398,15 @@ export default async function ApplicantApplicationDetailPage({
     },
     ...(evaluations ?? []).map((evaluation) => ({
       id: evaluation.id,
-      title: `School Head decision: ${evaluation.result.replaceAll("_", " ").toLowerCase()}`,
+      title: `${application.assessment_destination === "DIVISION_OFFICE" ? "Assessment" : "School Head"} decision: ${evaluation.result.replaceAll("_", " ").toLowerCase()}`,
       status: evaluation.result,
       date: evaluation.evaluated_at,
       remarks: evaluation.remarks,
     })),
+    ...(divisionResult ? [{ id: `division-result-${application.id}`,
+      title: `Division Office result: ${divisionResult.result.replaceAll("_", " ").toLowerCase()}`,
+      status: divisionResult.result, date: divisionResult.finalized_at,
+      remarks: divisionResult.remarks }] : []),
     ...(evaluationScheduledAt
       ? [
           {
@@ -438,8 +473,10 @@ export default async function ApplicantApplicationDetailPage({
         status={application.status}
         reason={application.status_reason}
         position={positionLabel}
-        school={schoolLabel}
-        schoolDetails={selectedSchool ? [
+        destination={application.assessment_destination === "DIVISION_OFFICE" ? "Division Office" : schoolLabel}
+        destinationLabel={application.assessment_destination === "DIVISION_OFFICE" ? "Assessment destination" : "Selected school"}
+        divisionOffice={application.assessment_destination === "DIVISION_OFFICE"}
+        destinationDetails={selectedSchool ? [
           selectedSchool.district,
           "IAD " + selectedSchool.iad,
           selectedSchool.school_code ? "School code " + selectedSchool.school_code : null,
@@ -450,6 +487,16 @@ export default async function ApplicantApplicationDetailPage({
         canResubmit={canResubmit}
         specialOrder={specialOrder?.error ? "unavailable" : specialOrder?.data ? "available" : "pending"}
       />
+      <section className="mt-4 rounded-xl border border-line bg-panel p-5" aria-labelledby="submitted-evidence-heading">
+        <h2 id="submitted-evidence-heading" className="font-semibold text-ink">Submitted records for this application</h2>
+        <p className="mt-2 text-sm text-muted">Personal Data Sheet: {pdsVersionResult.error ? "Unavailable" : pdsVersionResult.data ? `Version ${pdsVersionResult.data.version_no}` : "Version unavailable"}</p>
+        {evidenceResult.error || evidenceTypesResult.error || evidenceDocumentsResult.error
+          ? <p className="mt-2 text-sm text-muted">Submitted document details are unavailable. Refresh to try again.</p>
+          : evidenceResult.data?.length
+            ? <ul className="mt-3 divide-y divide-line-subtle">{evidenceResult.data.map((item) => <li className="flex flex-wrap justify-between gap-2 py-2 text-sm" key={item.document_type_id}><span>{evidenceTypeNames.get(item.document_type_id) ?? "Document"}</span><span className="text-muted">Version {evidenceDocuments.get(item.document_id)?.version ?? "unavailable"}</span></li>)}</ul>
+            : <p className="mt-2 text-sm text-muted">No document version record is available for this application.</p>}
+        <p className="mt-2 text-xs text-muted">A later upload for another application does not change these attached versions.</p>
+      </section>
       {application.position_id === null && linkedPositionIds.length > 1 && (
         <p className="mt-4 rounded-lg border border-line bg-panel p-4 text-sm text-muted" role="status">
           This application is missing its saved position. Please contact HR to verify it; you do not need to reapply.

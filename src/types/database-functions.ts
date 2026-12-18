@@ -2,6 +2,23 @@ import type { PublicEnums } from "./database-enums";
 import type { Json } from "./database-json";
 
 export type PublicFunctions = {
+    "set_division_assessment_lead": { Args: { p_job_id: string; p_lead_profile_id: string | null }; Returns: boolean };
+    "get_division_assessment_lead": { Args: { p_job_id: string }; Returns: string | null };
+    "save_division_criterion_score": { Args: { p_application_id: string; p_criterion_id: string; p_points: number; p_remarks: string }; Returns: boolean };
+    "finalize_division_assessment": { Args: { p_application_id: string; p_result: string; p_remarks: string }; Returns: boolean };
+    "save_division_application_administration": { Args: { p_application_id: string; p_background_investigation: string; p_appointment_notes: string; p_probation_notes: string; p_district: string }; Returns: boolean };
+    "get_my_division_assessment_queue": { Args: Record<PropertyKey, never>; Returns: Array<{ application_id: string; job_id: string; job_title: string; position_id: string; position_title: string; applicant_number: string; application_status: string; assigned_assessor_id: string | null; is_lead: boolean; score_complete: boolean; total_points: number }> };
+    "get_division_assessment_case": { Args: { p_application_id: string }; Returns: import("./database-json").Json };
+    "get_division_car": { Args: { p_job_id: string; p_position_id: string }; Returns: import("./database-json").Json };
+    save_non_teaching_criterion_guidance: { Args: { p_position_id: string; p_descriptions: Json }; Returns: boolean };
+    get_division_assessor_roster: { Args: { p_job_id: string }; Returns: { application_id: string; applicant_number: string; position_title: string; assessor_profile_id: string | null; assessor_email: string | null }[] };
+    get_available_division_assessors: { Args: Record<PropertyKey, never>; Returns: { profile_id: string; email: string; is_active: boolean }[] };
+    clear_division_application_assessor: { Args: { p_application_id: string }; Returns: boolean };
+    save_non_teaching_position_requirements: { Args: { p_position_id: string; p_qualification_notes: string; p_document_type_ids: string[] }; Returns: boolean };
+    set_division_assessor_active: { Args: { p_profile_id: string; p_active: boolean }; Returns: boolean };
+    apply_to_job_positions_for_division: { Args: { p_job_id: string; p_position_ids: string[] }; Returns: string[] };
+    assign_division_application_assessor: { Args: { p_application_id: string; p_assessor_profile_id: string }; Returns: boolean };
+    get_reviewer_resubmission_context: { Args: { p_document_ids: string[] }; Returns: { document_id: string; previous_version: number; previous_status: string | null; remarks: string | null; reviewed_at: string | null }[] };
     save_job_posting_draft: { Args: { p_job_id: string | null; p_data: Json }; Returns: string };
     get_my_school_workspace: { Args: Record<PropertyKey, never>; Returns: { school_id: string; school_name: string; is_head: boolean; school_roles: string[] }[] };
     assign_school_head: { Args: { p_school_id: string; p_head_profile_id: string | null }; Returns: boolean };

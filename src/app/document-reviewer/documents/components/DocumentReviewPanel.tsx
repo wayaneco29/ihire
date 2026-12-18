@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import {
   TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   TRANSCRIPT_DOCUMENT_TYPE,
@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/Button";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
 import { DocumentPreviewModal } from "@/components/ui/DocumentPreviewModal";
 import type { TorEducationDetails } from "@/types/tor-education-details";
+import type { ResubmissionContext } from "@/types/document-review";
+import { formatDate } from "@/utils/format-date";
 import { createDocumentReviewerPreviewUrl, submitDocumentReview } from "../../actions";
 import {
   createDocumentReviewSchema,
@@ -44,8 +46,11 @@ export function DocumentReviewPanel({
   ocrTotalUnits,
   ocrConfidence,
   previousReview,
+  resubmissionContext,
+  resubmissionContextUnavailable = false,
   hideFileButton = false,
   onReviewSuccess,
+  saveLabel = "Save review",
 }: {
   documentId: string;
   documentStatus: string;
@@ -65,8 +70,11 @@ export function DocumentReviewPanel({
     confirmed_training_hours: number | null;
     confirmed_total_units: number | null;
   } | null;
+  resubmissionContext?: ResubmissionContext | null;
+  resubmissionContextUnavailable?: boolean;
   hideFileButton?: boolean;
   onReviewSuccess?: () => void;
+  saveLabel?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -176,6 +184,24 @@ export function DocumentReviewPanel({
         : null,
     },
   });
+  const reviewStatus = useWatch({ control: form.control, name: "status" });
+  const remarks = useWatch({ control: form.control, name: "remarks" }) ?? "";
+  const correctionReasons = [
+    { label: "Unreadable scan", text: "Please upload a clearer scan or photo. All text and document details must be readable." },
+    { label: "Missing pages", text: "Please upload the complete document, including all pages. Some pages are missing from this submission." },
+    { label: "Wrong document", text: `Please upload the correct document for ${documentType}. The file submitted does not match this document type.` },
+    ...(includesTrainingHours ? [{ label: "Training hours unclear", text: "Please provide a certificate or supporting document that clearly states the training hours completed." }] : []),
+    ...(requiresTotalUnits ? [{ label: "Units unclear", text: "Please provide a complete, readable transcript showing the units earned so they can be verified." }] : []),
+  ];
+
+  function addCorrectionReason(text: string) {
+    const current = form.getValues("remarks");
+    if (current.includes(text)) return;
+    const next = current.trim() ? `${current.trimEnd()}\n${text}` : text;
+    if (next.length > 2000) return;
+    form.setValue("remarks", next, { shouldDirty: true, shouldValidate: true });
+    form.setFocus("remarks");
+  }
 
   function submitReview(values: DocumentReviewValues) {
     setMessage(null);
@@ -201,25 +227,29 @@ export function DocumentReviewPanel({
     });
   }
 
-  return (
+  const reviewPanel = (
     <section className="rounded-lg border border-line bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-ink">Document review</h2>
         <WorkflowStatusTag status={documentStatus} />
       </div>
-      {!hideFileButton && (
+      {!hideFileButton && !viewing && (
         <Button className="mt-4" onClick={() => setViewing(true)} variant="bordered">
           View document
         </Button>
       )}
-      {viewing && (
-        <DocumentPreviewModal
-          key={documentId}
-          documentId={documentId}
-          loadPreview={createDocumentReviewerPreviewUrl}
-          onClose={() => setViewing(false)}
-          title={documentType}
-        />
+      {resubmissionContextUnavailable ? (
+        <p className="mt-4 rounded-lg border border-line bg-panel-muted p-4 text-sm text-muted" role="status">Previous correction details could not be loaded. Refresh before checking whether the requested changes were made.</p>
+      ) : resubmissionContext && (
+        <section className="mt-4 rounded-lg border border-line bg-panel-muted p-4" aria-label="Previous review of replaced document">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">Previous review · version {resubmissionContext.previous_version}</h3>
+            {resubmissionContext.previous_status && <WorkflowStatusTag status={resubmissionContext.previous_status} />}
+          </div>
+          {resubmissionContext.reviewed_at && <p className="mt-1 text-xs text-muted">Reviewed {formatDate(resubmissionContext.reviewed_at, "MMM D, YYYY")}</p>}
+          <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink">{resubmissionContext.remarks?.trim() || "No correction remarks were recorded for the replaced document."}</p>
+          <p className="mt-3 text-xs leading-5 text-muted">Check the replacement document against these remarks before saving your decision.</p>
+        </section>
       )}
 
       {educationDetailsRows.length > 0 && (
@@ -243,7 +273,7 @@ export function DocumentReviewPanel({
       {previousReview && (
         <div className="mt-5 rounded-sm bg-panel-muted p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-ink">Your latest review</p>
+            <p className="text-sm font-semibold text-ink">Latest review of this upload</p>
             <WorkflowStatusTag status={previousReview.status} />
           </div>
           {previousReview.remarks && (
@@ -325,6 +355,23 @@ export function DocumentReviewPanel({
               )}
             </div>
           )}
+          {(reviewStatus === "REJECTED" || reviewStatus === "FOR_RESUBMISSION") && (
+            <fieldset className="min-w-0 space-y-2" disabled={pending}>
+              <legend className="text-sm font-medium text-ink">Add a correction reason</legend>
+              <p className="text-xs leading-5 text-muted">Add one or more reasons, then edit the remarks below. Existing notes are kept. Each reason can be added once; remarks are limited to 2,000 characters.</p>
+              <div className="flex flex-wrap gap-2">
+                {correctionReasons.map(({ label, text }) => (
+                  <Button
+                    key={label}
+                    type="button"
+                    variant="bordered"
+                    disabled={pending || remarks.includes(text) || (remarks.trim() ? `${remarks.trimEnd()}\n${text}` : text).length > 2000}
+                    onClick={() => addCorrectionReason(text)}
+                  >{label}</Button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <FormTextArea
             control={form.control}
             label="Remarks for the applicant"
@@ -339,7 +386,7 @@ export function DocumentReviewPanel({
             type="submit"
             variant="filled"
           >
-            {pending ? "Saving review…" : "Save review"}
+            {pending ? "Saving review…" : saveLabel}
           </Button>
           {message && (
             <p
@@ -357,4 +404,17 @@ export function DocumentReviewPanel({
       )}
     </section>
   );
+
+  return viewing ? (
+    <DocumentPreviewModal
+      key={documentId}
+      documentId={documentId}
+      loadPreview={createDocumentReviewerPreviewUrl}
+      onClose={() => setViewing(false)}
+      title={documentType}
+      reviewLayout
+    >
+      {reviewPanel}
+    </DocumentPreviewModal>
+  ) : reviewPanel;
 }

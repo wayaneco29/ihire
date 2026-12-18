@@ -1,14 +1,14 @@
 "use client";
 import { ScoringProfileEditor } from "@/components/scoring/ScoringProfileEditor";
 import type { ScoringRule } from "@/types/scoring";
-import { saveScoringProfile } from "../actions";
+import { saveScoringProfile, savePositionRequirements, saveCriterionGuidance } from "../actions";
 
 import { useState } from "react";
 import { Alert, Modal, Table, type TableColumnsType } from "antd";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
-import { FormInput, FormSelect } from "@/components/form";
+import { FormCheckboxGroup, FormInput, FormSelect, FormTextArea } from "@/components/form";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { Button } from "@/components/ui/Button";
 import { FilterTabs } from "@/components/ui/FilterTabs";
@@ -17,7 +17,7 @@ import {
   formatExperienceStandard,
   formatTrainingStandard,
 } from "@/utils/format-position-standards";
-import { positionSchema, type PositionValues } from "../schema";
+import { positionSchema, positionRequirementsSchema, type PositionValues, type PositionRequirementsValues } from "../schema";
 import { createPosition } from "../actions";
 
 type Criterion = {
@@ -25,8 +25,38 @@ type Criterion = {
   id: string;
   position_id: string;
   title: string;
+  description: string;
   display_order: number;
 };
+
+function CriterionGuidanceEditor({ position, criteria }: { position: Position; criteria: Criterion[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [descriptions, setDescriptions] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  return <>
+    <Button variant="bordered" disabled={!position.is_active} onClick={() => {
+      setDescriptions(Object.fromEntries(criteria.map((item) => [item.id, item.description])));
+      setError(null); setOpen(true);
+    }}>Criterion guidance</Button>
+    <Modal open={open} title={`${position.title} criterion guidance`} onCancel={() => setOpen(false)} footer={null} destroyOnHidden width={700}>
+      <form className="space-y-4" onSubmit={async (event) => {
+        event.preventDefault(); setSaving(true); setError(null);
+        try {
+          const result = await saveCriterionGuidance(position.id, criteria.map((item) => ({ criterionId: item.id, description: descriptions[item.id] ?? "" })));
+          if (!result.success) { setError(result.message); return; }
+          setOpen(false); router.refresh();
+        } finally { setSaving(false); }
+      }}>
+        <p className="text-sm text-muted">Describe the evidence and rating guidance for each criterion. New profiles capture the guidance in effect when saved.</p>
+        {criteria.map((item) => <label key={item.id} className="block text-sm font-medium text-ink">{item.title}<textarea className="mt-2 min-h-20 w-full rounded-md border border-line bg-panel p-3 text-sm" maxLength={2000} value={descriptions[item.id] ?? ""} onChange={(event) => setDescriptions((current) => ({ ...current, [item.id]: event.target.value }))} /></label>)}
+        {error && <Alert type="error" showIcon message={error} />}
+        <div className="flex justify-end gap-2"><Button variant="bordered" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="filled" loading={saving}>Save guidance</Button></div>
+      </form>
+    </Modal>
+  </>;
+}
 
 type Position = {
   id: string;
@@ -56,6 +86,40 @@ type CriteriaTableRow = {
   };
   positionCriteria?: Criterion[];
 };
+
+function PositionRequirementsEditor({ position, initial, documentTypes }: {
+  position: Position;
+  initial?: { qualificationNotes: string; documentTypeIds: string[] };
+  documentTypes: Array<{ id: string; name: string }>;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const form = useForm<PositionRequirementsValues>({
+    resolver: yupResolver(positionRequirementsSchema),
+    defaultValues: { qualificationNotes: initial?.qualificationNotes ?? "", documentTypeIds: initial?.documentTypeIds ?? [] },
+  });
+  async function submit(values: PositionRequirementsValues) {
+    const result = await savePositionRequirements(position.id, values);
+    if (!result.success) { setFeedback(result.message); return; }
+    setOpen(false);
+    router.refresh();
+  }
+  return <>
+    <Button variant="bordered" disabled={!position.is_active} onClick={() => {
+      form.reset({ qualificationNotes: initial?.qualificationNotes ?? "", documentTypeIds: initial?.documentTypeIds ?? [] });
+      setFeedback(null); setOpen(true);
+    }}>{initial ? "Edit requirements" : "Set requirements"}</Button>
+    <Modal title={`${position.title} requirements`} open={open} footer={null} onCancel={() => setOpen(false)} destroyOnHidden>
+      <form className="space-y-4" onSubmit={form.handleSubmit(submit)}>
+        <FormTextArea control={form.control} name="qualificationNotes" label="Position qualification requirements" rows={5} maxLength={4000} required hint="List education, experience, training, eligibility, and other standards for this position." />
+        <FormCheckboxGroup control={form.control} name="documentTypeIds" label="Additional required document types" options={documentTypes.map((item) => ({ label: item.name, value: item.id }))} hint="Select evidence required for this position beyond the portal's general document package." />
+        {feedback && <Alert type="error" showIcon message={feedback} />}
+        <div className="flex justify-end gap-2"><Button variant="bordered" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="filled" loading={form.formState.isSubmitting}>Save requirements</Button></div>
+      </form>
+    </Modal>
+  </>;
+}
 
 function CreatePositionForm({
   open,
@@ -159,10 +223,14 @@ export function PositionCriteriaManager({
   criteria,
   educationLevels,
   profileByPosition,
+  documentTypes,
+  requirementsByPosition,
 }: {
   positions: Position[];
   criteria: Criterion[];
   educationLevels: EducationLevel[];
+  documentTypes: Array<{ id: string; name: string }>;
+  requirementsByPosition: Record<string, { qualificationNotes: string; documentTypeIds: string[] }>;
   profileByPosition: Record<
     string,
     { version: number; weights: Record<string, number>; rules: ScoringRule[] }
@@ -264,6 +332,7 @@ export function PositionCriteriaManager({
       onCell: (row) => (row.kind === "group" ? { colSpan: 0 } : {}),
       render: (_, row) => {
         if (!row.position) return null;
+        if (row.position.applicationType === "non-teaching") return <span className="text-sm text-muted">Manual rating</span>;
         const level = educationLevels.find(
           (item) =>
             item.qualification_level === row.position?.base_qualification_level,
@@ -283,7 +352,7 @@ export function PositionCriteriaManager({
       onCell: (row) => (row.kind === "group" ? { colSpan: 0 } : {}),
       render: (_, row) =>
         row.position ? (
-          <StandardsValue
+          row.position.applicationType === "non-teaching" ? <span className="text-sm text-muted">Manual rating</span> : <StandardsValue
             value={formatTrainingStandard(
               row.position.base_training_increment_level,
             )}
@@ -298,7 +367,7 @@ export function PositionCriteriaManager({
       onCell: (row) => (row.kind === "group" ? { colSpan: 0 } : {}),
       render: (_, row) =>
         row.position ? (
-          <StandardsValue
+          row.position.applicationType === "non-teaching" ? <span className="text-sm text-muted">Manual rating</span> : <StandardsValue
             value={formatExperienceStandard(
               row.position.base_experience_increment_level,
             )}
@@ -333,8 +402,11 @@ export function PositionCriteriaManager({
       render: (_, row) =>
         row.position ? (
           <div className="flex flex-wrap justify-end gap-2">
+            {row.position.applicationType === "non-teaching" && <PositionRequirementsEditor position={row.position} initial={requirementsByPosition[row.position.id]} documentTypes={documentTypes} />}
+            {row.position.applicationType === "non-teaching" && <CriterionGuidanceEditor position={row.position} criteria={row.positionCriteria ?? []} />}
             <ScoringProfileEditor
               title={`${row.position.title} scoring profile`}
+              track={row.position.applicationType === "non-teaching" ? "non-teaching" : "teaching"}
               educationLevels={educationLevels}
               requireComplete
               rules={
@@ -343,9 +415,13 @@ export function PositionCriteriaManager({
                   criterion_id: criterion.id,
                   criterion_key: criterion.criterion_key,
                   title: criterion.title,
-                  points: 0,
+                  points: row.position!.applicationType === "non-teaching"
+                    ? ({ EDUCATION: 5, TRAINING: 10, EXPERIENCE: 15, PERFORMANCE: 20,
+                      ACCOMPLISHMENTS: 10, APPLICATION_OF_EDUCATION: 10,
+                      APPLICATION_OF_LEARNING: 10, POTENTIAL: 20 } as Record<string, number>)[criterion.criterion_key] ?? 0
+                    : 0,
                   minimum_level: null,
-                  bands: [{ threshold: 0, points: 0 }],
+                  bands: row.position!.applicationType === "non-teaching" ? [] : [{ threshold: 0, points: 0 }],
                 }))
               }
               onSave={async (rules) => {

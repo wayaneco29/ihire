@@ -52,6 +52,7 @@ const publicNavigation: NavigationSection[] = [
 ];
 
 const roleNavigation: Record<UserRole, NavigationSection[]> = {
+  DIVISION_ASSESSOR: [{ title: "Workspace", items: [{ label: "Division Office", href: "/division-office", icon: ClipboardDocumentCheckIcon, available: true }] }],
   DEPED_EMPLOYEE: [],
   APPLICANT: [
     {

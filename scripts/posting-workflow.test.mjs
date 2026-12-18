@@ -11,19 +11,19 @@ const cache = new Map();
 function load(file) {
   file = path.resolve(file);
   if (cache.has(file)) return cache.get(file);
-  const module = { exports: {} };
+  const loadedModule = { exports: {} };
   const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   });
-  runInNewContext(outputText, { module, exports: module.exports, require: (name) => {
+  runInNewContext(outputText, { module: loadedModule, exports: loadedModule.exports, require: (name) => {
     if (name.startsWith("@/") || name.startsWith(".")) {
       const base = name.startsWith("@/") ? path.resolve("src", name.slice(2)) : path.resolve(path.dirname(file), name);
       if (existsSync(base + ".ts")) return load(base + ".ts");
     }
     return require(name);
   } });
-  cache.set(file, module.exports);
-  return module.exports;
+  cache.set(file, loadedModule.exports);
+  return loadedModule.exports;
 }
 const { postingSchema, postingDraftSchema } = load("src/app/hr/postings/schema.ts");
 const { postingDeadlineToIso, postingDeadlineInput } = load("src/utils/posting-deadline.ts");

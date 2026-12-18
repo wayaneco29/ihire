@@ -33,6 +33,16 @@ export async function getSuperAdminContext() {
 
 export const getAdminContext = getSuperAdminContext;
 
+export async function getDivisionAssessorContext() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user || !(await hasRole(supabase, user.id, "DIVISION_ASSESSOR"))) return null;
+  const { data: profile, error: profileError } = await supabase.from("profiles")
+    .select("is_active").eq("id", user.id).maybeSingle();
+  if (profileError || !profile?.is_active) return null;
+  return { supabase, user };
+}
+
 export async function getApplicantContext() {
   const supabase = await createClient();
   const {

@@ -10,7 +10,6 @@ import { getHrContext } from "@/lib/auth/server";
 import { formatDate } from "@/utils/format-date";
 import { formatPositionLabel } from "@/utils/format-position-track";
 import { getPostingDisplayStatus } from "@/utils/job-posting-status";
-import { JobDescriptionHtml } from "@/components/job-postings/JobDescriptionHtml";
 import { PostingStatusPill } from "../components/PostingStatusPill";
 import { PostingApplicants } from "./components/PostingApplicants";
 import { CloseIntakeButton } from "./components/CloseIntakeButton";
@@ -176,6 +175,20 @@ export default async function HrPostingDetailPage({
             .in("id", postingPositionIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
+  const hasNonTeachingPosition = (postingPositionDetailsResult.data ?? []).some(
+    (position) => position.application_type?.name === "non-teaching",
+  );
+  const nonTeachingPositionIds = (postingPositionDetailsResult.data ?? [])
+    .filter((position) => position.application_type?.name === "non-teaching")
+    .map((position) => position.id);
+  const divisionCarResults = await Promise.all(nonTeachingPositionIds.map((positionId) =>
+    hr.supabase.rpc("get_division_car", { p_job_id: posting.id, p_position_id: positionId })));
+  const divisionCarByApplication = new Map<string, { totalPoints: number | null; rank: number | null }>();
+  for (const result of divisionCarResults) {
+    for (const item of (result.data ?? []) as unknown as Array<{ applicationId: string; totalPoints: number | null; rank: number | null }>) {
+      divisionCarByApplication.set(item.applicationId, { totalPoints: item.totalPoints, rank: item.rank });
+    }
+  }
   const assessmentScores = assessmentScoreBatches.flatMap(
     (batch) => batch.data ?? [],
   );
@@ -194,6 +207,7 @@ export default async function HrPostingDetailPage({
     applicationPositionsResult.error ||
     postingPositionsResult.error ||
     criterionWeightsResult.error ||
+    divisionCarResults.some((result) => result.error) ||
     scoringBatches.some((batch) => batch.error),
   );
   const pointsByApplication = new Map<string, Map<string, number>>();
@@ -320,11 +334,16 @@ export default async function HrPostingDetailPage({
       position_id: positionId ?? null,
       applicant_name:
         applicantNameById.get(applicant.application_id) ?? "Name unavailable",
-      assessment_points:
-        totalPointsByApplication.get(applicant.application_id) ?? null,
-      assessment_rank: rankByApplicantId.get(applicant.application_id) ?? null,
+      assessment_points: divisionCarByApplication.has(applicant.application_id)
+        ? divisionCarByApplication.get(applicant.application_id)!.totalPoints
+        : totalPointsByApplication.get(applicant.application_id) ?? null,
+      assessment_rank: divisionCarByApplication.has(applicant.application_id)
+        ? divisionCarByApplication.get(applicant.application_id)!.rank
+        : rankByApplicantId.get(applicant.application_id) ?? null,
       assessment_maximum_points: assessmentMaximumPoints,
-      assessment_is_complete: assessmentIsComplete,
+      assessment_is_complete: divisionCarByApplication.has(applicant.application_id)
+        ? divisionCarByApplication.get(applicant.application_id)!.totalPoints !== null
+        : assessmentIsComplete,
     };
   });
   const positionTitleById = new Map(
@@ -416,6 +435,7 @@ export default async function HrPostingDetailPage({
           ) : null
         }
       />
+      {hasNonTeachingPosition && <div className="mt-4 flex flex-wrap gap-3"><Link className="inline-flex min-h-11 items-center rounded-sm border border-primary px-4 text-sm font-semibold text-primary" href={`/hr/postings/${posting.id}/assessors`}>Manage division assessors</Link><Link className="inline-flex min-h-11 items-center rounded-sm border border-primary px-4 text-sm font-semibold text-primary" href={`/hr/postings/${posting.id}/division-results`}>Division CAR results</Link></div>}
 
       <section
         aria-label="Posting status and hiring progress"

@@ -8,8 +8,8 @@ export const invitationSchema = yup.object({
     .email("Enter a valid email address.")
     .required("Email is required."),
   role: yup
-    .mixed<"HR" | "DOCUMENT_REVIEWER" | "SDS" | "ASDS" | "SUPER_ADMIN">()
-    .oneOf(["HR", "DOCUMENT_REVIEWER", "SDS", "ASDS", "SUPER_ADMIN"], "Choose an invitation role.")
+    .mixed<"HR" | "DOCUMENT_REVIEWER" | "DIVISION_ASSESSOR" | "SDS" | "ASDS" | "SUPER_ADMIN">()
+    .oneOf(["HR", "DOCUMENT_REVIEWER", "DIVISION_ASSESSOR", "SDS", "ASDS", "SUPER_ADMIN"], "Choose an invitation role.")
     .required("Role is required."),
 });
 

@@ -37,14 +37,39 @@ export async function StaffApplicationDetailPage({
     .eq("application_id", applicationId)
     .maybeSingle();
   if (error || !application) notFound();
-  const scoreResult = await supabase
-    .from("v_staff_application_scores")
-    .select(
-      "criterion_key, criterion_title, maximum_points, points, minimum_total_points, is_complete, total_points",
-    )
-    .eq("application_id", applicationId)
-    .order("criterion_key");
-  const scoreRows = scoreResult.data ?? [];
+  const destinationResult = await supabase.from("applications")
+    .select("assessment_destination, position_id, job_id").eq("id", applicationId).maybeSingle();
+  type ScoreRow = { criterion_key: string; criterion_title: string; maximum_points: number; points: number | null; minimum_total_points: number | null; is_complete: boolean; total_points: number };
+  let scoreRows: ScoreRow[] = [];
+  let scoreError = Boolean(destinationResult.error);
+  if (destinationResult.data?.assessment_destination === "DIVISION_OFFICE" && destinationResult.data.position_id) {
+    const [link, car] = await Promise.all([
+      supabase.from("job_posting_positions").select("weight_profile_id, minimum_total_points")
+        .eq("job_id", destinationResult.data.job_id).eq("position_id", destinationResult.data.position_id).maybeSingle(),
+      supabase.rpc("get_division_car", { p_job_id: destinationResult.data.job_id, p_position_id: destinationResult.data.position_id }),
+    ]);
+    const weights = link.data ? await supabase.from("position_criterion_weights")
+      .select("criterion_id, points").eq("profile_id", link.data.weight_profile_id) : { data: [], error: null };
+    const criteria = weights.data?.length ? await supabase.from("position_criteria")
+      .select("id, criterion_key, title, display_order")
+      .in("id", weights.data.map((weight) => weight.criterion_id)).order("display_order") : { data: [], error: null };
+    const carRow = ((car.data ?? []) as unknown as Array<{ applicationId: string; totalPoints: number | null; criteria: Record<string, number> }>).find((item) => item.applicationId === applicationId);
+    scoreError ||= Boolean(link.error || car.error || weights.error || criteria.error);
+    scoreRows = (criteria.data ?? []).map((criterion) => ({
+      criterion_key: criterion.criterion_key, criterion_title: criterion.title,
+      maximum_points: weights.data?.find((weight) => weight.criterion_id === criterion.id)?.points ?? 0,
+      points: carRow?.criteria?.[criterion.criterion_key] ?? null,
+      minimum_total_points: link.data?.minimum_total_points ?? null,
+      is_complete: carRow?.totalPoints !== null && carRow?.totalPoints !== undefined,
+      total_points: carRow?.totalPoints ?? 0,
+    }));
+  } else {
+    const scoreResult = await supabase.from("v_staff_application_scores")
+      .select("criterion_key, criterion_title, maximum_points, points, minimum_total_points, is_complete, total_points")
+      .eq("application_id", applicationId).order("criterion_key");
+    scoreRows = scoreResult.data ?? [];
+    scoreError ||= Boolean(scoreResult.error);
+  }
   const scoreSummary = scoreRows[0] ?? null;
   const workspaceLabel = workspace ?? (canHire ? "SDS" : "ASDS");
   const displayedStatus =
@@ -134,8 +159,9 @@ export async function StaffApplicationDetailPage({
           <div>
             <h2 className="font-semibold text-ink">Scoring summary</h2>
             <p className="mt-1 text-sm text-muted">
-              Points for each configured criterion, including automatic PDS
-              scores.
+              {destinationResult.data?.assessment_destination === "DIVISION_OFFICE"
+                ? "Points entered by the assigned Division Office assessor."
+                : "Points for each configured criterion, including automatic PDS scores."}
             </p>
           </div>
           {scoreSummary && (
@@ -147,7 +173,7 @@ export async function StaffApplicationDetailPage({
             </p>
           )}
         </div>
-        {scoreResult.error ? (
+        {scoreError ? (
           <p className="mt-4 text-sm text-danger">
             The scoring summary could not be loaded. Refresh the page to try
             again.
@@ -186,7 +212,7 @@ export async function StaffApplicationDetailPage({
             </table>
           </div>
         )}
-        {application.application_status === "NOT_QUALIFIED" &&
+        {destinationResult.data?.assessment_destination !== "DIVISION_OFFICE" && application.application_status === "NOT_QUALIFIED" &&
           scoreSummary?.minimum_total_points != null &&
           scoreSummary.total_points < scoreSummary.minimum_total_points && (
             <p className="mt-4 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DocumentPreviewModal } from "@/components/ui/DocumentPreviewModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
@@ -124,22 +124,33 @@ export function ApplicantDocumentReviewList({
   applicantNumber,
   documents,
   onReviewSuccess,
+  onComplete,
+  completedAction,
 }: {
   applicantNumber: string;
   documents: ReviewerDocument[];
   onReviewSuccess?: (documentId: string) => void;
+  onComplete?: () => void;
+  completedAction?: ReactNode;
 }) {
   const [selectedDocument, setSelectedDocument] =
     useState<ReviewerDocument | null>(null);
-  const trainingDocuments = documents.filter(
+  const [reviewedIds, setReviewedIds] = useState<string[]>([]);
+  const pendingDocuments = documents.filter(
+    (document) => document.documentStatus === "FOR_REVIEW" && !reviewedIds.includes(document.documentId),
+  );
+  const reviewedCount = new Set(reviewedIds).size;
+  const reviewTotal = reviewedCount + pendingDocuments.length;
+  const progressLabel = `${reviewedCount} of ${reviewTotal} reviewed this session · ${pendingDocuments.length} remaining`;
+  const trainingDocuments = pendingDocuments.filter(
     (document) => document.documentType === TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   );
-  const requiredDocuments = documents.filter(
+  const requiredDocuments = pendingDocuments.filter(
     (document) =>
       document.isRequired &&
       document.documentType !== TRAINING_CERTIFICATE_DOCUMENT_TYPE,
   );
-  const optionalDocuments = documents.filter(
+  const optionalDocuments = pendingDocuments.filter(
     (document) =>
       !document.isRequired &&
       document.documentType !== TRAINING_CERTIFICATE_DOCUMENT_TYPE,
@@ -148,6 +159,12 @@ export function ApplicantDocumentReviewList({
     (total, document) => total + (document.trainingHours ?? 0),
     0,
   );
+  // Follow the same order as the visible list, wrapping to any earlier pending item.
+  const reviewOrder = [...requiredDocuments, ...optionalDocuments, ...trainingDocuments];
+  const selectedIndex = reviewOrder.findIndex((document) => document.documentId === selectedDocument?.documentId);
+  const nextDocument = reviewOrder.slice(selectedIndex + 1)
+    .concat(reviewOrder.slice(0, Math.max(0, selectedIndex)))
+    .find((document) => document.documentId !== selectedDocument?.documentId);
 
   function closePreview() {
     setSelectedDocument(null);
@@ -159,8 +176,14 @@ export function ApplicantDocumentReviewList({
 
   return (
     <>
-      {!documents.length && (
-        <EmptyState title="No documents are waiting for review" description="All submitted documents for this applicant have been reviewed." />
+      {reviewTotal > 0 && (
+        <div className="mt-4 space-y-2 rounded-lg border border-line bg-panel p-4">
+          <p className="text-sm font-medium text-ink" role="status">{progressLabel}</p>
+          <progress aria-label="Documents reviewed this session" className="block h-2 w-full accent-primary" max={reviewTotal} value={reviewedCount} />
+        </div>
+      )}
+      {!pendingDocuments.length && (
+        <EmptyState title="No documents are waiting for review" description="All submitted documents for this applicant have been reviewed." action={completedAction} />
       )}
       <div className="mt-6 space-y-5">
         <DocumentSection
@@ -220,8 +243,9 @@ export function ApplicantDocumentReviewList({
           key={selectedDocument.documentId}
           documentId={selectedDocument.documentId}
           loadPreview={createDocumentReviewerPreviewUrl}
+          reviewLayout
           onClose={closePreview}
-          title={`${selectedDocument.documentType} - Applicant ${applicantNumber}`}
+          title={<div><span>{selectedDocument.documentType} - Applicant {applicantNumber}</span><p className="mt-1 text-xs font-normal text-muted" role="status">{progressLabel}</p></div>}
         >
           <DocumentReviewPanel
             documentId={selectedDocument.documentId}
@@ -236,10 +260,15 @@ export function ApplicantDocumentReviewList({
             ocrTotalUnits={selectedDocument.ocrTotalUnits}
             ocrConfidence={selectedDocument.ocrConfidence}
             previousReview={selectedDocument.previousReview}
+            resubmissionContext={selectedDocument.resubmissionContext}
+            resubmissionContextUnavailable={selectedDocument.resubmissionContextUnavailable}
             hideFileButton
+            saveLabel={nextDocument ? "Save and next document" : "Save and finish"}
             onReviewSuccess={() => {
+              setReviewedIds((current) => [...current, selectedDocument.documentId]);
               onReviewSuccess?.(selectedDocument.documentId);
-              closePreview();
+              setSelectedDocument(nextDocument ?? null);
+              if (!nextDocument) onComplete?.();
             }}
           />
         </DocumentPreviewModal>

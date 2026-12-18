@@ -17,7 +17,7 @@ export default async function ApplicantApplicationsPage() {
 
   const applicationsResponse = await applicant.supabase
     .from("applications")
-    .select("id, job_id, position_id, status, applied_at")
+    .select("id, job_id, position_id, school_id, assessment_destination, status, applied_at")
     .eq("applicant_id", applicant.applicant.id)
     .order("applied_at", { ascending: false });
   const applications = applicationsResponse.data ?? [];
@@ -41,6 +41,9 @@ export default async function ApplicantApplicationsPage() {
       };
   const jobs = jobsResponse.data ?? [];
   const jobsById = new Map(jobs.map((job) => [job.id, job]));
+  const schoolIds = [...new Set(applications.map((application) => application.school_id).filter((id): id is string => id !== null))];
+  const schoolsResponse = schoolIds.length ? await applicant.supabase.from("schools").select("id, name").in("id", schoolIds) : { data: [], error: null };
+  const schoolNames = new Map((schoolsResponse.data ?? []).map((school) => [school.id, school.name]));
   const positionIds = [
     ...new Set(
       applications
@@ -74,6 +77,7 @@ export default async function ApplicantApplicationsPage() {
     positionLabel: application.position_id
       ? (positionTitles.get(application.position_id) ?? "Position unavailable")
       : "Position not recorded",
+    destination: application.assessment_destination === "DIVISION_OFFICE" ? "Division Office" : application.school_id ? schoolNames.get(application.school_id) ?? "Selected school" : "Destination unavailable",
   }));
   const inReviewCount = list.filter((application) =>
     [
@@ -106,7 +110,7 @@ export default async function ApplicantApplicationsPage() {
         description={summary}
         title="Your applications"
       />
-      {error || jobsResponse.error || positionsResponse.error ? (
+      {error || jobsResponse.error || positionsResponse.error || schoolsResponse.error ? (
         <div
           className="mt-7 rounded-sm border border-danger/20 bg-danger/10 p-5 text-sm text-danger"
           role="alert"

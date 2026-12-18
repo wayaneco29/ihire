@@ -18,3 +18,10 @@ export const positionSchema = yup.object({
 });
 
 export type PositionValues = yup.InferType<typeof positionSchema>;
+
+export const positionRequirementsSchema = yup.object({
+  qualificationNotes: yup.string().trim().min(10).max(4000).required("Enter qualification requirements."),
+  documentTypeIds: yup.array().of(yup.string().uuid().required()).defined()
+    .test("unique", "Select each document once.", (ids) => !ids || new Set(ids).size === ids.length),
+});
+export type PositionRequirementsValues = yup.InferType<typeof positionRequirementsSchema>;

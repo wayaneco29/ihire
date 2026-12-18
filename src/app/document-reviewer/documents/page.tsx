@@ -22,7 +22,11 @@ export default async function DocumentReviewQueuePage() {
     )
     .order("uploaded_at", { ascending: true });
 
-  if (error) {
+  const replacementResult = await reviewer.supabase
+    .from("documents")
+    .select("id, replaces_document_id")
+    .eq("status", "FOR_REVIEW");
+  if (error || replacementResult.error) {
     return (
       <>
         <PageHeader
@@ -50,6 +54,9 @@ export default async function DocumentReviewQueuePage() {
     applicantDocuments.push(document);
     documentsByApplicant.set(document.applicant_number, applicantDocuments);
   }
+  const replacementsById = new Map(
+    (replacementResult.data ?? []).map((document) => [document.id, document.replaces_document_id]),
+  );
   const applicants = Array.from(
     documentsByApplicant,
     ([applicantNumber, applicantDocuments]) => ({
@@ -58,9 +65,17 @@ export default async function DocumentReviewQueuePage() {
       documentTypes: [
         ...new Set(applicantDocuments.map((document) => document.document_type)),
       ],
+      documents: applicantDocuments.map((document) => ({
+        type: document.document_type,
+        uploadedAt: document.uploaded_at,
+        isResubmission: Boolean(replacementsById.get(document.document_id)),
+      })),
     }),
   );
 
+  // Capture one request-time reference for consistent server/client age filtering.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
   return (
     <>
       <PageHeader
@@ -70,7 +85,7 @@ export default async function DocumentReviewQueuePage() {
       />
       {applicants.length ? (
         <div className="mt-6 overflow-hidden rounded-lg border border-line bg-panel">
-          <DocumentReviewQueueTable applicants={applicants} />
+          <DocumentReviewQueueTable applicants={applicants} now={now} />
         </div>
       ) : (
         <div className="mt-7">

@@ -65,6 +65,7 @@ export type ApplicationTypeTable = {
 export type PositionCriteriaTable = {
   Row: {
     criterion_key: string;
+    description: string;
     display_order: number;
     id: string;
     position_id: string;
@@ -72,6 +73,7 @@ export type PositionCriteriaTable = {
   };
   Insert: {
     criterion_key: string;
+    description?: string;
     display_order: number;
     id?: string;
     position_id: string;
@@ -79,6 +81,7 @@ export type PositionCriteriaTable = {
   };
   Update: {
     criterion_key?: string;
+    description?: string;
     display_order?: number;
     id?: string;
     position_id?: string;
@@ -98,12 +101,14 @@ export type PositionCriteriaTable = {
 export type PositionCriterionWeightsTable = {
   Row: {
     criterion_id: string;
+    description_snapshot: string;
     points: number;
     minimum_level: number | null;
     bands: Json;
     profile_id: string;
   };
   Insert: {
+    description_snapshot?: string;
     minimum_level?: number | null;
     bands?: Json;
     criterion_id: string;
@@ -111,6 +116,7 @@ export type PositionCriterionWeightsTable = {
     profile_id: string;
   };
   Update: {
+    description_snapshot?: string;
     minimum_level?: number | null;
     bands?: Json;
     criterion_id?: string;

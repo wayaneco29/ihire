@@ -13,6 +13,7 @@ export type ApplicantApplication = {
   evaluation_scheduled_at: string | null;
   jobTitle: string;
   positionLabel: string;
+  destination: string;
 };
 
 export function ApplicationList({
@@ -100,6 +101,7 @@ export function ApplicationList({
                           {application.positionLabel}
                         </p>
                         <p className="mt-0.5 text-xs text-muted">
+                          Assessment: {application.destination} · {" "}
                           Submitted{" "}
                           <time dateTime={application.applied_at}>
                             {formatDate(application.applied_at, "MMM D, YYYY")}

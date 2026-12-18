@@ -30,17 +30,19 @@ function RuleFields({
   control,
   index,
   educationLevels,
+  track,
 }: {
   control: Control<ScoringFormValues>;
   index: number;
   educationLevels: EducationLevel[];
+  track: "teaching" | "non-teaching";
 }) {
   const rule = useWatch({ control, name: `rules.${index}` });
   const { fields, replace, remove } = useFieldArray({
     control,
     name: `rules.${index}.bands`,
   });
-  const automatic = isAutomaticCriterion(rule.criterion_key);
+  const automatic = isAutomaticCriterion(rule.criterion_key, track);
   const numericRule = {
     ...rule,
     points: Number(rule.points),
@@ -173,6 +175,7 @@ export function ScoringProfileEditor({
   requireComplete = false,
   disabled = false,
   label = "Edit scoring rules",
+  track = "teaching",
 }: {
   title: string;
   rules: ScoringRule[];
@@ -180,6 +183,7 @@ export function ScoringProfileEditor({
   requireComplete?: boolean;
   disabled?: boolean;
   label?: string;
+  track?: "teaching" | "non-teaching";
   onSave: (rules: ScoringRule[]) => Promise<{
     success: boolean;
     message: string;
@@ -311,7 +315,7 @@ export function ScoringProfileEditor({
             async (values) => {
               setError(null);
               const issue = requireComplete
-                ? scoringPublicationError(values.rules)
+                ? scoringPublicationError(values.rules, track)
                 : null;
               if (issue) {
                 setError(issue);
@@ -327,15 +331,16 @@ export function ScoringProfileEditor({
             },
             () =>
               setError(
-                  automaticBandsError(form.getValues("rules")) ??
+                  automaticBandsError(form.getValues("rules"), track) ??
                 "Check the scoring rules: use ascending bands, points within each maximum, and a total of 100.",
               ),
           )}
         >
           {rules.map((rule, index) => (
-            <RuleFields
+              <RuleFields
               control={form.control}
               educationLevels={educationLevels}
+              track={track}
               index={index}
               key={rule.criterion_id}
             />

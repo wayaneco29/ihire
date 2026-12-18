@@ -1,6 +1,7 @@
 import { createPageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WorkflowStatusTag } from "@/components/ui/WorkflowStatusTag";
@@ -43,6 +44,11 @@ function formatFinding(finding: string) {
     .replaceAll("_", " ")
     .toLocaleLowerCase()
     .replace(/^\w/, (letter) => letter.toLocaleUpperCase());
+}
+
+async function getRequestTimestamp() {
+  await connection();
+  return Date.now();
 }
 
 export const metadata = createPageMetadata(
@@ -261,7 +267,7 @@ export default async function SchoolApplicationReviewPage({
   // Request-time schedule gate; database checks again when saving.
 
   const evaluationStarted = Boolean(
-    evaluationStartsAt && Date.parse(evaluationStartsAt) <= Date.now(),
+    evaluationStartsAt && Date.parse(evaluationStartsAt) <= await getRequestTimestamp(),
   );
   const evaluationUnavailableReason =
     job.error || !job.data

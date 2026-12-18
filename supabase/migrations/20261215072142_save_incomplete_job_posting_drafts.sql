@@ -6,6 +6,7 @@ alter table public.job_postings add constraint job_postings_draft_data_object
 create function public.save_job_posting_draft(p_job_id uuid, p_data jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare result uuid; current_job public.job_postings%rowtype;
+  draft_slots integer; draft_deadline timestamptz;
 begin
   if auth.uid() is null or not private.is_role('HR'::public.user_role) then
     raise exception 'HR access is required.' using errcode = '42501';
@@ -15,6 +16,11 @@ begin
     or coalesce(length(btrim(p_data->>'title')), 0) not between 3 and 160 then
     raise exception 'Give the draft a title between 3 and 160 characters.' using errcode = '22023';
   end if;
+  draft_slots := coalesce((p_data->>'slots')::integer, 1);
+  if draft_slots not between 1 and 10000 then
+    raise exception 'Choose between 1 and 10000 slots.' using errcode = '22023';
+  end if;
+  draft_deadline := nullif(p_data->>'deadline', '')::timestamp at time zone 'Asia/Manila';
   if p_job_id is not null then
     select * into current_job from public.job_postings where id = p_job_id for update;
     if not found or current_job.hr_id <> auth.uid() then
@@ -25,12 +31,13 @@ begin
     end if;
     update public.job_postings set title = btrim(p_data->>'title'),
       description = coalesce(p_data->>'description', ''),
+      slots = draft_slots, deadline = draft_deadline,
       draft_data = p_data || jsonb_build_object('status', 'DRAFT'), updated_at = now()
       where id = p_job_id returning id into result;
   else
-    insert into public.job_postings(hr_id, title, description, slots, status, draft_data)
+    insert into public.job_postings(hr_id, title, description, slots, deadline, status, draft_data)
       values(auth.uid(), btrim(p_data->>'title'), coalesce(p_data->>'description', ''),
-        1, 'DRAFT', p_data || jsonb_build_object('status', 'DRAFT')) returning id into result;
+        draft_slots, draft_deadline, 'DRAFT', p_data || jsonb_build_object('status', 'DRAFT')) returning id into result;
   end if;
   return result;
 end;

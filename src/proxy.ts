@@ -7,6 +7,7 @@ import type { Database } from "@/types/database";
 const PROTECTED_AREAS: { prefix: string; role: UserRole }[] = [
   { prefix: "/applicant", role: "APPLICANT" },
   { prefix: "/document-reviewer", role: "DOCUMENT_REVIEWER" },
+  { prefix: "/division-office", role: "DIVISION_ASSESSOR" },
   { prefix: "/hr", role: "HR" },
   { prefix: "/sds", role: "SDS" },
   { prefix: "/asds", role: "ASDS" },
@@ -70,7 +71,7 @@ export async function proxy(request: NextRequest) {
     const [profileResult, rolesResult] = await Promise.all([
       supabase
       .from("profiles")
-      .select("role, has_submitted_pds")
+      .select("role, has_submitted_pds, is_active")
       .eq("id", user.id)
       .maybeSingle(),
       supabase.from("profile_roles").select("role").eq("profile_id", user.id),
@@ -82,6 +83,11 @@ export async function proxy(request: NextRequest) {
       .filter((value): value is UserRole => value !== null);
     if (role && !roles.includes(role)) roles.push(role);
     if (!roles.length && roleClaim) roles = [roleClaim];
+
+    if (profileResult.data?.is_active === false) {
+      roles = roles.filter((availableRole) => availableRole !== "DIVISION_ASSESSOR");
+      if (role === "DIVISION_ASSESSOR") role = roles[0] ?? null;
+    }
 
     if (roles.includes("DEPED_EMPLOYEE") && !roles.includes("APPLICANT")) {
       roles.push("APPLICANT");
@@ -177,6 +183,7 @@ export const config = {
     "/evaluator/:path*",
     "/school-work/:path*",
     "/document-reviewer/:path*",
+    "/division-office/:path*",
     "/hr/:path*",
     "/sds/:path*",
     "/asds/:path*",

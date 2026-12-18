@@ -1,7 +1,7 @@
 import type { ScoringBand, ScoringRule } from "@/types/scoring";
 
 export const AUTOMATIC_CRITERIA = ["EDUCATION", "TRAINING", "EXPERIENCE"];
-export function isAutomaticCriterion(key: string) { return AUTOMATIC_CRITERIA.includes(key); }
+export function isAutomaticCriterion(key: string, track: "teaching" | "non-teaching" = "teaching") { return track === "teaching" && AUTOMATIC_CRITERIA.includes(key); }
 
 export function averageScore(points: number[]): number | null {
   if (!points.length || points.some((point) => !Number.isFinite(point))) return null;

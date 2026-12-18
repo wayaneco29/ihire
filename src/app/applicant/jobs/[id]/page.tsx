@@ -129,6 +129,32 @@ export default async function ApplicantJobDetailPage({
     );
   }
   const availablePositions = positionsResult.data ?? [];
+  const nonTeachingIds = availablePositions.filter((position) => position.application_type?.name === "non-teaching").map((position) => position.id);
+  const postingRequirementsResult = nonTeachingIds.length
+    ? await applicant.supabase.from("non_teaching_posting_requirements")
+        .select("position_id, qualification_notes, required_document_type_ids")
+        .eq("job_id", job.id).in("position_id", nonTeachingIds)
+    : { data: [], error: null };
+  if (postingRequirementsResult.error) {
+    return <EmptyState title="Position requirements unavailable" description="Refresh this page to try again." />;
+  }
+  const postingRequirements = new Map((postingRequirementsResult.data ?? []).map((item) => [item.position_id, item]));
+  const extraDocumentTypeIds = [...new Set((postingRequirementsResult.data ?? []).flatMap((item) => item.required_document_type_ids))];
+  const [extraTypesResult, extraDocumentsResult] = await Promise.all([
+    extraDocumentTypeIds.length ? applicant.supabase.from("document_types").select("id, name").in("id", extraDocumentTypeIds) : Promise.resolve({ data: [], error: null }),
+    extraDocumentTypeIds.length ? applicant.supabase.from("documents").select("document_type_id, status, version").eq("applicant_id", applicant.applicant.id).in("document_type_id", extraDocumentTypeIds).order("version", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (extraTypesResult.error || extraDocumentsResult.error) {
+    return <EmptyState title="Document requirements unavailable" description="Refresh this page to try again." />;
+  }
+  const extraTypeNames = new Map((extraTypesResult.data ?? []).map((item) => [item.id, item.name]));
+  const latestExtraDocuments = new Map<string, string>();
+  for (const document of extraDocumentsResult.data ?? []) {
+    if (!latestExtraDocuments.has(document.document_type_id)) latestExtraDocuments.set(document.document_type_id, document.status);
+    if (["Transcript of Records", "Diploma or Certificate of Graduation"].includes(extraTypeNames.get(document.document_type_id) ?? "") && document.status === "VERIFIED") {
+      latestExtraDocuments.set(document.document_type_id, "VERIFIED");
+    }
+  }
   const availablePositionIds = new Set(
     availablePositions.map((position) => position.id),
   );
@@ -219,6 +245,13 @@ export default async function ApplicantJobDetailPage({
     const scoringRules = criteria.map((criterion) => criterion.rule);
     return {
       ...position,
+      qualificationNotes: postingRequirements.get(position.id)?.qualification_notes ?? null,
+      requirementsConfigured: position.application_type?.name !== "non-teaching" || postingRequirements.has(position.id),
+      requiredDocuments: (postingRequirements.get(position.id)?.required_document_type_ids ?? []).map((typeId) => ({
+        id: typeId,
+        name: extraTypeNames.get(typeId) ?? "Required document",
+        ready: ["FOR_REVIEW", "VERIFIED"].includes(latestExtraDocuments.get(typeId) ?? ""),
+      })),
       criteria,
       scoringRules,
       base_qualification_level:
@@ -511,10 +544,26 @@ export default async function ApplicantJobDetailPage({
               requirementsPdfUrl={requirementsPdfUrl}
             />
 
-            <JobScoringGuide
-              positions={positions}
+            {positions.some((position) => position.application_type?.name === "teaching") && <JobScoringGuide
+              positions={positions.filter((position) => position.application_type?.name === "teaching")}
               educationLevels={educationLevels}
-            />
+            />}
+            {positions.some((position) => position.application_type?.name === "non-teaching") && (
+              <section className="border-t border-line-subtle py-6">
+                <h2 className="text-lg font-semibold text-ink">Division Office assessment</h2>
+                <p className="mt-2 text-sm text-muted">Non-teaching applications go directly to the Division Office. Its assessor scores the position criteria after document review.</p>
+                <ul className="mt-4 space-y-3">{positions.filter((position) => position.application_type?.name === "non-teaching").map((position) => (
+                  <li className="rounded-lg border border-line bg-panel-muted p-4" key={position.id}>
+                    <h3 className="font-semibold text-ink">{position.title}</h3>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{position.qualificationNotes ?? "Position requirements are unavailable. Contact HR."}</p>
+                    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Additional required documents</p>
+                    {position.requiredDocuments.length ? <ul className="mt-1 list-disc pl-5 text-sm text-ink">{position.requiredDocuments.map((document) => <li key={document.id}>{document.name} — {document.ready ? "Submitted for review" : "Upload and submit before applying"}</li>)}</ul> : <p className="mt-1 text-sm text-muted">No additional documents for this position.</p>}
+                    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">Assessment criteria</p>
+                    <ul className="mt-1 grid gap-1 text-sm text-ink sm:grid-cols-2">{position.criteria.map((criterion) => <li key={criterion.id}>{criterion.title}: up to {criterion.points} points</li>)}</ul>
+                  </li>
+                ))}</ul>
+              </section>
+            )}
 
             {existingApplications.length > 0 && (
               <section className="mt-6 rounded-xl border border-line bg-panel-muted p-4 sm:p-5">
@@ -559,7 +608,7 @@ export default async function ApplicantJobDetailPage({
                               </span>
                             )}
                           </div>
-                          {application.school_id && (
+                          {position?.application_type?.name === "non-teaching" ? <p className="mt-1 text-xs text-muted">Assessment destination: Division Office</p> : application.school_id && (
                             <p className="mt-1 text-xs text-muted">
                               School: {schoolName ?? "Selected school"}
                             </p>
@@ -630,15 +679,19 @@ export default async function ApplicantJobDetailPage({
                     title="No positions available"
                   />
                 ) : positionsAvailableToApply.length > 0 ? (
-                  <ApplyButton
-                    initialPositionIds={initialPositionIds}
-                    initialSchoolId={initialSchoolId}
-                    jobId={job.id}
-                    pdsVersion={submittedPds ? { id: submittedPds.id, version: submittedPds.version_no } : null}
-                    documentReadiness={documentStatus}
-                    positions={positionsWithApplications}
-                    schools={schools ?? []}
-                  />
+                  <div className="space-y-7">{["teaching", "non-teaching"].map((track) => {
+                    const trackPositions = positionsWithApplications.filter((position) => position.application_type?.name === track);
+                    if (!trackPositions.some((position) => positionsAvailableToApply.some((available) => available.id === position.id))) return null;
+                    return <section key={track} className="space-y-3"><h2 className="text-lg font-semibold text-ink">Apply for {track} positions</h2><ApplyButton
+                      initialPositionIds={initialPositionIds.filter((positionId) => trackPositions.some((position) => position.id === positionId))}
+                      initialSchoolId={track === "teaching" ? initialSchoolId : ""}
+                      jobId={job.id}
+                      pdsVersion={submittedPds ? { id: submittedPds.id, version: submittedPds.version_no } : null}
+                      documentReadiness={documentStatus}
+                      positions={trackPositions}
+                      schools={schools ?? []}
+                    /></section>;
+                  })}</div>
                 ) : (
                   <p className="text-sm text-muted">
                     You have already applied for every position available in

@@ -11,6 +11,7 @@ type ApplicationItem = {
   applied_at: string;
   jobTitle: string;
   positionLabel: string;
+  destination: string;
 };
 
 type DocumentItem = {
@@ -100,6 +101,7 @@ export function DashboardSections({
                     <p className="mt-0.5 text-xs text-muted">
                       Applying for {application.positionLabel}
                     </p>
+                    <p className="mt-0.5 text-xs text-muted">Assessment: {application.destination}</p>
                     <p className="mt-0.5 text-xs text-muted">
                       Applied {formatDate(application.applied_at)}
                     </p>

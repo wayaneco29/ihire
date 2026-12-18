@@ -133,9 +133,9 @@ export function PostingForm({
   });
   const hiringTrack = useWatch({ control, name: "hiringTrack" });
   const postingStatus = useWatch({ control, name: "status" });
-  const selectedPositionIds = useWatch({ control, name: "positionIds" }) ?? [];
+  const selectedPositionIds = useWatch({ control, name: "positionIds" });
   const scoring = useWatch({ control, name: "scoring" }) ?? [];
-  const minimumScores = useWatch({ control, name: "minimumScores" }) ?? [];
+  const minimumScores = useWatch({ control, name: "minimumScores" });
 
   useEffect(() => {
     const byPosition = new Map(
@@ -175,6 +175,7 @@ export function PostingForm({
   const submit = handleSubmit(async (values) => {
     setError(null);
     setMessage(null);
+    try {
     const initialEvaluationSchedule = posting?.evaluationScheduledAt ?? "";
     const evaluationScheduleChanged =
       values.evaluationScheduledAt !== initialEvaluationSchedule ||
@@ -275,10 +276,15 @@ export function PostingForm({
 
     setMessage(result.message);
     setReviewValues(null);
+    setRequirementsPdf(null);
+    setRemoveRequirementsPdf(false);
     reset(values);
-    allowLeave.current = true;
+    allowLeave();
     router.refresh();
     router.push(values.status === "DRAFT" ? "/hr/postings/" + jobId + "/edit" : "/hr/postings/" + jobId);
+    } catch {
+      setError("The save could not be completed. Check your connection and try again.");
+    }
   });
 
   return (
@@ -497,6 +503,7 @@ export function PostingForm({
                     </Button>
                     <ScoringProfileEditor
                       title={`${position.title} posting rules`}
+                      track={position.track === "NON_TEACHING" ? "non-teaching" : "teaching"}
                       rules={rules}
                       disabled={Boolean(posting?.scoringLockedAt)}
                       requireComplete={true}
@@ -659,7 +666,7 @@ export function PostingForm({
         <div className="flex flex-wrap gap-3">
           <Button disabled={isSubmitting} type="button" variant="bordered" onClick={() => {
             if (hasUnsavedChanges && !window.confirm("Leave without saving your posting changes?")) return;
-            allowLeave.current = true;
+            allowLeave();
             router.push(posting ? "/hr/postings/" + posting.id : "/hr/postings");
           }}>Cancel</Button>
           <Button disabled={isSubmitting} type="button" variant="bordered" onClick={() => {

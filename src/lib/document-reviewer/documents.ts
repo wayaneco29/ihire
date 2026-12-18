@@ -32,7 +32,7 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
   }
 
   const documentIds = documents.map((document) => document.document_id);
-  const [metricsResult, reviewsResult, detailsResult] = await Promise.all([
+  const [metricsResult, reviewsResult, detailsResult, resubmissionResult] = await Promise.all([
     reviewer.supabase
       .from("v_anonymized_document_metrics")
       .select(
@@ -52,6 +52,7 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
         "id, version, certificate_title, certificate_type, certificate_issuer, certificate_date",
       )
       .in("id", documentIds),
+    reviewer.supabase.rpc("get_reviewer_resubmission_context", { p_document_ids: documentIds }),
   ]);
 
   if (metricsResult.error || detailsResult.error) {
@@ -60,6 +61,9 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
 
   const metricsByDocument = new Map(
     (metricsResult.data ?? []).map((metrics) => [metrics.document_id, metrics]),
+  );
+  const resubmissionsByDocument = new Map(
+    (resubmissionResult.data ?? []).map((context) => [context.document_id, context]),
   );
   const detailsByDocument = new Map(
     (detailsResult.data ?? []).map((details) => [details.id, details]),
@@ -109,6 +113,8 @@ export async function getApplicantReviewDocuments(applicantNumber: string) {
         ocrTrainingHours: metrics.ocr_training_hours,
         ocrTotalUnits: metrics.ocr_total_units,
         ocrConfidence: metrics.ocr_confidence,
+        resubmissionContext: resubmissionsByDocument.get(document.document_id) ?? null,
+        resubmissionContextUnavailable: Boolean(resubmissionResult.error),
         previousReview: reviewsResult.error
           ? null
           : (latestReviewByDocument.get(document.document_id) ?? null),

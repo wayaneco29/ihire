@@ -33,7 +33,13 @@ const guidance: Record<string, { title: string; nextStep: string }> = {
   },
 };
 
-export function getApplicantApplicationGuidance(status: string, canResubmit: boolean) {
+export function getApplicantApplicationGuidance(status: string, canResubmit: boolean, divisionOffice = false) {
+  if (status === "ASSESSMENT_SCORED" && divisionOffice) {
+    return {
+      title: "Your assessment has been scored",
+      nextStep: "The Division Office will review the result before qualification is finalized. Your recorded points will appear below when released.",
+    };
+  }
   if (status === "REJECTED" && canResubmit) {
     return {
       title: "Your application needs a new submission",

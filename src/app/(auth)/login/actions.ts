@@ -72,7 +72,7 @@ export async function beginLogin(
   const admin = createAdminClient();
   const { data: profile, error } = await admin
     .from("profiles")
-    .select("id, role, phone_number, phone_verified_at")
+    .select("id, role, phone_number, phone_verified_at, is_active")
     .eq("id", signedIn.user.id)
     .maybeSingle();
   if (error || !profile)
@@ -99,6 +99,18 @@ export async function beginLogin(
     || profile.role === "DEPED_EMPLOYEE";
 
   if (!hasApplicantRole) {
+    let role: string = profile.role === "ADMIN" ? "SUPER_ADMIN" : profile.role;
+    if (role === "DIVISION_ASSESSOR" && !profile.is_active) {
+      const { data: memberships, error: membershipError } = await admin
+        .from("profile_roles")
+        .select("role")
+        .eq("profile_id", profile.id)
+        .neq("role", "DIVISION_ASSESSOR");
+      if (membershipError) return { success: false, message: "The account could not be loaded. Try again." };
+      role = memberships?.map((membership) => membership.role)
+        .find((availableRole) => availableRole in ROLE_HOME && availableRole !== "EVALUATOR") ?? "";
+      if (!role) return { success: false, message: "Division Office assessor access is paused. Contact Super Admin." };
+    }
     const serverClient = await createClient();
     const { error: sessionError } = await serverClient.auth.setSession({
       access_token: signedIn.session.access_token,
@@ -110,7 +122,6 @@ export async function beginLogin(
         success: false,
         message: "Sign in could not be completed. Try again.",
       };
-    const role = profile.role === "ADMIN" ? "SUPER_ADMIN" : profile.role;
     const redirectTo =
       role in ROLE_HOME ? ROLE_HOME[role as keyof typeof ROLE_HOME] : "/";
     return { success: true, step: "STAFF", redirectTo };

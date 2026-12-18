@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { message, Popconfirm } from "antd";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/constants/roles";
 import { useAuth } from "@/context/AuthContext";
 import type { PublicViews } from "@/types/database-views";
-import { grantAccountRole, revokeAccountRole } from "./actions";
+import { grantAccountRole, revokeAccountRole, setDivisionAssessorActive } from "./actions";
 import {
   roleGrantSchema,
   roleSearchSchema,
@@ -44,17 +44,19 @@ function RoleGrantEditor({
   onResult: (result: RoleActionResult) => void;
 }) {
   const router = useRouter();
-  const existingRoles = new Set(
-    [account.default_role, ...account.roles]
-      .map(normalizeRole)
-      .filter((role): role is UserRole => role !== null),
-  );
-  const availableRoles = USER_ROLES.filter((role) =>
-    role !== "DEPED_EMPLOYEE"
-      && role !== "EVALUATOR"
-      && role !== "SCHOOL_HEAD"
-      && !existingRoles.has(role),
-  );
+  const availableRoles = useMemo(() => {
+    const existingRoles = new Set(
+      [account.default_role, ...account.roles]
+        .map(normalizeRole)
+        .filter((role): role is UserRole => role !== null),
+    );
+    return USER_ROLES.filter((role) =>
+      role !== "DEPED_EMPLOYEE"
+        && role !== "EVALUATOR"
+        && role !== "SCHOOL_HEAD"
+        && !existingRoles.has(role),
+    );
+  }, [account.default_role, account.roles]);
   const { control, handleSubmit, reset, formState: { isSubmitting } } = useForm<RoleGrantValues>({
     resolver: yupResolver(roleGrantSchema),
     defaultValues: {
@@ -68,7 +70,7 @@ function RoleGrantEditor({
       profileId: account.profile_id,
       role: availableRoles[0] ?? "APPLICANT",
     });
-  }, [account.default_role, account.profile_id, account.roles, reset]);
+  }, [account.profile_id, availableRoles, reset]);
 
   const submit = handleSubmit(async (values) => {
     const result = await grantAccountRole(values);
@@ -145,7 +147,7 @@ export function RoleAccessManager({
   return (
     <section className="min-w-0 space-y-5">
       {contextHolder}
-      <details className="rounded-lg border border-line bg-panel-muted p-4 text-sm text-ink"><summary className="cursor-pointer font-semibold">Role permissions and removal rules</summary><ul className="mt-3 space-y-2"><li>Applicant: manages personal applications and submitted records.</li><li>DepEd employee: retains Ranking Up access.</li><li>Document reviewer: reviews submitted documents.</li><li>Human resources: manages postings, criteria, school heads, and schedules.</li><li>School Head: manages the school review roster; HR controls this assignment.</li><li>ASDS: views applications and PDS records.</li><li>SDS: reviews applicants and makes hiring decisions.</li><li>Super Administrator: manages invitations and account access.</li><li>Retired evaluator: this workspace is no longer active.</li></ul><p className="mt-3 text-muted">Every account must retain one role. You cannot remove your own Super Administrator role. School Head assignments must be changed by HR. DepEd employee and retired evaluator access cannot be granted directly here.</p></details>
+      <details className="rounded-lg border border-line bg-panel-muted p-4 text-sm text-ink"><summary className="cursor-pointer font-semibold">Role permissions and removal rules</summary><ul className="mt-3 space-y-2"><li>Applicant: manages personal applications and submitted records.</li><li>DepEd employee: retains Ranking Up access.</li><li>Document reviewer: reviews submitted documents.</li><li>Division Office Assessor: may assess assigned non-teaching applications while active.</li><li>Human resources: manages postings, criteria, school heads, and schedules.</li><li>School Head: manages the school review roster; HR controls this assignment.</li><li>ASDS: views applications and PDS records.</li><li>SDS: reviews applicants and makes hiring decisions.</li><li>Super Administrator: manages invitations and account access.</li><li>Retired evaluator: this workspace is no longer active.</li></ul><p className="mt-3 text-muted">Every account must retain one role. You cannot remove your own Super Administrator role. School Head assignments must be changed by HR. DepEd employee and retired evaluator access cannot be granted directly here.</p></details>
       <div className="max-w-md">
         <FormInput
           control={control}
@@ -168,7 +170,7 @@ export function RoleAccessManager({
           <tbody className="divide-y divide-line">
             {filteredAccounts.map((account) => (
               <tr className="align-top" key={account.profile_id}>
-                <td className="break-all px-4 py-4 font-medium text-ink">{account.email}</td>
+                <td className="break-all px-4 py-4 font-medium text-ink">{account.email}{account.roles.includes("DIVISION_ASSESSOR") && <div className="mt-2 flex items-center gap-2"><span className={`text-xs ${account.is_active ? "text-status-ok-fg" : "text-danger"}`}>{account.is_active ? "Assessor access active" : "Assessor access paused"}</span><Button type="button" variant="ghost" className="min-h-8 px-2 text-xs" onClick={async () => { const result = await setDivisionAssessorActive(account.profile_id, !account.is_active); showRoleResult(result); if (result.success) router.refresh(); }}>{account.is_active ? "Pause" : "Resume"}</Button></div>}</td>
                 <td className="px-4 py-4 text-muted">{labelForRole(account.default_role)}</td>
                 <td className="px-4 py-4">
                   <div className="flex max-w-[420px] flex-wrap items-center gap-2">

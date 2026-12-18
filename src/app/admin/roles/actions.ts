@@ -89,3 +89,18 @@ export async function revokeAccountRole(input: unknown): Promise<RoleGrantResult
       : `This account does not have the ${ROLE_LABELS[values.role]} role.`,
   };
 }
+
+export async function setDivisionAssessorActive(profileId: string, active: boolean): Promise<RoleGrantResult> {
+  const admin = await getSuperAdminContext();
+  if (!admin) return { success: false, message: "Super Admin access is required." };
+  if (!/^[0-9a-f-]{36}$/i.test(profileId) || typeof active !== "boolean") {
+    return { success: false, message: "Choose a valid assessor account." };
+  }
+  const { error } = await admin.supabase.rpc("set_division_assessor_active", {
+    p_profile_id: profileId,
+    p_active: active,
+  });
+  if (error) return { success: false, message: "The assessor account could not be updated. Refresh and try again." };
+  revalidatePath("/admin/roles");
+  return { success: true, message: active ? "Division assessor access resumed." : "Division assessor access paused." };
+}

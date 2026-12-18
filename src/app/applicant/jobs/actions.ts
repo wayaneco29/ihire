@@ -80,13 +80,26 @@ export async function applyToJob(
     return { success: false, message: "This posting is closed or no longer accepting applications." };
   }
 
+  const { data: selectedPositions, error: positionsError } = await applicant.supabase
+    .from("job_posting_positions")
+    .select("position_id, positions(application_type(name))")
+    .eq("job_id", jobId)
+    .in("position_id", values.positionIds);
+  if (positionsError || !selectedPositions || selectedPositions.length !== values.positionIds.length) {
+    return { success: false, message: "The selected positions have changed. Refresh and try again." };
+  }
+  const tracks = new Set(selectedPositions.map((item) => item.positions?.application_type?.name));
+  if (tracks.size !== 1 || (!tracks.has("teaching") && !tracks.has("non-teaching"))) {
+    return { success: false, message: "Choose positions from one hiring track." };
+  }
+  const isTeaching = tracks.has("teaching");
+  if (isTeaching && !values.schoolId) return { success: false, message: "Choose a school." };
+  if (!isTeaching && values.schoolId) return { success: false, message: "Non-teaching applications go directly to the division office." };
+
   const { data: applicationIds, error } = await applicant.supabase.rpc(
-    "apply_to_job_positions_for_school",
-    {
-      p_job_id: jobId,
-      p_school_id: values.schoolId,
-      p_position_ids: values.positionIds,
-    },
+    isTeaching ? "apply_to_job_positions_for_school" : "apply_to_job_positions_for_division",
+    isTeaching ? { p_job_id: jobId, p_school_id: values.schoolId, p_position_ids: values.positionIds }
+      : { p_job_id: jobId, p_position_ids: values.positionIds },
   );
   if (error || !applicationIds?.length) {
     const errorMessage = error?.message ?? "";
@@ -96,6 +109,12 @@ export async function applyToJob(
     if (error?.code === "PGRST202") {
       message =
         "The application service has not been updated yet. Please try again later or contact HR.";
+    } else if (
+      errorMessage.includes("Submit required document for review:")
+    ) {
+      message = errorMessage.replace(/^.*Submit required document for review:/, "Upload and submit for review:").split(" (SQLSTATE")[0];
+    } else if (errorMessage.includes("Position requirements are unavailable")) {
+      message = "The position requirements are unavailable. Contact HR before applying.";
     } else if (
       errorMessage.includes(
         "All required documents must be submitted for review before applying",

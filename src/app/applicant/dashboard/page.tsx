@@ -36,7 +36,7 @@ export default async function ApplicantDashboardPage() {
       .limit(3),
     applicant.supabase
       .from("applications")
-      .select("id, job_id, position_id, status, applied_at")
+      .select("id, job_id, position_id, school_id, assessment_destination, status, applied_at")
       .eq("applicant_id", applicant.applicant.id)
       .order("applied_at", { ascending: false }),
     applicant.supabase
@@ -76,6 +76,9 @@ export default async function ApplicantDashboardPage() {
   const jobById = new Map(
     (jobsResult.data ?? []).map((job) => [job.id, job] as const),
   );
+  const schoolIds = [...new Set(applications.map((application) => application.school_id).filter((id): id is string => id !== null))];
+  const schoolsResult = schoolIds.length ? await applicant.supabase.from("schools").select("id, name").in("id", schoolIds) : { data: [], error: null };
+  const schoolNames = new Map((schoolsResult.data ?? []).map((school) => [school.id, school.name]));
   const positionIds = [
     ...new Set(
       applications
@@ -109,9 +112,10 @@ export default async function ApplicantDashboardPage() {
     positionLabel: application.position_id
       ? (positionTitles.get(application.position_id) ?? "Position unavailable")
       : "Position not recorded",
+    destination: application.assessment_destination === "DIVISION_OFFICE" ? "Division Office" : application.school_id ? schoolNames.get(application.school_id) ?? "Selected school" : "Destination unavailable",
   }));
 
-  if (applicationsResult.error || jobsResult.error || positionsResult.error ||
+  if (applicationsResult.error || jobsResult.error || positionsResult.error || schoolsResult.error ||
       documentsResult.error || typesResult.error || documentStatusResult.error ||
       notificationsResult.error || unreadNotificationsResult.error) {
     return <EmptyState title="Dashboard temporarily unavailable" description="Your latest workspace data could not be loaded. Refresh the page to try again." />;

@@ -38,6 +38,7 @@ export type PublicViews = {
             email: string;
             default_role: PublicEnums["user_role"];
             roles: string[];
+            is_active: boolean;
         };
         ComputedFields: never;
         Relationships: [];

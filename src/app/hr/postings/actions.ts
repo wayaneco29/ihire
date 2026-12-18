@@ -131,6 +131,22 @@ async function validateHiringTrack(
   return null;
 }
 
+async function validateNonTeachingRequirements(
+  supabase: NonNullable<Awaited<ReturnType<typeof getHrContext>>>["supabase"],
+  positionIds: string[],
+  hiringTrack: HiringTrack,
+  status: string,
+) {
+  if (hiringTrack !== "NON_TEACHING" || status === "DRAFT") return null;
+  const { data, error } = await supabase.from("non_teaching_position_requirements")
+    .select("position_id").in("position_id", positionIds);
+  if (error) return "Position requirements could not be checked. Refresh and try again.";
+  const configured = new Set((data ?? []).map((item) => item.position_id));
+  return positionIds.some((id) => !configured.has(id))
+    ? "Set qualification and document requirements for every non-teaching position before publishing."
+    : null;
+}
+
 function deadlineIso(value: string) {
   return value ? new Date(value).toISOString() : null;
 }
@@ -154,6 +170,8 @@ export async function createJobPosting(input: unknown): Promise<ActionResult> {
   if (hiringTrackMessage) {
     return { success: false, message: hiringTrackMessage };
   }
+  const requirementsMessage = await validateNonTeachingRequirements(hr.supabase, values.positionIds, values.hiringTrack, values.status);
+  if (requirementsMessage) return { success: false, message: requirementsMessage };
 
   if (values.status === "OPEN" && values.deadline && Date.parse(values.deadline) <= Date.now()) {
     return { success: false, message: "An expired posting cannot be opened." };
@@ -166,7 +184,7 @@ export async function createJobPosting(input: unknown): Promise<ActionResult> {
 
   if (values.status !== "DRAFT") {
     for (const entry of values.scoring) {
-      const issue = scoringPublicationError(entry.rules);
+      const issue = scoringPublicationError(entry.rules, values.hiringTrack === "NON_TEACHING" ? "non-teaching" : "teaching");
       if (issue) return { success: false, message: issue };
     }
   }
@@ -233,6 +251,8 @@ export async function updateJobPosting(
   if (hiringTrackMessage) {
     return { success: false, message: hiringTrackMessage };
   }
+  const requirementsMessage = await validateNonTeachingRequirements(hr.supabase, values.positionIds, values.hiringTrack, values.status);
+  if (requirementsMessage) return { success: false, message: requirementsMessage };
 
   const capacityMessage = await validateCapacity(
     hr.supabase,
@@ -245,7 +265,7 @@ export async function updateJobPosting(
 
   if (values.status !== "DRAFT") {
     for (const entry of values.scoring) {
-      const issue = scoringPublicationError(entry.rules);
+      const issue = scoringPublicationError(entry.rules, values.hiringTrack === "NON_TEACHING" ? "non-teaching" : "teaching");
       if (issue) return { success: false, message: issue };
     }
   }

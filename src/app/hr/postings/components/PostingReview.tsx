@@ -14,6 +14,7 @@ export function PostingReview({ values, positions, pdfUrl, pdfName, locked }: {
   try { if (values.deadline) deadline = formatPhilippineDateTime(postingDeadlineToIso(values.deadline)); } catch { deadline = "Choose a valid deadline"; }
   return <div className="text-ink">
     <h2 className="text-2xl font-bold">{values.title || "Untitled posting"}</h2>
+    {values.hiringTrack === "NON_TEACHING" && <p className="mt-2 rounded-lg border border-line bg-panel-muted p-3 text-sm">Applicants go directly to the Division Office for assessment. They will not choose a school.</p>}
     <dl className="mt-4 grid gap-4 rounded-lg bg-panel-muted p-4 sm:grid-cols-2">
       <div><dt className="text-xs text-muted">Application deadline (Philippine time)</dt><dd className="mt-1 font-semibold">{deadline}</dd></div>
       <div><dt className="text-xs text-muted">Available slots</dt><dd className="mt-1 font-semibold">{values.slots || "Not set"} shared across this posting</dd></div>

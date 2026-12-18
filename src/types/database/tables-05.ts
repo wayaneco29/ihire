@@ -166,6 +166,7 @@ export type ProfilesTable = {
         "has_submitted_pds": boolean;
         "id": string;
         "is_deped_employee": boolean;
+        "is_active": boolean;
         "current_position_id": string | null;
         "phone_number": string | null;
         "phone_verified_at": string | null;
@@ -179,6 +180,7 @@ export type ProfilesTable = {
         "has_submitted_pds"?: boolean;
         "id": string;
         "is_deped_employee"?: boolean;
+        "is_active"?: boolean;
         "current_position_id"?: string | null;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;
@@ -191,6 +193,7 @@ export type ProfilesTable = {
         "has_submitted_pds"?: boolean;
         "id"?: string;
         "is_deped_employee"?: boolean;
+        "is_active"?: boolean;
         "current_position_id"?: string | null;
         "phone_number"?: string | null;
         "phone_verified_at"?: string | null;

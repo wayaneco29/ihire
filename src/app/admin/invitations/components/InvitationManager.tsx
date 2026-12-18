@@ -41,6 +41,11 @@ const INVITATION_ROLES: {
   description: string;
 }[] = [
   {
+    value: "DIVISION_ASSESSOR",
+    title: "Division Office Assessor",
+    description: "Scores assigned non-teaching applications",
+  },
+  {
     value: "DOCUMENT_REVIEWER",
     title: "Document reviewer",
     description: "Checks submitted documents",

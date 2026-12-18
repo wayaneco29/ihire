@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   ArrowsRightLeftIcon,
   Bars3Icon,
@@ -44,6 +44,7 @@ const WORKSPACE_DESCRIPTIONS: Record<WorkspaceRole, string> = {
   DEPED_EMPLOYEE: "Complete your profile and manage your applications.",
   SCHOOL_HEAD: "Manage school review roles, scorers and schedules.",
   DOCUMENT_REVIEWER: "Review applicant documents assigned to your school.",
+  DIVISION_ASSESSOR: "Review assigned division-office applications.",
   HR: "Manage recruitment, applicants and school assignments.",
   SDS: "Review division recruitment and hiring decisions.",
   ASDS: "Manage division job postings and recruitment.",
@@ -171,10 +172,6 @@ export function Header() {
   const currentWorkspaceKey =
     workspaceOptions.find((option) => option.isCurrent)?.key ?? null;
 
-  useEffect(() => {
-    setWorkspacePickerOpen(false);
-  }, [pathname]);
-
   const isPdsPage = pathname === "/applicant/pds";
   const mobileTitle = isPdsPage
     ? mobileHeaderContent?.title ?? "Personal Data Sheet"
@@ -212,6 +209,7 @@ export function Header() {
       setWorkspacePickerOpen(false);
       return;
     }
+    setWorkspacePickerOpen(false);
     startSwitchTransition(() => {
       router.push(selectedWorkspace.href);
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 export function useUnsavedPosting(dirty: boolean) {
   const allowLeave = useRef(false);
@@ -30,5 +30,5 @@ export function useUnsavedPosting(dirty: boolean) {
       document.removeEventListener("click", onClick, true);
     };
   }, [dirty]);
-  return allowLeave;
+  return useCallback(() => { allowLeave.current = true; }, []);
 }

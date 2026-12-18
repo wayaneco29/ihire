@@ -229,6 +229,7 @@ export type ApplicationsTable = {
         "applied_at": string;
         "assigned_evaluator_id": string | null;
         "school_id": string | null;
+        "assessment_destination": "SCHOOL" | "DIVISION_OFFICE" | null;
         "qualification_method": string | null;
         "qualified_at": string | null;
         "qualified_by": string | null;
@@ -246,6 +247,7 @@ export type ApplicationsTable = {
         "applied_at"?: string;
         "assigned_evaluator_id"?: string | null;
         "school_id"?: string | null;
+        "assessment_destination"?: "SCHOOL" | "DIVISION_OFFICE" | null;
         "qualification_method"?: string | null;
         "qualified_at"?: string | null;
         "qualified_by"?: string | null;
@@ -262,6 +264,7 @@ export type ApplicationsTable = {
         "applied_at"?: string;
         "assigned_evaluator_id"?: string | null;
         "school_id"?: string | null;
+        "assessment_destination"?: "SCHOOL" | "DIVISION_OFFICE" | null;
         "qualification_method"?: string | null;
         "qualified_at"?: string | null;
         "qualified_by"?: string | null;

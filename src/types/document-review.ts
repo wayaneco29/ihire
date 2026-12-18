@@ -1,4 +1,7 @@
 import type { TorEducationDetails } from "./tor-education-details";
+import type { PublicFunctions } from "./database-functions";
+
+export type ResubmissionContext = PublicFunctions["get_reviewer_resubmission_context"]["Returns"][number];
 
 export type ReviewerDocument = {
   documentId: string;
@@ -20,6 +23,8 @@ export type ReviewerDocument = {
   ocrTrainingHours: number | null;
   ocrTotalUnits: number | null;
   ocrConfidence: number | null;
+  resubmissionContext?: ResubmissionContext | null;
+  resubmissionContextUnavailable?: boolean;
   previousReview: {
     status: string;
     remarks: string | null;

@@ -17,7 +17,7 @@ export default async function AdminRoleAccessPage() {
 
   const { data: accounts, error } = await admin.supabase
     .from("v_super_admin_role_accounts")
-    .select("profile_id, email, default_role, roles")
+    .select("profile_id, email, default_role, roles, is_active")
     .order("email");
 
   if (error) {

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata(
   "Account registration",
   "Create an applicant account to apply for career opportunities with the Division of Southern Leyte.",
-  { publicPage: true },
+  { publicPage: true, path: "/register" },
 );
 
 export default async function RegisterPage() {

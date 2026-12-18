@@ -50,7 +50,7 @@ export default async function DocumentReviewerDetailPage({
     );
   }
 
-  const [metricsResult, reviewResult] = await Promise.all([
+  const [metricsResult, reviewResult, resubmissionResult] = await Promise.all([
     reviewer.supabase
       .from("v_anonymized_document_metrics")
       .select(
@@ -68,6 +68,7 @@ export default async function DocumentReviewerDetailPage({
       .order("reviewed_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    reviewer.supabase.rpc("get_reviewer_resubmission_context", { p_document_ids: [document.document_id] }),
   ]);
 
   if (metricsResult.error || !metricsResult.data) {
@@ -107,6 +108,8 @@ export default async function DocumentReviewerDetailPage({
           ocrTotalUnits={metricsResult.data.ocr_total_units}
           ocrConfidence={metricsResult.data.ocr_confidence}
           previousReview={reviewResult.data ?? null}
+          resubmissionContext={resubmissionResult.data?.[0] ?? null}
+          resubmissionContextUnavailable={Boolean(resubmissionResult.error)}
         />
       </div>
     </>

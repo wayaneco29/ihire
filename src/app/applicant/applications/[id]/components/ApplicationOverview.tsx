@@ -8,21 +8,23 @@ import { getApplicantApplicationGuidance } from "@/utils/applicant-application-g
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const linkClass = "inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export function ApplicationOverview({ applicationId, jobId, status, reason, position, school, schoolDetails, appliedAt, evaluationAt, nowMs, canResubmit, specialOrder }: {
+export function ApplicationOverview({ applicationId, jobId, status, reason, position, destination, destinationLabel, destinationDetails, divisionOffice, appliedAt, evaluationAt, nowMs, canResubmit, specialOrder }: {
   applicationId: string;
   jobId: string;
   status: string;
   reason: string | null;
   position: string;
-  school: string;
-  schoolDetails: string | null;
+  destination: string;
+  destinationLabel: string;
+  destinationDetails: string | null;
+  divisionOffice: boolean;
   appliedAt: string;
   evaluationAt: string | null;
   nowMs: number;
   canResubmit: boolean;
   specialOrder: "available" | "pending" | "unavailable";
 }) {
-  const guidance = getApplicantApplicationGuidance(status, canResubmit);
+  const guidance = getApplicantApplicationGuidance(status, canResubmit, divisionOffice);
   const evaluationUpcoming = evaluationAt !== null && Date.parse(evaluationAt) > nowMs;
   const showSchedule = ["SUBMITTED", "UNDER_EVALUATION"].includes(status);
   const unsuccessful = ["REJECTED", "NOT_QUALIFIED", "NOT_SELECTED"].includes(status);
@@ -36,7 +38,7 @@ export function ApplicationOverview({ applicationId, jobId, status, reason, posi
           <p className="mt-3 text-sm text-muted">Submitted <time dateTime={appliedAt}>{formatDate(appliedAt, "MMM D, YYYY")}</time></p>
           <dl className="mt-6 grid gap-4 border-t border-line-subtle pt-5 sm:grid-cols-2">
             <div><dt className="text-xs font-medium text-muted">Position</dt><dd className="mt-1 text-sm font-semibold leading-6 text-ink">{position}</dd></div>
-            <div><dt className="text-xs font-medium text-muted">Selected school</dt><dd className="mt-1 text-sm font-semibold leading-6 text-ink">{school}</dd>{schoolDetails && <dd className="mt-1 text-xs leading-5 text-muted">{schoolDetails}</dd>}</div>
+            <div><dt className="text-xs font-medium text-muted">{destinationLabel}</dt><dd className="mt-1 text-sm font-semibold leading-6 text-ink">{destination}</dd>{destinationDetails && <dd className="mt-1 text-xs leading-5 text-muted">{destinationDetails}</dd>}</div>
           </dl>
         </div>
         <div className="border-t border-line bg-panel-muted/40 p-5 sm:p-7 lg:border-l lg:border-t-0">

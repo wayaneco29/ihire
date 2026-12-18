@@ -295,9 +295,7 @@ export default async function ApplicantDocumentsPage() {
             {optionalTypes.length > 0 && <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href="#optional-documents-heading">Supporting documents</a>}
             {trainingCertificateType && <a className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-4 text-sm font-medium text-ink hover:border-primary focus-visible:outline-2 focus-visible:outline-primary" href={"#" + trainingCertificateType.id}>Training certificates</a>}
           </nav>
-          {pendingCount > 0 && (
-            <SubmitDocumentsButton pendingCount={pendingCount} />
-          )}
+          <SubmitDocumentsButton pendingCount={pendingCount} />
           {resubmissionTypes.length > 0 && (
             <section
               aria-label="Document needs resubmission"

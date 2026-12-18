@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
@@ -10,6 +10,7 @@ import {
   type Control,
   type Resolver,
   type UseFormSetValue,
+  type FieldErrors,
 } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import {
@@ -33,7 +34,17 @@ import {
 import { PdsSectionCard } from "../PdsSectionCard";
 import { PdsStepFooter } from "../PdsStepFooter";
 import { predictEducationEndYear } from "@/utils/predict-education-end-year";
-import { FieldFrame } from "@/components/form/FieldFrame";
+
+function validationMessages(errors: unknown): string[] {
+  if (!errors || typeof errors !== "object") return [];
+  const record = errors as Record<string, unknown>;
+  return [
+    ...(typeof record.message === "string" ? [record.message] : []),
+    ...Object.entries(record).flatMap(([key, value]) =>
+      ["message", "type", "types", "ref"].includes(key) ? [] : validationMessages(value),
+    ),
+  ];
+}
 
 type Props = {
   draftData: Json;
@@ -88,6 +99,7 @@ function EducationFields({
                 label="Current units earned"
                 min={0}
                 name={`education.${index}.graduate_units_earned`}
+                required={degreeCompleted === false}
                 type="number"
               />
             </div>
@@ -136,6 +148,13 @@ function EducationFields({
           name={`education.${index}.college_degree_completed`}
         />
       )}
+      <FormYearPicker
+        control={control}
+        label="Year graduated (if applicable)"
+        maxYear={new Date().getFullYear()}
+        minYear={1900}
+        name={`education.${index}.year_graduated`}
+      />
       {!graduateStudies && (
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <FormInput
@@ -171,7 +190,8 @@ export function EducationStep({
     control,
     handleSubmit,
     setValue,
-    formState: { isSubmitting },
+    getValues,
+    formState: { isSubmitting, errors, submitCount },
   } = useForm<PdsStepThreeValues>({
     defaultValues: createStepThreeDefaults(draftData),
     mode: "onChange",
@@ -189,8 +209,26 @@ export function EducationStep({
     .filter(({ field }) => field.level === "GRADUATE_STUDIES");
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [openLevel, setOpenLevel] = useState<string | null>("ELEMENTARY");
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
   const values = useWatch({ control });
   const educationValues = values.education ?? [];
+  const errorMessages = [...new Set(validationMessages(errors))];
+
+  function showValidationErrors(invalid: FieldErrors<PdsStepThreeValues>) {
+    setSubmitMessage(null);
+    const firstInvalidIndex = getValues("education").findIndex((_, index) =>
+      validationMessages(invalid.education?.[index]).length > 0,
+    );
+    if (firstInvalidIndex >= 0) {
+      setOpenLevel(getValues(`education.${firstInvalidIndex}.level`));
+    } else {
+      setOpenLevel("ELEMENTARY");
+    }
+    requestAnimationFrame(() => {
+      errorSummaryRef.current?.focus();
+      errorSummaryRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }
   const autosave = usePdsStepAutosave(
     pdsVersionId,
     3,
@@ -211,7 +249,15 @@ export function EducationStep({
   }
 
   return (
-    <form className="space-y-7" onSubmit={handleSubmit(submitStep)}>
+    <form className="space-y-7" onSubmit={(event) => { void handleSubmit(submitStep, showValidationErrors)(event); }} noValidate>
+      {submitCount > 0 && errorMessages.length > 0 && (
+        <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="scroll-mt-24 rounded-lg border border-danger/30 bg-danger/5 p-4 outline-none focus-visible:ring-2 focus-visible:ring-danger">
+          <h3 className="font-semibold text-danger">Check your educational background before continuing</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-danger">
+            {errorMessages.map((message) => <li key={message}>{message}</li>)}
+          </ul>
+        </div>
+      )}
       <div className="space-y-3">
         {fixedEducationOptions.map(({ label, value }, index) => {
           const row = educationValues[index];
@@ -264,6 +310,7 @@ export function EducationStep({
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
+                    {validationMessages(errors.education?.[index]).length > 0 && <span className="text-xs font-semibold text-danger">Needs attention</span>}
                     <span className="rounded-full border border-line bg-panel-muted px-2.5 py-1 text-xs font-medium text-muted">
                       {hasDetails ? "In progress" : "Not started"}
                     </span>
@@ -362,7 +409,9 @@ export function EducationStep({
               ? "Saved just now."
               : (autosave.message ?? "Draft autosave is on.")
         }
-        submitMessage={submitMessage}
+        submitMessage={submitMessage ?? (submitCount > 0 && errorMessages.length > 0
+          ? "Please correct the educational background errors shown above."
+          : null)}
       />
     </form>
   );

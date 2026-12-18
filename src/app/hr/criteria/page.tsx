@@ -21,6 +21,8 @@ export default async function HrPositionCriteriaPage() {
     criteriaResult,
     applicationTypesResult,
     educationLevelsResult,
+    documentTypesResult,
+    requirementsResult,
   ] = await Promise.all([
     hr.supabase
       .from("positions")
@@ -30,7 +32,7 @@ export default async function HrPositionCriteriaPage() {
       .order("title"),
     hr.supabase
       .from("position_criteria")
-      .select("id, position_id, criterion_key, title, display_order")
+      .select("id, position_id, criterion_key, title, description, display_order")
       .order("position_id")
       .order("display_order"),
     hr.supabase.from("application_type").select("id, name"),
@@ -38,13 +40,16 @@ export default async function HrPositionCriteriaPage() {
       .from("education_levels")
       .select("qualification_level, description")
       .order("qualification_level"),
+    hr.supabase.from("document_types").select("id, name").order("name"),
+    hr.supabase.from("non_teaching_position_requirements")
+      .select("position_id, qualification_notes, required_document_type_ids"),
   ]);
 
   if (
     positionsResult.error ||
     criteriaResult.error ||
     applicationTypesResult.error ||
-    educationLevelsResult.error
+    educationLevelsResult.error || documentTypesResult.error || requirementsResult.error
   ) {
     return (
       <>
@@ -200,6 +205,8 @@ export default async function HrPositionCriteriaPage() {
       />
       <PositionCriteriaManager
         criteria={criteriaResult.data ?? []}
+        documentTypes={documentTypesResult.data ?? []}
+        requirementsByPosition={Object.fromEntries((requirementsResult.data ?? []).map((item) => [item.position_id, { qualificationNotes: item.qualification_notes, documentTypeIds: item.required_document_type_ids }]))}
         educationLevels={educationLevelsResult.data ?? []}
         positions={positions}
         profileByPosition={profileByPosition}

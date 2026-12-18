@@ -19,12 +19,14 @@ export function DocumentPreviewModal({
   loadPreview,
   onClose,
   children,
+  reviewLayout = false,
 }: {
   documentId: string;
   title: ReactNode;
   loadPreview: (input: { documentId: string }) => Promise<PreviewResult>;
   onClose: () => void;
   children?: ReactNode;
+  reviewLayout?: boolean;
 }) {
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -42,20 +44,28 @@ export function DocumentPreviewModal({
 
   const previewUrl = result?.success ? result.signedUrl : null;
   return (
-    <Modal centered destroyOnHidden footer={<Button onClick={onClose} variant="bordered">Close document</Button>} onCancel={onClose} open title={title} width={960}>
-      <div className="max-h-[78dvh] overflow-y-auto">
-        <div className="bg-panel-muted p-3 sm:p-5">
+    <Modal centered destroyOnHidden footer={<Button onClick={onClose} variant="bordered">Close document</Button>} onCancel={onClose} open title={title} width={reviewLayout ? 1440 : 960}>
+      <div className={reviewLayout
+        ? "grid max-h-[75dvh] grid-cols-1 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] lg:overflow-hidden"
+        : "max-h-[78dvh] overflow-y-auto"}>
+        <div className={reviewLayout
+          ? "min-w-0 rounded-lg bg-panel-muted p-3 lg:max-h-[75dvh] lg:overflow-y-auto"
+          : "bg-panel-muted p-3 sm:p-5"}>
           {previewUrl ? (
             <>
               {result?.contentType?.startsWith("image/") ? (
                 <Image
                   alt="Document preview"
-                  className="mx-auto h-auto max-h-[55dvh] w-auto max-w-full rounded-sm object-contain"
+                  className={reviewLayout
+                    ? "mx-auto h-auto w-full max-w-full rounded-sm object-contain"
+                    : "mx-auto h-auto max-h-[55dvh] w-auto max-w-full rounded-sm object-contain"}
                   height={1600} width={1600} unoptimized src={previewUrl}
                 />
               ) : result?.contentType === "application/pdf" ? (
                 <iframe
-                  className="h-[55dvh] min-h-64 w-full rounded-lg border border-line bg-panel"
+                  className={reviewLayout
+                    ? "h-[55dvh] min-h-64 w-full rounded-lg border border-line bg-panel lg:h-[calc(75dvh-5rem)]"
+                    : "h-[55dvh] min-h-64 w-full rounded-lg border border-line bg-panel"}
                   referrerPolicy="no-referrer" src={previewUrl} title="Document preview"
                 />
               ) : (
@@ -81,7 +91,14 @@ export function DocumentPreviewModal({
             </div>
           )}
         </div>
-        {previewUrl && children && <div className="mt-4">{children}</div>}
+        {previewUrl && children && <div
+          aria-label={reviewLayout ? "Document review form" : undefined}
+          role={reviewLayout ? "region" : undefined}
+          tabIndex={reviewLayout ? 0 : undefined}
+          className={reviewLayout
+            ? "min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary lg:max-h-[75dvh] lg:overflow-y-auto lg:overscroll-contain"
+            : "mt-4"}
+        >{children}</div>}
       </div>
     </Modal>
   );
