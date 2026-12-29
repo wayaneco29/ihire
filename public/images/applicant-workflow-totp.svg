@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="4875" viewBox="0 0 1700 4875">
+  <image href="/images/applicant-workflow-redesign.png" width="1700" height="4875" />
+
+  <rect x="72" y="286" width="1555" height="445" fill="#fff" />
+  <rect x="74" y="290" width="1552" height="440" rx="30" fill="none" stroke="#b4b4b4" stroke-dasharray="11 11" stroke-width="3" />
+  <text x="114" y="333" fill="#626262" font-family="Arial, Helvetica, sans-serif" font-size="29" font-weight="700">1. Account</text>
+
+  <g fill="#f4f4f4" stroke="#656565" stroke-width="3">
+    <rect x="124" y="384" width="376" height="141" rx="23" />
+    <rect x="662" y="384" width="376" height="141" rx="23" />
+    <rect x="1200" y="384" width="376" height="141" rx="23" />
+  </g>
+
+  <g fill="#626262" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="312" y="444" fill="#303030" font-size="35" font-weight="700">Register</text>
+    <text x="312" y="486" font-size="27">Email, password, phone</text>
+
+    <text x="850" y="432" fill="#303030" font-size="32" font-weight="700">Set up authenticator</text>
+    <text x="850" y="470" font-size="25">Google Authenticator</text>
+    <text x="850" y="502" font-size="25">Scan QR and verify six-digit code</text>
+
+    <text x="1388" y="444" fill="#303030" font-size="35" font-weight="700">Sign in</text>
+    <text x="1388" y="486" font-size="27">Access dashboard</text>
+  </g>
+
+  <g fill="none" stroke="#656565" stroke-width="4">
+    <path d="M500 455h155" />
+    <path d="M1038 455h155" />
+  </g>
+  <g fill="#656565">
+    <path d="m643 445 15 10-15 10z" />
+    <path d="m1181 445 15 10-15 10z" />
+  </g>
+
+  <text x="850" y="632" fill="#626262" font-family="Arial, Helvetica, sans-serif" font-size="25" text-anchor="middle">Your mobile number stays on your account as contact information.</text>
+</svg>

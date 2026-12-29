@@ -169,7 +169,6 @@ export type ProfilesTable = {
         "is_active": boolean;
         "current_position_id": string | null;
         "phone_number": string | null;
-        "phone_verified_at": string | null;
         "role": PublicEnums["user_role"];
         "work_school_id": string | null;
     };
@@ -183,7 +182,6 @@ export type ProfilesTable = {
         "is_active"?: boolean;
         "current_position_id"?: string | null;
         "phone_number"?: string | null;
-        "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
         "work_school_id"?: string | null;
     };
@@ -196,7 +194,6 @@ export type ProfilesTable = {
         "is_active"?: boolean;
         "current_position_id"?: string | null;
         "phone_number"?: string | null;
-        "phone_verified_at"?: string | null;
         "role"?: PublicEnums["user_role"];
         "work_school_id"?: string | null;
     };

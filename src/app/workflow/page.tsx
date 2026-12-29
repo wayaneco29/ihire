@@ -16,7 +16,7 @@ export default function ApplicantWorkflowPage() {
           actions={
             <a
               className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              href="/images/applicant-workflow-redesign.png"
+              href="/images/applicant-workflow-totp.png"
               rel="noreferrer"
               target="_blank"
             >
@@ -27,11 +27,11 @@ export default function ApplicantWorkflowPage() {
           title="Applicant process workflow"
         />
         <Image
-          alt="Applicant process workflow: account registration and phone verification, completing the PDS and documents, applying to an open posting, application review and qualification, and the final hiring outcome."
+          alt="Applicant process workflow: registration collects email, password, and phone for contact; applicants set up Google Authenticator with a QR code and verify a six-digit code; they sign in to complete the PDS and documents, apply to an open posting, and continue through review, qualification, and hiring."
           className="block h-auto w-full"
           height={4875}
           sizes="(max-width: 1024px) 100vw, 80vw"
-          src="/images/applicant-workflow-redesign.png"
+          src="/images/applicant-workflow-totp.png"
           width={1700}
         />
       </div>

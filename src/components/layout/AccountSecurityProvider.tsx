@@ -120,6 +120,17 @@ function ChangePasswordDialog({
       });
 
       if (error?.code === "reauthentication_needed" && !requiresVerification) {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (userError || !user?.email || !user.email_confirmed_at) {
+          setFormError(
+            "A confirmed email address is required to verify this password change.",
+          );
+          return;
+        }
+
         const { error: reauthenticationError } =
           await supabase.auth.reauthenticate();
         if (reauthenticationError) {
@@ -131,7 +142,7 @@ function ChangePasswordDialog({
 
         setRequiresVerification(true);
         setVerificationMessage(
-          "A verification code was sent to your verified email or phone. Enter it to finish changing your password.",
+          "A verification code was sent to your confirmed email address. Enter it to finish changing your password.",
         );
         return;
       }
@@ -239,8 +250,8 @@ function ChangePasswordDialog({
               <FormInput
                 autoComplete="one-time-code"
                 control={control}
-                hint="Check the verified email or phone linked to your account."
-                label="Verification code"
+                hint="Check the confirmed email address linked to your account."
+                label="Email verification code"
                 name="verificationCode"
                 required
               />

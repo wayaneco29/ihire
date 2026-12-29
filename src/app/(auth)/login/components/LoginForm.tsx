@@ -1,21 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { message } from "antd";
+import Image from "next/image";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { FormInput, FormOtp } from "@/components/form";
 import { Button } from "@/components/ui/Button";
 import {
+  beginApplicantTotpEnrollment,
   beginLogin,
-  beginPhoneEnrollment,
-  verifyApplicantLoginOtp,
+  verifyApplicantTotp,
 } from "../actions";
 import {
   loginOtpSchema,
   loginSchema,
-  phoneEnrollmentSchema,
   type LoginValues,
 } from "../schema";
 import { AuthPageFrame } from "../../components/AuthPageFrame";
@@ -25,94 +25,65 @@ type ApplicantSession = {
   refreshToken: string;
   userId: string;
 };
-type LoginStep = "LOGIN" | "ENROLL" | "OTP";
+type LoginStep = "LOGIN" | "SETUP" | "TOTP";
+
+const subscribeToHydration = () => () => {};
 
 export function LoginForm() {
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [step, setStep] = useState<LoginStep>("LOGIN");
   const [session, setSession] = useState<ApplicantSession | null>(null);
-  const [challengeId, setChallengeId] = useState<string | null>(null);
-  const [phoneHint, setPhoneHint] = useState<string | null>(null);
-  const [phoneEnrollment, setPhoneEnrollment] = useState(false);
+  const [factorId, setFactorId] = useState<string | null>(null);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
   const [messageApi, contextHolder] = message.useMessage();
-  const [timing, setTiming] = useState<{
-    expiresAt: number;
-    resendAt: number;
-  } | null>(null);
-  const [now, setNow] = useState(0);
   const [isWorking, setIsWorking] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("Logging you in…");
   const {
     control,
     handleSubmit,
-    getValues,
     formState: { isSubmitting },
   } = useForm<LoginValues>({
     resolver: yupResolver(loginSchema),
     defaultValues: { email: "", password: "" },
-  });
-  const phoneForm = useForm<{ phoneInput: string }>({
-    resolver: yupResolver(phoneEnrollmentSchema),
-    defaultValues: { phoneInput: "" },
   });
   const codeForm = useForm<{ code: string }>({
     resolver: yupResolver(loginOtpSchema),
     defaultValues: { code: "" },
   });
 
-  useEffect(() => {
-    if (step !== "OTP") return;
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, [step]);
-
-  const expiresIn = timing
-    ? Math.max(0, Math.ceil((timing.expiresAt - now) / 1000))
-    : 0;
-  const resendIn = timing
-    ? Math.max(0, Math.ceil((timing.resendAt - now) / 1000))
-    : 0;
-  const busy = isWorking || isSubmitting || redirecting;
+  const busy = !hydrated || isWorking || isSubmitting || redirecting;
   const pendingLabel = redirecting ? "Opening dashboard…" : loadingMessage;
 
   function showError(content: string) {
     void messageApi.error({ key: "login-error", content, duration: 5 });
   }
 
-  function resetCode(result: { expiresAt: number; resendAt: number }) {
-    codeForm.reset({ code: "" });
-    setTiming({ expiresAt: result.expiresAt, resendAt: result.resendAt });
-    setNow(result.resendAt - 60_000);
-  }
-
   async function startLogin(email: string, password: string) {
-    setLoadingMessage(
-      step === "OTP" ? "Sending verification code…" : "Logging you in…",
-    );
+    setLoadingMessage("Logging you in…");
     setIsWorking(true);
     try {
       const result = await beginLogin(email, password);
-      console.log(result);
       if (!result.success) {
         showError(result.message);
         return;
       }
       if (result.step === "STAFF") {
         setRedirecting(true);
-        // Reload the auth provider using the server-written session cookies.
         window.location.replace(result.redirectTo);
         return;
       }
-      const nextSession = {
+
+      setSession({
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
         userId: result.userId,
-      };
-      setSession(nextSession);
-      setChallengeId(result.step === "OTP" ? result.challengeId : null);
-      setPhoneHint(result.step === "OTP" ? result.phoneHint : null);
-      setPhoneEnrollment(result.step === "ENROLL");
-      if (result.step === "OTP") resetCode(result);
+      });
+      setFactorId(result.step === "TOTP" ? result.factorId : null);
+      setQrCode(null);
+      setSecret(null);
+      codeForm.reset({ code: "" });
       setStep(result.step);
     } catch {
       setRedirecting(false);
@@ -126,42 +97,43 @@ export function LoginForm() {
     startLogin(email, password),
   );
 
-  async function sendEnrollmentCode() {
-    const valid = await phoneForm.trigger();
-    if (!valid || !session) return;
-    setLoadingMessage("Sending verification code…");
+  async function startAuthenticatorSetup() {
+    if (!session) return;
+    setLoadingMessage("Preparing authenticator setup…");
     setIsWorking(true);
     try {
-      const result = await beginPhoneEnrollment({
-        ...session,
-        phoneInput: phoneForm.getValues("phoneInput"),
-      });
+      const result = await beginApplicantTotpEnrollment(session);
       if (!result.success) {
         showError(result.message);
         return;
       }
-      setChallengeId(result.challengeId);
-      setPhoneHint(result.phoneHint);
-      setPhoneEnrollment(true);
-      resetCode(result);
-      setStep("OTP");
+      setFactorId(result.factorId);
+      if (result.step === "TOTP") {
+        setQrCode(null);
+        setSecret(null);
+        codeForm.reset({ code: "" });
+        setStep("TOTP");
+        return;
+      }
+      setQrCode(result.qrCode);
+      setSecret(result.secret);
+      codeForm.reset({ code: "" });
     } catch {
-      showError("We could not complete this request. Please try again.");
+      showError("We could not prepare authenticator setup. Please try again.");
     } finally {
       setIsWorking(false);
     }
   }
 
-  const submitCode = async () => {
-    if (isWorking || !timing || Date.now() >= timing.expiresAt) return;
+  async function submitAuthenticatorCode() {
     const valid = await codeForm.trigger();
-    if (!valid || !session || !challengeId) return;
-    setLoadingMessage("Logging you in…");
+    if (!valid || !session || !factorId) return;
+    setLoadingMessage("Verifying authenticator code…");
     setIsWorking(true);
     try {
-      const result = await verifyApplicantLoginOtp({
+      const result = await verifyApplicantTotp({
         ...session,
-        challengeId,
+        factorId,
         code: codeForm.getValues("code"),
       });
       if (!result.success) {
@@ -169,8 +141,9 @@ export function LoginForm() {
         return;
       }
       setSession(null);
-      setChallengeId(null);
-      setPhoneEnrollment(false);
+      setFactorId(null);
+      setQrCode(null);
+      setSecret(null);
       setRedirecting(true);
       window.location.replace(result.redirectTo);
     } catch {
@@ -179,36 +152,27 @@ export function LoginForm() {
     } finally {
       setIsWorking(false);
     }
-  };
-
-  async function resendCode() {
-    if (isWorking || resendIn > 0) return;
-
-    codeForm.reset({ code: "" });
-    if (step === "ENROLL" || phoneEnrollment) {
-      await sendEnrollmentCode();
-      return;
-    }
-    const { email, password } = getValues();
-    await startLogin(email, password);
   }
 
+  const title =
+    step === "LOGIN"
+      ? "Welcome back"
+      : step === "SETUP"
+        ? "Set up Google Authenticator"
+        : "Verify your authenticator";
+  const description =
+    step === "LOGIN"
+      ? "Sign in to access your dashboard, staff tools, and school services."
+      : step === "SETUP"
+        ? "Scan the QR code with Google Authenticator, then enter the six-digit code it generates to finish setup."
+        : "Enter the six-digit code from your Google Authenticator app.";
+
   return (
-    <AuthPageFrame title={step === "LOGIN"
-            ? "Welcome back"
-            : step === "ENROLL"
-              ? "Verify your mobile number"
-              : "Enter your verification code"} description={step === "LOGIN"
-            ? "Sign in to access your dashboard, staff tools, and school services."
-            : step === "ENROLL"
-              ? "Your applicant profile does not have a mobile number yet. Add a Philippine number to verify your account."
-              : `We sent a six-digit code to ${phoneHint ?? "your mobile number"}. The code expires in 10 minutes.`} mode="login">
+    <AuthPageFrame title={title} description={description} mode="login">
       {contextHolder}
       <section aria-busy={busy}>
-
-
         {step === "LOGIN" && (
-          <form className="space-y-5" onSubmit={submitLogin}>
+          <form className="space-y-5" method="post" onSubmit={submitLogin}>
             <div className="space-y-5">
               <FormInput
                 autoComplete="email"
@@ -219,7 +183,6 @@ export function LoginForm() {
                 required
                 type="email"
                 size="small"
-
                 disabled={busy}
               />
               <FormInput
@@ -231,7 +194,6 @@ export function LoginForm() {
                 required
                 type="password"
                 size="small"
-
                 disabled={busy}
               />
               <Button
@@ -248,77 +210,112 @@ export function LoginForm() {
           </form>
         )}
 
-        {step === "ENROLL" && (
+        {step === "SETUP" && (
           <div className="space-y-5">
-            <FormInput
-              autoComplete="tel-national"
-              control={phoneForm.control}
-              label="Mobile number"
-              name="phoneInput"
-              addonBefore={
-                <span aria-label="Philippines country code">+63</span>
-              }
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="9XXXXXXXXX"
-              disabled={busy}
-              required
-              hint="Enter 9 followed by 9 digits after +63."
-            />
-            <Button
-              block
-              disabled={busy}
-              aria-busy={busy}
-              onClick={sendEnrollmentCode}
-              variant="filled"
-            >
-              {busy ? pendingLabel : "Send verification code"}
-            </Button>
+            {!qrCode ? (
+              <>
+                <p className="text-sm leading-6 text-muted">
+                  Use Google Authenticator to scan a one-time QR code. You will need
+                  the app whenever you sign in.
+                </p>
+                <Button
+                  block
+                  type="button"
+                  disabled={busy}
+                  aria-busy={busy}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void startAuthenticatorSetup();
+                  }}
+                  variant="filled"
+                >
+                  {busy ? pendingLabel : "Set up Google Authenticator"}
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm leading-6 text-muted">
+                  Scan this QR code for the current setup. If you restarted setup,
+                  scan it again; codes from an older setup will not work.
+                </p>
+                <div className="mx-auto grid size-56 place-items-center rounded-xl border border-line bg-white p-3">
+                  <Image
+                    alt="QR code for setting up Google Authenticator"
+                    height={208}
+                    src={qrCode}
+                    unoptimized
+                    width={208}
+                  />
+                </div>
+                {secret && (
+                  <details className="rounded-lg border border-line px-4 py-3 text-sm">
+                    <summary className="cursor-pointer font-semibold text-ink">
+                      Can’t scan the QR code?
+                    </summary>
+                    <p className="mt-2 text-muted">
+                      Add this setup key manually in Google Authenticator.
+                    </p>
+                    <code className="mt-2 block break-all rounded bg-panel-muted p-2 text-xs text-ink">
+                      {secret}
+                    </code>
+                  </details>
+                )}
+                <form
+                  className="space-y-5"
+                  method="post"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void submitAuthenticatorCode();
+                  }}
+                >
+                  <FormOtp
+                    key={factorId}
+                    control={codeForm.control}
+                    label="Authenticator code"
+                    name="code"
+                    required
+                    disabled={busy}
+                  />
+                  <Button
+                    block
+                    type="submit"
+                    aria-busy={busy}
+                    disabled={busy}
+                    variant="filled"
+                  >
+                    {busy ? pendingLabel : "Verify and finish setup"}
+                  </Button>
+                </form>
+              </>
+            )}
           </div>
         )}
 
-        {step === "OTP" && (
+        {step === "TOTP" && (
           <form
             className="space-y-5"
+            method="post"
             onSubmit={(event) => {
               event.preventDefault();
-              void submitCode();
+              void submitAuthenticatorCode();
             }}
           >
             <FormOtp
-              key={challengeId}
+              key={factorId}
               control={codeForm.control}
-              label="Verification code"
+              label="Authenticator code"
               name="code"
               required
-              disabled={busy || expiresIn === 0}
+              disabled={busy}
             />
-            <p
-              className="text-center text-sm text-muted"
-              role="timer"
-              aria-live="off"
-            >
-              {expiresIn > 0
-                ? `Code expires in ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}`
-                : "This code has expired. Request a new code below."}
-            </p>
             <Button
               block
               type="submit"
               aria-busy={busy}
-              disabled={busy || expiresIn === 0}
+              disabled={busy}
               variant="filled"
             >
               {busy ? pendingLabel : "Verify and sign in"}
-            </Button>
-            <Button
-              block
-              type="button"
-              disabled={busy || resendIn > 0}
-              onClick={resendCode}
-              variant="bordered"
-            >
-              {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
             </Button>
           </form>
         )}

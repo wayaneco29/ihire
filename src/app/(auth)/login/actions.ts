@@ -1,12 +1,8 @@
 "use server";
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import {
-  getSessionIdFromAccessToken,
-  consumeApplicantOtp,
-  issueApplicantOtp,
-  normalizePhilippinePhone,
-} from "@/lib/auth/applicant-otp";
+import { getSessionIdFromAccessToken } from "@/lib/auth/session-token";
+import { toTotpQrCodeDataUrl } from "@/lib/auth/totp-qr-code";
 import { ROLE_HOME } from "@/lib/auth/role-routing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -18,21 +14,36 @@ type LoginSessionInput = {
   refreshToken: string;
   userId: string;
 };
+
 type LoginStartResult =
   | { success: true; step: "STAFF"; redirectTo: string }
-  | ({
-      success: true;
-      step: "OTP";
-      challengeId: string;
-      phoneHint: string;
-      expiresAt: number;
-      resendAt: number;
-    } & LoginSessionInput)
-  | ({ success: true; step: "ENROLL" } & LoginSessionInput)
+  | ({ success: true; step: "SETUP" } & LoginSessionInput)
+  | ({ success: true; step: "TOTP"; factorId: string } & LoginSessionInput)
   | { success: false; message: string };
 
-function maskedPhone(phone: string) {
-  return `${phone.slice(0, 5)}••••${phone.slice(-2)}`;
+type ApplicantLoginContext = {
+  admin: ReturnType<typeof createAdminClient>;
+  sessionId: string;
+};
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
+function isLoginSessionInput(value: unknown): value is LoginSessionInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const input = value as Partial<LoginSessionInput>;
+  return (
+    isUuid(input.userId) &&
+    typeof input.accessToken === "string" &&
+    input.accessToken.length > 20 &&
+    typeof input.refreshToken === "string" &&
+    // Refresh tokens are opaque; Supabase validates them, not their length.
+    input.refreshToken.trim().length > 0
+  );
 }
 
 async function passwordSession(email: string, password: string) {
@@ -50,6 +61,71 @@ async function passwordSession(email: string, password: string) {
   });
   if (error || !data.session || !data.user) return null;
   return { client, user: data.user, session: data.session };
+}
+
+async function getApplicantLoginContext(
+  input: unknown,
+): Promise<ApplicantLoginContext | null> {
+  if (!isLoginSessionInput(input)) return null;
+  const tokenSession = getSessionIdFromAccessToken(input.accessToken);
+  if (!tokenSession || tokenSession.userId !== input.userId) return null;
+
+  const admin = createAdminClient();
+  const { data: authUser, error: userError } = await admin.auth.getUser(
+    input.accessToken,
+  );
+  if (userError || authUser.user?.id !== input.userId) return null;
+
+  const [profileResult, applicantResult, employeeResult] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, role")
+      .eq("id", input.userId)
+      .maybeSingle(),
+    admin
+      .from("profile_roles")
+      .select("role")
+      .eq("profile_id", input.userId)
+      .eq("role", "APPLICANT")
+      .maybeSingle(),
+    admin
+      .from("profile_roles")
+      .select("role")
+      .eq("profile_id", input.userId)
+      .eq("role", "DEPED_EMPLOYEE")
+      .maybeSingle(),
+  ]);
+  const profile = profileResult.data;
+  const hasApplicantRole = Boolean(applicantResult.data || employeeResult.data);
+  if (
+    profileResult.error ||
+    applicantResult.error ||
+    employeeResult.error ||
+    !profile ||
+    (!hasApplicantRole &&
+      profile.role !== "APPLICANT" &&
+      profile.role !== "DEPED_EMPLOYEE")
+  ) {
+    return null;
+  }
+
+  return { admin, sessionId: tokenSession.sessionId };
+}
+
+async function createSessionClient(input: LoginSessionInput) {
+  const { url, key } = getSupabasePublicConfig();
+  const client = createSupabaseClient<Database>(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+  const { error } = await client.auth.setSession({
+    access_token: input.accessToken,
+    refresh_token: input.refreshToken,
+  });
+  return error ? null : client;
 }
 
 export async function beginLogin(
@@ -72,7 +148,7 @@ export async function beginLogin(
   const admin = createAdminClient();
   const { data: profile, error } = await admin
     .from("profiles")
-    .select("id, role, phone_number, phone_verified_at, is_active")
+    .select("id, role, is_active")
     .eq("id", signedIn.user.id)
     .maybeSingle();
   if (error || !profile)
@@ -94,9 +170,15 @@ export async function beginLogin(
       .eq("role", "DEPED_EMPLOYEE")
       .maybeSingle(),
   ]);
-  const hasApplicantRole = Boolean(applicantMembership.data || depedEmployeeMembership.data)
-    || profile.role === "APPLICANT"
-    || profile.role === "DEPED_EMPLOYEE";
+  if (applicantMembership.error || depedEmployeeMembership.error) {
+    return {
+      success: false,
+      message: "The account could not be loaded. Try again.",
+    };
+  }
+  const hasApplicantRole = Boolean(
+    applicantMembership.data || depedEmployeeMembership.data,
+  ) || profile.role === "APPLICANT" || profile.role === "DEPED_EMPLOYEE";
 
   if (!hasApplicantRole) {
     let role: string = profile.role === "ADMIN" ? "SUPER_ADMIN" : profile.role;
@@ -106,17 +188,29 @@ export async function beginLogin(
         .select("role")
         .eq("profile_id", profile.id)
         .neq("role", "DIVISION_ASSESSOR");
-      if (membershipError) return { success: false, message: "The account could not be loaded. Try again." };
-      role = memberships?.map((membership) => membership.role)
-        .find((availableRole) => availableRole in ROLE_HOME && availableRole !== "EVALUATOR") ?? "";
-      if (!role) return { success: false, message: "Division Office assessor access is paused. Contact Super Admin." };
+      if (membershipError)
+        return {
+          success: false,
+          message: "The account could not be loaded. Try again.",
+        };
+      role =
+        memberships
+          ?.map((membership) => membership.role)
+          .find(
+            (availableRole) =>
+              availableRole in ROLE_HOME && availableRole !== "EVALUATOR",
+          ) ?? "";
+      if (!role)
+        return {
+          success: false,
+          message: "Division Office assessor access is paused. Contact Super Admin.",
+        };
     }
     const serverClient = await createClient();
     const { error: sessionError } = await serverClient.auth.setSession({
       access_token: signedIn.session.access_token,
       refresh_token: signedIn.session.refresh_token,
     });
-
     if (sessionError)
       return {
         success: false,
@@ -127,240 +221,179 @@ export async function beginLogin(
     return { success: true, step: "STAFF", redirectTo };
   }
 
-  const tokens = {
+  const { data: factors, error: factorError } =
+    await signedIn.client.auth.mfa.listFactors();
+  if (factorError) {
+    return {
+      success: false,
+      message: "Authenticator sign-in is temporarily unavailable. Try again.",
+    };
+  }
+  const factor = factors.totp[0];
+  const session = {
     accessToken: signedIn.session.access_token,
     refreshToken: signedIn.session.refresh_token,
     userId: profile.id,
   };
-  if (!profile.phone_number?.trim()) {
-    return { success: true, step: "ENROLL", ...tokens };
-  }
-  const phoneNumber = normalizePhilippinePhone(profile.phone_number);
-  if (!phoneNumber) {
-    return {
-      success: false,
-      message:
-        "The mobile number saved to this account is invalid. Contact support to update it.",
-    };
-  }
-  const purpose = profile.phone_verified_at ? "LOGIN" : "ENROLLMENT";
-  const result = await issueApplicantOtp({
-    purpose,
-    userId: profile.id,
-    email: signedIn.user.email ?? email,
-    phoneNumber,
-  });
-  if (!result.success) return { success: false, message: result.message };
-  return {
-    success: true,
-    step: "OTP",
-    challengeId: result.challengeId,
-    phoneHint: maskedPhone(phoneNumber),
-    expiresAt: result.expiresAt,
-    resendAt: result.resendAt,
-    ...tokens,
-  };
+  return factor
+    ? { success: true, step: "TOTP", factorId: factor.id, ...session }
+    : { success: true, step: "SETUP", ...session };
 }
 
-export async function beginPhoneEnrollment(
-  input: LoginSessionInput & { phoneInput: string },
-) {
-  if (!/^[0-9a-f-]{36}$/i.test(input.userId))
+export async function beginApplicantTotpEnrollment(input: LoginSessionInput) {
+  if (!isLoginSessionInput(input))
     return { success: false as const, message: "Sign in again to continue." };
-  const tokenSession = getSessionIdFromAccessToken(input.accessToken);
-  if (!tokenSession || tokenSession.userId !== input.userId)
+  const context = await getApplicantLoginContext(input);
+  if (!context)
     return { success: false as const, message: "Sign in again to continue." };
-  const admin = createAdminClient();
-  const { data: authUser, error: userError } = await admin.auth.getUser(
-    input.accessToken,
-  );
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("id, role, email, phone_number, phone_verified_at")
-    .eq("id", input.userId)
-    .maybeSingle();
-  const { data: applicantMembership } = await admin
-    .from("profile_roles")
-    .select("role")
-    .eq("profile_id", input.userId)
-    .eq("role", "APPLICANT")
-    .maybeSingle();
-  if (
-    userError ||
-    authUser.user?.id !== input.userId ||
-    !profile ||
-    (!applicantMembership && profile.role !== "APPLICANT") ||
-    profile.phone_verified_at ||
-    profile.phone_number?.trim()
-  ) {
+  const client = await createSessionClient(input);
+  if (!client)
     return { success: false as const, message: "Sign in again to continue." };
-  }
-  const phoneNumber = normalizePhilippinePhone(input.phoneInput);
-  if (!phoneNumber)
+
+  const { data: factors, error: factorsError } =
+    await client.auth.mfa.listFactors();
+  if (factorsError) {
     return {
       success: false as const,
-      message: "Enter a valid Philippine mobile number after +63.",
+      message: "Authenticator setup is temporarily unavailable. Try again.",
     };
-  const result = await issueApplicantOtp({
-    purpose: "ENROLLMENT",
-    userId: input.userId,
-    email: profile.email,
-    phoneNumber,
+  }
+  const existingFactor = factors.totp[0];
+  if (existingFactor) {
+    return {
+      success: true as const,
+      step: "TOTP" as const,
+      factorId: existingFactor.id,
+    };
+  }
+
+  for (const factor of factors.all) {
+    if (factor.factor_type === "totp" && factor.status === "unverified") {
+      const { error } = await client.auth.mfa.unenroll({ factorId: factor.id });
+      if (error) {
+        return {
+          success: false as const,
+          message: "A previous authenticator setup could not be cleared. Try again.",
+        };
+      }
+    }
+  }
+
+  const { data, error } = await client.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "Google Authenticator",
   });
-  if (!result.success) return result;
+  if (error || data.type !== "totp") {
+    return {
+      success: false as const,
+      message: "Authenticator setup is temporarily unavailable. Try again.",
+    };
+  }
   return {
     success: true as const,
-    challengeId: result.challengeId,
-    phoneHint: maskedPhone(phoneNumber),
-    expiresAt: result.expiresAt,
-    resendAt: result.resendAt,
+    step: "SETUP" as const,
+    factorId: data.id,
+    qrCode: toTotpQrCodeDataUrl(data.totp.qr_code),
+    secret: data.totp.secret,
   };
 }
 
-export async function verifyApplicantLoginOtp(
-  input: LoginSessionInput & { challengeId: string; code: string },
+export async function verifyApplicantTotp(
+  input: LoginSessionInput & { factorId: string; code: string },
 ) {
   if (
-    !/^[0-9a-f-]{36}$/i.test(input.challengeId) ||
+    !isLoginSessionInput(input) ||
+    !isUuid(input.factorId) ||
+    typeof input.code !== "string" ||
     !/^\d{6}$/.test(input.code)
   ) {
     return {
       success: false as const,
-      message: "Enter the six-digit verification code.",
+      message: "Enter the six-digit code from your authenticator app.",
     };
   }
-  const session = getSessionIdFromAccessToken(input.accessToken);
-  if (!session || session.userId !== input.userId)
+  const context = await getApplicantLoginContext(input);
+  if (!context)
+    return { success: false as const, message: "Sign in again to continue." };
+  const client = await createSessionClient(input);
+  if (!client)
+    return { success: false as const, message: "Sign in again to continue." };
+
+  const { data: factors, error: factorsError } =
+    await client.auth.mfa.listFactors();
+  const factor = factorsError
+    ? null
+    : factors.all.find(
+        (candidate) =>
+          candidate.id === input.factorId && candidate.factor_type === "totp",
+      );
+  if (!factor) {
     return {
       success: false as const,
-      message: "Sign in again and request a new code.",
-    };
-  let verified;
-  try {
-    verified = await consumeApplicantOtp(input.challengeId, input.code);
-  } catch {
-    return {
-      success: false as const,
-      message:
-        "Phone verification is temporarily unavailable. Please try again.",
-    };
-  }
-  if (
-    !verified?.is_valid ||
-    verified.user_id !== input.userId ||
-    !["LOGIN", "ENROLLMENT"].includes(verified.purpose)
-  ) {
-    return {
-      success: false as const,
-      message:
-        "The code is invalid or expired. Request a new code and try again.",
+      message: "That authenticator could not be verified. Start sign in again.",
     };
   }
 
-  const admin = createAdminClient();
-  const { data: authUser, error: userError } = await admin.auth.getUser(
-    input.accessToken,
-  );
-  if (
-    userError ||
-    authUser.user?.id !== input.userId ||
-    authUser.user.email?.toLowerCase() !== verified.email
-  ) {
+  const { data: verifiedSession, error: verifyError } =
+    await client.auth.mfa.challengeAndVerify({
+      factorId: input.factorId,
+      code: input.code,
+    });
+  if (verifyError) {
+    const codeMismatch = verifyError.code === "mfa_verification_failed";
     return {
       success: false as const,
-      message: "Sign in again and request a new code.",
+      message: codeMismatch
+        ? factor.status === "unverified"
+          ? "Use a fresh code from the QR shown in this setup. If you restarted setup, scan it again. Set your phone's date and time to automatic."
+          : "Use a fresh code for this account in Google Authenticator. Set your phone's date and time to automatic."
+        : verifyError.code === "over_request_rate_limit"
+          ? "Too many verification attempts. Wait a moment before trying again."
+          : verifyError.code === "mfa_challenge_expired"
+            ? "Verification expired. Enter a fresh authenticator code and try again."
+            : "Authenticator verification is temporarily unavailable. Please try again.",
     };
   }
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("id, role, phone_number, phone_verified_at")
-    .eq("id", input.userId)
-    .maybeSingle();
-  const { data: applicantMembership, error: membershipError } = await admin
-    .from("profile_roles")
-    .select("role")
-    .eq("profile_id", input.userId)
-    .eq("role", "APPLICANT")
-    .maybeSingle();
-  if (profileError || membershipError || !profile || (!applicantMembership && profile.role !== "APPLICANT"))
-    return {
-      success: false as const,
-      message: "Applicant account verification failed.",
-    };
-  const profilePhoneNumber = profile.phone_number
-    ? normalizePhilippinePhone(profile.phone_number)
-    : null;
-  if (
-    verified.purpose === "LOGIN" &&
-    (!profile.phone_verified_at || profilePhoneNumber !== verified.phone_number)
-  ) {
-    return {
-      success: false as const,
-      message: "Sign in again and request a new code.",
-    };
-  }
-  if (verified.purpose === "ENROLLMENT") {
-    const hasProfilePhone = Boolean(profile.phone_number?.trim());
-    if (
-      profile.phone_verified_at ||
-      (hasProfilePhone && profilePhoneNumber !== verified.phone_number)
-    ) {
-      return {
-        success: false as const,
-        message: "Sign in again and request a new code.",
-      };
-    }
-    const { error: updateError } = await admin.auth.admin.updateUserById(
-      input.userId,
-      {
-        app_metadata: {
-          ...authUser.user.app_metadata,
-          role: "APPLICANT",
-          phone_number: verified.phone_number,
-          phone_verified: true,
-        },
-      },
+  const session = getSessionIdFromAccessToken(verifiedSession.access_token);
+  const { data: assurance, error: assuranceError } =
+    await client.auth.mfa.getAuthenticatorAssuranceLevel(
+      verifiedSession.access_token,
     );
-    if (updateError)
-      return {
-        success: false as const,
-        message: "The verified phone number could not be saved. Try again.",
-      };
-    const { error: profileUpdateError } = await admin
-      .from("profiles")
-      .update({
-        phone_number: verified.phone_number,
-        phone_verified_at: new Date().toISOString(),
-      })
-      .eq("id", input.userId);
-    if (profileUpdateError)
-      return {
-        success: false as const,
-        message: "The verified phone number could not be saved. Try again.",
-      };
+  if (
+    !session ||
+    session.userId !== input.userId ||
+    assuranceError ||
+    assurance.currentLevel !== "aal2"
+  ) {
+    return {
+      success: false as const,
+      message: "Authenticator verification did not complete. Please sign in again.",
+    };
   }
 
-  const { error: authorizeError } = await admin.rpc(
+  const { error: authorizeError } = await context.admin.rpc(
     "authorize_applicant_session",
     {
       p_user_id: input.userId,
       p_session_id: session.sessionId,
     },
   );
-  if (authorizeError)
+  if (authorizeError) {
     return {
       success: false as const,
       message: "The verified sign in could not be completed. Try again.",
     };
+  }
   const serverClient = await createClient();
   const { error: sessionError } = await serverClient.auth.setSession({
-    access_token: input.accessToken,
-    refresh_token: input.refreshToken,
+    access_token: verifiedSession.access_token,
+    refresh_token: verifiedSession.refresh_token,
   });
-  if (sessionError)
+  if (sessionError) {
     return {
       success: false as const,
       message: "The verified sign in could not be completed. Try again.",
     };
+  }
   return { success: true as const, redirectTo: ROLE_HOME.APPLICANT };
 }

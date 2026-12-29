@@ -42,7 +42,6 @@ type AuthProfile = Pick<
   | "has_submitted_pds"
   | "created_at"
   | "phone_number"
-  | "phone_verified_at"
   | "is_deped_employee"
 > & { role: UserRole };
 
@@ -101,7 +100,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         const [profileResult, rolesResult, workspaceResult] = await Promise.all([
           client
             .from("profiles")
-            .select("id, role, email, has_submitted_pds, created_at, phone_number, phone_verified_at, is_deped_employee")
+            .select("id, role, email, has_submitted_pds, created_at, phone_number, is_deped_employee")
             .eq("id", user.id)
             .abortSignal(profileAbortController.signal)
             .maybeSingle(),
@@ -150,7 +149,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
               has_submitted_pds: false,
               created_at: user.created_at,
               phone_number: null,
-              phone_verified_at: null,
               is_deped_employee: user.app_metadata?.is_deped_employee === true,
             }
           : null);

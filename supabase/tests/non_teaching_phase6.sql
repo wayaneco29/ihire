@@ -30,7 +30,7 @@ begin
     raise exception 'Phase 6 staff and posting prerequisites unavailable';
   end if;
 
-  -- These auth rows use the same trusted app metadata as verified signup and staff invitation.
+  -- These auth rows use the same trusted app metadata as applicant signup and staff invitation.
   -- All rows disappear at rollback; deferred signup triggers are made immediate for assertions.
   for item in 1..3 loop
     profile_id := gen_random_uuid();
@@ -38,7 +38,7 @@ begin
       email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values (profile_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
       'phase6-applicant-' || profile_id::text || '@example.invalid', '!', now(),
-      jsonb_build_object('role', 'APPLICANT', 'phone_verified', true,
+      jsonb_build_object('role', 'APPLICANT',
         'phone_number', '+63912345678' || item::text), '{}'::jsonb, now(), now());
     execute 'set constraints all immediate';
     select applicant.id into applicant_id from public.applicants applicant where applicant.profile_id = profile_id;
