@@ -2,7 +2,10 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getSessionIdFromAccessToken } from "@/lib/auth/session-token";
-import { toTotpQrCodeDataUrl } from "@/lib/auth/totp-qr-code";
+import {
+  toTotpQrCodeDataUrl,
+  TOTP_ISSUER,
+} from "@/lib/auth/totp-qr-code";
 import { ROLE_HOME } from "@/lib/auth/role-routing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -282,6 +285,7 @@ export async function beginApplicantTotpEnrollment(input: LoginSessionInput) {
   const { data, error } = await client.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: "Google Authenticator",
+    issuer: TOTP_ISSUER,
   });
   if (error || data.type !== "totp") {
     return {

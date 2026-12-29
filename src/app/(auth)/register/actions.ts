@@ -4,7 +4,10 @@ import { ValidationError } from "yup";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { normalizePhilippinePhone } from "@/lib/auth/phone-number";
 import { getSessionIdFromAccessToken } from "@/lib/auth/session-token";
-import { toTotpQrCodeDataUrl } from "@/lib/auth/totp-qr-code";
+import {
+  toTotpQrCodeDataUrl,
+  TOTP_ISSUER,
+} from "@/lib/auth/totp-qr-code";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSupabasePublicConfig } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
@@ -141,6 +144,7 @@ export async function createApplicantAccount(input: unknown) {
     const { data: factor, error: factorError } = await client.auth.mfa.enroll({
       factorType: "totp",
       friendlyName: "Google Authenticator",
+      issuer: TOTP_ISSUER,
     });
     if (factorError || factor.type !== "totp") return accountReady;
     return {

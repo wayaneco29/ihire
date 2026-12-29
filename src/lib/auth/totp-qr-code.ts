@@ -1,5 +1,7 @@
 import "server-only";
 
+export const TOTP_ISSUER = "I-School";
+
 export function toTotpQrCodeDataUrl(qrCode: string): string {
   const prefix = "data:image/svg+xml;utf-8,";
   if (!qrCode.startsWith(prefix)) return qrCode;
