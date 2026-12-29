@@ -149,7 +149,16 @@ $$;
 revoke all on function private.application_scoring_internal(uuid)
   from public, anon, authenticated, service_role;
 
-create or replace function private.application_scoring(p_application_id uuid)
+-- Existing databases may have a different OUT row type for this function.
+-- PostgreSQL cannot change a function's return row type with CREATE OR REPLACE.
+-- These views call the function directly, so save their definitions by
+-- recreating them below after the function and its score summary are restored.
+-- Keep DROP's default RESTRICT behavior for any other unexpected dependencies.
+drop view if exists public.v_staff_application_scores;
+drop view if exists public.v_school_application_score_summary;
+drop function if exists private.application_scoring(uuid);
+
+create function private.application_scoring(p_application_id uuid)
 returns table(
   criterion_key text,
   applicant_level integer,
@@ -257,3 +266,92 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function private.application_score_summary(uuid)
   from public, anon, authenticated, service_role;
+
+create view public.v_staff_application_scores
+with (security_barrier = true) as
+select authorized.application_id, criterion.criterion_key,
+  criterion.title as criterion_title, weight.points as maximum_points,
+  case
+    when criterion.criterion_key in ('EDUCATION', 'TRAINING', 'EXPERIENCE')
+      and not private.application_has_verified_required_documents(application.id) then null
+    when criterion.criterion_key in ('EDUCATION', 'TRAINING', 'EXPERIENCE') then automatic.points
+    else manual.points
+  end as points,
+  job_position.minimum_total_points, summary.is_complete, summary.total_points
+from private.authorized_staff_applications authorized
+join public.applications application on application.id = authorized.application_id
+join public.job_posting_positions job_position
+  on job_position.job_id = application.job_id and job_position.position_id = application.position_id
+join public.position_criterion_weights weight on weight.profile_id = job_position.weight_profile_id
+join public.position_criteria criterion on criterion.id = weight.criterion_id
+left join lateral private.application_scoring(application.id) automatic
+  on automatic.criterion_key = criterion.criterion_key
+cross join lateral private.application_score_summary(application.id) summary
+left join lateral (
+  select case
+    when application.status in ('QUALIFIED', 'NOT_QUALIFIED', 'HIRED', 'NOT_SELECTED', 'REJECTED')
+      and not exists (select 1 from public.application_role_assignments assignment
+        where assignment.application_id = application.id)
+      then (select round(avg(score.points), 2) from public.application_criterion_scores score
+        where score.application_id = application.id and score.criterion_id = criterion.id)
+    else (select round(avg(score.points), 2)
+      from public.application_role_assignments assignment
+      join public.application_criterion_scores score
+        on score.application_id = assignment.application_id
+        and score.criterion_id = criterion.id
+        and score.evaluator_id = assignment.assignee_profile_id
+      where assignment.application_id = application.id
+        and assignment.school_role = case
+          when criterion.criterion_key = 'CLASSROOM_OBSERVATION' then 'DEMO_TEACHING_SCORER'
+          when criterion.criterion_key = 'TEACHER_REFLECTION' then 'NCOI_SCORER'
+          else 'ASSESSMENT_SCORER' end)
+  end as points
+) manual on true;
+revoke all on public.v_staff_application_scores from public, anon;
+grant select on public.v_staff_application_scores to authenticated;
+
+create view public.v_school_application_score_summary
+with (security_barrier = true) as
+select application.id as application_id, criterion.id as criterion_id,
+  criterion.criterion_key, criterion.title as criterion_title,
+  weight.points as maximum_points,
+  case
+    when criterion.criterion_key in ('EDUCATION', 'TRAINING', 'EXPERIENCE')
+      and not private.application_has_verified_required_documents(application.id) then null
+    when criterion.criterion_key in ('EDUCATION', 'TRAINING', 'EXPERIENCE') then automatic.points
+    else manual.points
+  end as points,
+  summary.is_complete, summary.total_points, job_position.minimum_total_points
+from public.applications application
+join public.job_posting_positions job_position
+  on job_position.job_id = application.job_id and job_position.position_id = application.position_id
+join public.position_criterion_weights weight on weight.profile_id = job_position.weight_profile_id
+join public.position_criteria criterion on criterion.id = weight.criterion_id
+left join lateral private.application_scoring(application.id) automatic
+  on automatic.criterion_key = criterion.criterion_key
+cross join lateral private.application_score_summary(application.id) summary
+left join lateral (
+  select case
+    when application.status in ('QUALIFIED', 'NOT_QUALIFIED', 'HIRED', 'NOT_SELECTED', 'REJECTED')
+      and not exists (select 1 from public.application_role_assignments assignment
+        where assignment.application_id = application.id)
+      then (select round(avg(score.points), 2) from public.application_criterion_scores score
+        where score.application_id = application.id and score.criterion_id = criterion.id)
+    else (select round(avg(score.points), 2)
+      from public.application_role_assignments assignment
+      join public.application_criterion_scores score
+        on score.application_id = assignment.application_id
+        and score.criterion_id = criterion.id
+        and score.evaluator_id = assignment.assignee_profile_id
+      where assignment.application_id = application.id
+        and assignment.school_role = case
+          when criterion.criterion_key = 'CLASSROOM_OBSERVATION' then 'DEMO_TEACHING_SCORER'
+          when criterion.criterion_key = 'TEACHER_REFLECTION' then 'NCOI_SCORER'
+          else 'ASSESSMENT_SCORER' end)
+  end as points
+) manual on true
+where private.can_access_school_application(application.id);
+revoke all on public.v_school_application_score_summary from public, anon;
+grant select on public.v_school_application_score_summary to authenticated;
+
+notify pgrst, 'reload schema';

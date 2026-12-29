@@ -18,7 +18,12 @@ revoke all on function private.school_head_has_review_assignment(uuid)
 grant execute on function private.school_head_has_review_assignment(uuid)
   to authenticated;
 
-create or replace function public.application_scoring(p_application_id uuid)
+-- PostgreSQL cannot replace a function whose OUT row type differs. The
+-- applicant scoring view depends on this function, so recreate that view too.
+drop view if exists public.v_application_scoring;
+drop function if exists public.application_scoring(uuid);
+
+create function public.application_scoring(p_application_id uuid)
 returns table(
   criterion_key text,
   applicant_level integer,
@@ -56,6 +61,15 @@ language sql stable set search_path = '' as $$
   cross join lateral private.application_scoring(application.id) scoring
   where application.id = p_application_id;
 $$;
+revoke all on function public.application_scoring(uuid)
+  from public, anon, authenticated;
+grant execute on function public.application_scoring(uuid) to authenticated;
+
+create view public.v_application_scoring with (security_invoker = true) as
+select application.id as application_id, scoring.*
+from public.applications as application
+cross join lateral public.application_scoring(application.id) as scoring;
+grant select on public.v_application_scoring to authenticated;
 
 create or replace view public.v_school_application_score_summary
 with (security_barrier = true) as
