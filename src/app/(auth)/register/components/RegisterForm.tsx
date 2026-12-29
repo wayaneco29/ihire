@@ -13,7 +13,6 @@ import {
   FormSelect,
 } from "@/components/form";
 import { Button } from "@/components/ui/Button";
-import { FormLoading } from "@/components/ui/FormLoading";
 import { verifyApplicantTotp } from "../../login/actions";
 import { AuthPageFrame } from "../../components/AuthPageFrame";
 import { createApplicantAccount } from "../actions";
@@ -72,6 +71,13 @@ export function RegisterForm({
 
   const busy =
     form.formState.isSubmitting || codeForm.formState.isSubmitting || redirecting;
+  const loadingMessage = redirecting
+    ? "Opening your dashboard…"
+    : codeForm.formState.isSubmitting
+      ? "Verifying code…"
+      : form.formState.isSubmitting
+        ? "Creating your account…"
+        : "";
 
   useEffect(() => {
     if (isDepedEmployee === false) {
@@ -121,7 +127,6 @@ export function RegisterForm({
         code,
       });
       if (!result.success) return showError(result.message);
-      setTotpSetup(null);
       setRedirecting(true);
       window.location.replace(result.redirectTo);
     } catch {
@@ -146,18 +151,7 @@ export function RegisterForm({
       mode="signup"
     >
       {contextHolder}
-      {busy && (
-        <FormLoading
-          message={
-            redirecting
-              ? "Opening your dashboard…"
-              : codeForm.formState.isSubmitting
-                ? "Verifying authenticator…"
-                : "Creating your account…"
-          }
-        />
-      )}
-      <section hidden={busy}>
+      <section aria-busy={busy}>
         {formError && (
           <Alert className="mb-5" title={formError} type="error" showIcon role="alert" />
         )}
@@ -199,11 +193,13 @@ export function RegisterForm({
               <Button
                 block
                 type="submit"
-                loading={codeForm.formState.isSubmitting}
+                loading={codeForm.formState.isSubmitting || redirecting}
                 disabled={busy}
                 variant="filled"
               >
-                Verify and finish setup
+                {codeForm.formState.isSubmitting || redirecting
+                  ? loadingMessage
+                  : "Verify and finish setup"}
               </Button>
             </form>
           </div>
@@ -326,24 +322,34 @@ export function RegisterForm({
                 block
                 type="submit"
                 loading={form.formState.isSubmitting}
+                disabled={busy}
                 variant="filled"
               >
-                Create account
+                {form.formState.isSubmitting ? loadingMessage : "Create account"}
               </Button>
             </div>
           </form>
         )}
         <p className="mt-5 text-center text-sm text-muted">
           {accountReady ? "Continue with" : "Already registered?"}{" "}
-          <Link
-            className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
-            href="/"
-            prefetch={true}
-          >
-            Sign in
-          </Link>
+          {busy ? (
+            <span className="inline-flex min-h-11 items-center px-2 text-sm text-muted">
+              Sign in
+            </span>
+          ) : (
+            <Link
+              className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-primary hover:underline hover:text-primary-dark"
+              href="/"
+              prefetch={true}
+            >
+              Sign in
+            </Link>
+          )}
         </p>
       </section>
+      <p className="sr-only" role="status" aria-live="polite">
+        {loadingMessage}
+      </p>
     </AuthPageFrame>
   );
 }
